@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# Este sí se sube: solo trae los datos públicos de Supabase (ver el archivo).
+!.env.production
 
 # vercel
 .vercel

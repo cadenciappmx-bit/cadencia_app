@@ -37,5 +37,5 @@ para pasar 1:1 a tablas de Supabase.
 - **Demo** (sin sesión, `/demo`, Café Nogal, Estudio Nácar): datos de prueba en el navegador.
 - **Real** (dueño con sesión en `/cuenta`): datos en Supabase. El personal usa un PIN de 4 dígitos
   en el escáner; los clientes de negocios reales entran por `/l/<slug>` y su tarjeta vive en el servidor.
-- La configuración pública de Supabase está en `netlify.toml` y en `.env.local` (local, no se sube).
+- La configuración pública de Supabase está en `.env.production` y en `.env.local` (local, no se sube).
 - Base de datos: ver `supabase/README.md`.

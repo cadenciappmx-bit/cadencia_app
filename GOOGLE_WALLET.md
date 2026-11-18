@@ -28,9 +28,9 @@ variables de entorno de abajo. Mientras tanto la app funciona igual que hoy.
    publicación*. Sin esto la tarjeta solo la pueden guardar las cuentas de prueba
    que agregues. Google revisa a mano y suele tardar unos días.
 
-## Lo que hay que pegar en Netlify
+## Lo que hay que pegar en Vercel
 
-En *Site configuration → Environment variables*, tres variables:
+En *Settings → Environment variables* del proyecto, tres variables:
 
 | Variable | De dónde sale |
 | --- | --- |
@@ -38,11 +38,11 @@ En *Site configuration → Environment variables*, tres variables:
 | `GOOGLE_WALLET_SA_EMAIL` | El `client_email` del archivo JSON |
 | `GOOGLE_WALLET_SA_KEY` | La `private_key` del archivo JSON, tal cual, con sus `\n` |
 
-**La llave es secreta.** Va solo en Netlify, nunca en el repositorio ni en el
-chat. Si se filtra, se borra esa clave en Google Cloud y se crea otra.
+**La llave es secreta.** Va solo en las variables de Vercel, nunca en el
+repositorio ni en el chat. Si se filtra, se borra esa clave en Google Cloud y se crea otra.
 
-Con las tres puestas, Netlify vuelve a publicar y el botón "Agregar a Google
-Wallet" de la tarjeta empieza a funcionar solo.
+Con las tres puestas hay que volver a publicar (*Deployments → Redeploy*) y el
+botón "Agregar a Google Wallet" de la tarjeta empieza a funcionar solo.
 
 ## Cómo probar que quedó bien
 

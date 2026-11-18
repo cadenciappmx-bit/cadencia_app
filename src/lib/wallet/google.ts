@@ -22,7 +22,7 @@ const GUARDAR = "https://pay.google.com/gp/v/save/";
 function config() {
   const emisor = process.env.GOOGLE_WALLET_ISSUER_ID?.trim();
   const correo = process.env.GOOGLE_WALLET_SA_EMAIL?.trim();
-  // En Netlify la llave se pega en una sola línea, con los saltos escritos como \n.
+  // La llave se pega en una sola línea, con los saltos escritos como \n.
   const llave = process.env.GOOGLE_WALLET_SA_KEY?.replace(/\\n/g, "\n").trim();
   if (!emisor || !correo || !llave) return null;
   return { emisor, correo, llave };

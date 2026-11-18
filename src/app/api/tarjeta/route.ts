@@ -58,7 +58,7 @@ export async function POST(req: Request) {
       maxAge: DURACION,
       sameSite: "lax",
       httpOnly: false, // la app la lee para pedir su tarjeta
-      // En Netlify el proxy avisa por encabezado si el visitante venía por https.
+      // El proxy del hospedaje avisa por encabezado si el visitante venía por https.
       secure: (req.headers.get("x-forwarded-proto") ?? new URL(req.url).protocol.replace(":", "")) === "https",
     });
   }

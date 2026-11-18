@@ -9,7 +9,9 @@ página del local: menú o servicios, Wi-Fi y tarjeta de lealtad. El personal su
 escáner y el dueño ve en su panel a quién atender hoy.
 
 - **Repositorio:** `cadenciappmx-bit/cadencia_app`
-- **Sitio:** https://enchanting-dusk-d09b74.netlify.app (público, se publica solo con cada push)
+- **Sitio:** se está mudando a **Vercel** (plan gratis durante el piloto; $20 al mes cuando
+  empiece a cobrar). Se publica solo con cada push a `main`. La dirección vieja de Netlify queda
+  prendida hasta que la nueva funcione.
 - **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum`
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
@@ -61,6 +63,7 @@ página real abre bien en celular.
 | Apple Wallet | Necesita cuenta de Apple Developer, US$99 al año. Es la mitad iPhone del asunto. |
 | App de iOS con App Clip y NFC | Fase v2 del documento; no existe código todavía. |
 | Deshacer canjes | Solo se pueden deshacer visitas. |
+| Dominio propio | `…vercel.app` no es dirección para imprimir en un stand. Hay que comprarlo **antes** del primer stand impreso; el dominio es tuyo y se mueve contigo si cambias de hospedaje. |
 | Precios de los planes | Se definen después del piloto; la landing dice "precio en tu visita". |
 
 ## Decisiones que hay que respetar
@@ -76,6 +79,10 @@ página real abre bien en celular.
 - **El personal usa PIN, no cuentas.** Cada movimiento queda a su nombre.
 - **Los topes del freno son holgados a propósito:** en un local todos los clientes pueden salir con
   la misma IP del Wi-Fi y nadie debe quedarse sin su tarjeta.
+- **Hospedaje en Vercel, plan gratis mientras sea piloto.** Su plan gratis es solo para uso no
+  comercial: el día que cadencia empiece a cobrar hay que subir a Pro ($20 al mes). Se salió de
+  Netlify porque su plan gratis mete una barra fija de "Powered by Netlify" encima de la app, que
+  además tapa los botones de abajo en celular y se cuela dentro de los teléfonos de la demo.
 - **La demo debe seguir funcionando siempre**, es la herramienta de venta en persona.
 - **Español de México, cálido y directo.** Sin tecnicismos en lo que ve el usuario.
 
@@ -86,13 +93,13 @@ página real abre bien en celular.
 - `src/app/api/tarjeta/route.ts` — la cookie donde vive esa sesión.
 - `src/lib/wallet/google.ts` · `src/app/api/wallet/google/` · `src/app/api/logo/[slug]/` — Google Wallet.
 - `src/lib/fila.ts` — traducción de filas que también usa el servidor.
-- `GOOGLE_WALLET.md` — qué hay que hacer en Google y qué pegar en Netlify.
+- `GOOGLE_WALLET.md` — qué hay que hacer en Google y qué pegar en Vercel.
 - `src/lib/remote.ts` — traducción entre las tablas de Supabase y las pantallas.
 - `src/lib/giros.ts` — plantillas por giro.
 - `src/app/alta/page.tsx` · `src/app/panel/ajustes/page.tsx` · `src/components/business/editors.tsx`
 - `src/app/panel/escaner/page.tsx` · `src/components/panel/CameraScanner.tsx`
 - `supabase/migrations/*.sql` (9 migraciones, todas aplicadas) · `supabase/README.md`
-- `netlify.toml` — build y datos públicos de Supabase.
+- `.env.production` — los datos públicos de Supabase para la versión publicada.
 
 **Cambios locales pendientes:** ninguno. `git status` limpio y `HEAD` igual que `origin/main`.
 `.env.local` existe solo en este entorno y no se sube.
@@ -118,7 +125,16 @@ Todas pasaron; no hay errores conocidos pendientes.
 
 ## Siguiente paso exacto
 
-**Sacar la cuenta de emisor de Google** (gratis, y la aprobación tarda días). En `GOOGLE_WALLET.md`
+**1. Terminar la mudanza a Vercel.** En vercel.com: *Add New → Project*, importar
+`cadenciappmx-bit/cadencia_app` y publicar. No hay que pegar nada: las dos variables públicas de
+Supabase ya van en `.env.production`. Con la dirección nueva en la mano hay que:
+
+- Cambiar en Supabase (*Authentication → URL configuration*) el **Site URL** y la lista de
+  direcciones permitidas, o los correos de confirmación seguirán apuntando a Netlify.
+- Apagar o borrar el proyecto de Netlify, para que no queden dos copias vivas.
+- Revisar en celular que ya no salga la barra de "Powered by Netlify".
+
+**2. Sacar la cuenta de emisor de Google** (gratis, y la aprobación tarda días). En `GOOGLE_WALLET.md`
 están los pasos con sus direcciones; en corto:
 
 1. Crear la cuenta de emisor en la consola de Google Wallet y guardar el **ID de emisor**.
@@ -127,8 +143,9 @@ están los pasos con sus direcciones; en corto:
 4. Invitar a esa cuenta de servicio como **Editor** en la consola de Wallet.
 5. Pedir el **acceso de publicación** (sin él, la tarjeta solo la guardan las cuentas de prueba).
 
-Después, pegar en Netlify `GOOGLE_WALLET_ISSUER_ID`, `GOOGLE_WALLET_SA_EMAIL` y
-`GOOGLE_WALLET_SA_KEY`. **La llave es secreta: va solo en Netlify, nunca en el repositorio.**
+Después, pegar en Vercel `GOOGLE_WALLET_ISSUER_ID`, `GOOGLE_WALLET_SA_EMAIL` y
+`GOOGLE_WALLET_SA_KEY`. **La llave es secreta: va solo en las variables de Vercel, nunca en el
+repositorio.**
 
 **Cómo verificar que quedó bien:**
 
