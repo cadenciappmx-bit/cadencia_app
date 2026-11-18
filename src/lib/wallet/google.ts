@@ -1,0 +1,222 @@
+// Tarjeta de lealtad en Google Wallet.
+//
+// Cómo funciona: se firma un JWT con la llave de la cuenta de servicio que
+// lleva dentro la clase (el diseño del programa) y el objeto (la tarjeta de
+// ese cliente). Al abrir el enlace, Google crea ambos y guarda la tarjeta.
+// Después, cada vez que cambia el saldo, se actualiza el objeto por la API.
+//
+// Todo esto queda apagado hasta que existan las tres variables de entorno;
+// sin ellas la app funciona igual que antes.
+
+import crypto from "node:crypto";
+import type { Business, Customer } from "@/lib/types";
+
+// De la tarjeta solo hace falta esto.
+export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos">;
+import { programPromise } from "@/lib/loyalty";
+
+const API = "https://walletobjects.googleapis.com/walletobjects/v1";
+const OAUTH = "https://oauth2.googleapis.com/token";
+const GUARDAR = "https://pay.google.com/gp/v/save/";
+
+function config() {
+  const emisor = process.env.GOOGLE_WALLET_ISSUER_ID?.trim();
+  const correo = process.env.GOOGLE_WALLET_SA_EMAIL?.trim();
+  // En Netlify la llave se pega en una sola línea, con los saltos escritos como \n.
+  const llave = process.env.GOOGLE_WALLET_SA_KEY?.replace(/\\n/g, "\n").trim();
+  if (!emisor || !correo || !llave) return null;
+  return { emisor, correo, llave };
+}
+
+export const walletListo = () => config() !== null;
+
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
+
+function firmar(claims: Record<string, unknown>, llave: string): string {
+  const cabeza = b64({ alg: "RS256", typ: "JWT" });
+  const cuerpo = b64(claims);
+  const firma = crypto.createSign("RSA-SHA256").update(`${cabeza}.${cuerpo}`).end()
+    .sign(llave)
+    .toString("base64url");
+  return `${cabeza}.${cuerpo}.${firma}`;
+}
+
+// --- Identificadores (solo letras, números, punto, guion y guion bajo) ---
+const limpio = (s: string) => s.replace(/[^a-zA-Z0-9._-]/g, "-");
+export const idClase = (emisor: string, b: Business) => `${emisor}.${limpio(b.slug)}`;
+export const idObjeto = (emisor: string, b: Business, c: Tarjeta) => `${emisor}.${limpio(b.slug)}-${limpio(c.code)}`;
+
+// --- Qué ve el cliente en la tarjeta ---
+const color = (c: string) => (/^#[0-9a-fA-F]{6}$/.test(c) ? c : "#16233A");
+const recorta = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
+
+function puntos(b: Business, c: Tarjeta) {
+  const L = b.loyalty;
+  if (L.mecanica === "cashback") {
+    return {
+      loyaltyPoints: {
+        label: "Saldo",
+        balance: { money: { micros: String((c.saldoCentavos ?? 0) * 10000), currencyCode: "MXN" } },
+      },
+    };
+  }
+  const etiqueta = L.mecanica === "puntos" ? "Puntos" : recorta(L.unidad, 9);
+  const base = { loyaltyPoints: { label: etiqueta, balance: { int: c.stamps } } };
+  // En sellos y paquetes ayuda ver cuánto falta.
+  if (L.mecanica === "sellos" && L.goal > 0) {
+    return { ...base, secondaryLoyaltyPoints: { label: "Meta", balance: { int: L.goal } } };
+  }
+  return base;
+}
+
+export function clase(b: Business, origin: string, nueva = false) {
+  const cfg = config()!;
+  return {
+    id: idClase(cfg.emisor, b),
+    issuerName: recorta(b.name, 60),
+    programName: recorta(b.name, 60),
+    programLogo: {
+      sourceUri: { uri: `${origin}/api/logo/${b.slug}` },
+      contentDescription: { defaultValue: { language: "es-MX", value: `Logo de ${b.name}` } },
+    },
+    hexBackgroundColor: color(b.brand.primary),
+    countryCode: "MX",
+    ...(nueva ? { reviewStatus: "UNDER_REVIEW" } : {}),
+    linksModuleData: {
+      uris: [{ uri: `${origin}/l/${b.slug}`, description: "Ver el local", id: "local" }],
+    },
+  };
+}
+
+export function objeto(b: Business, c: Tarjeta, origin: string) {
+  const cfg = config()!;
+  return {
+    id: idObjeto(cfg.emisor, b, c),
+    classId: idClase(cfg.emisor, b),
+    state: "ACTIVE",
+    accountId: c.code,
+    accountName: recorta(c.name, 20),
+    ...puntos(b, c),
+    barcode: { type: "QR_CODE", value: `cadencia:${b.slug}:${c.code}`, alternateText: c.code },
+    textModulesData: [
+      { id: "programa", header: "Tu programa", body: programPromise(b.loyalty) },
+      { id: "como", header: "Cómo se usa", body: "Muestra este código al pagar y te suman tu visita." },
+    ],
+    linksModuleData: {
+      uris: [{ uri: `${origin}/l/${b.slug}/tarjeta`, description: "Ver mi tarjeta", id: "tarjeta" }],
+    },
+  };
+}
+
+/** Enlace "Agregar a Google Wallet" para este cliente.
+ *
+ *  La clase y el objeto se crean por la API y el enlace solo lleva firmado el
+ *  identificador: meter todo el pase dentro del enlace lo deja en más de 2 000
+ *  caracteres y los navegadores lo cortan (Google pide menos de 1 800). */
+export async function enlaceGuardar(b: Business, c: Tarjeta, origin: string): Promise<string | null> {
+  const cfg = config();
+  if (!cfg) return null;
+  if (!(await asegurarClase(b, origin))) return null;
+  if (!(await asegurarObjeto(b, c, origin))) return null;
+  const token = firmar(
+    {
+      iss: cfg.correo,
+      aud: "google",
+      typ: "savetowallet",
+      iat: Math.floor(Date.now() / 1000),
+      origins: [origin],
+      payload: { loyaltyObjects: [{ id: idObjeto(cfg.emisor, b, c) }] },
+    },
+    cfg.llave,
+  );
+  return GUARDAR + token;
+}
+
+// --- Llamadas a la API de Google ---
+
+let cache: { token: string; vence: number } | null = null;
+
+async function accessToken(): Promise<string | null> {
+  const cfg = config();
+  if (!cfg) return null;
+  if (cache && cache.vence > Date.now() + 60_000) return cache.token;
+  const ahora = Math.floor(Date.now() / 1000);
+  const assertion = firmar(
+    {
+      iss: cfg.correo,
+      scope: "https://www.googleapis.com/auth/wallet_object.issuer",
+      aud: OAUTH,
+      iat: ahora,
+      exp: ahora + 3600,
+    },
+    cfg.llave,
+  );
+  const r = await fetch(OAUTH, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
+  });
+  if (!r.ok) return null;
+  const d = (await r.json()) as { access_token?: string; expires_in?: number };
+  if (!d.access_token) return null;
+  cache = { token: d.access_token, vence: Date.now() + (d.expires_in ?? 3600) * 1000 };
+  return d.access_token;
+}
+
+async function llamar(metodo: string, ruta: string, cuerpo?: unknown): Promise<Response | null> {
+  const token = await accessToken();
+  if (!token) return null;
+  return fetch(`${API}/${ruta}`, {
+    method: metodo,
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  });
+}
+
+/** Crea el programa del negocio en Google si no existe; si ya existe, lo deja
+ *  al día (nombre, color y logo pueden haber cambiado en Ajustes). */
+export async function asegurarClase(b: Business, origin: string): Promise<boolean> {
+  const cfg = config();
+  if (!cfg) return false;
+  const id = idClase(cfg.emisor, b);
+  const existe = await llamar("GET", `loyaltyClass/${encodeURIComponent(id)}`);
+  if (!existe) return false;
+  if (existe.status === 404) {
+    const r = await llamar("POST", "loyaltyClass", clase(b, origin, true));
+    return !!r?.ok;
+  }
+  if (!existe.ok) return false;
+  const r = await llamar("PATCH", `loyaltyClass/${encodeURIComponent(id)}`, clase(b, origin));
+  return !!r?.ok;
+}
+
+/** Crea la tarjeta de este cliente si no existe; si ya existe, actualiza su saldo. */
+export async function asegurarObjeto(b: Business, c: Tarjeta, origin: string): Promise<boolean> {
+  const cfg = config();
+  if (!cfg) return false;
+  const id = idObjeto(cfg.emisor, b, c);
+  const existe = await llamar("GET", `loyaltyObject/${encodeURIComponent(id)}`);
+  if (!existe) return false;
+  if (existe.status === 404) {
+    const r = await llamar("POST", "loyaltyObject", objeto(b, c, origin));
+    return !!r?.ok;
+  }
+  if (!existe.ok) return false;
+  const r = await llamar("PATCH", `loyaltyObject/${encodeURIComponent(id)}`, puntos(b, c));
+  return !!r?.ok;
+}
+
+// --- Actualizar el saldo de una tarjeta ya guardada ---
+
+export type ResultadoWallet = "actualizada" | "sin-tarjeta" | "apagado" | "error";
+
+/** Pone al día el saldo de la tarjeta guardada. Si el cliente no la ha
+ *  guardado, Google responde 404 y no hay nada que hacer. */
+export async function actualizarSaldo(b: Business, c: Tarjeta): Promise<ResultadoWallet> {
+  const cfg = config();
+  if (!cfg) return "apagado";
+  const r = await llamar("PATCH", `loyaltyObject/${encodeURIComponent(idObjeto(cfg.emisor, b, c))}`, puntos(b, c));
+  if (!r) return "error";
+  if (r.status === 404) return "sin-tarjeta";
+  return r.ok ? "actualizada" : "error";
+}

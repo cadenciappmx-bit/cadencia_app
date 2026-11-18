@@ -15,7 +15,7 @@ type Platform = "ios" | "android" | "otro";
 export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarjeta">) {
   const sp = use(searchParams);
   const isNew = sp.nuevo === "1";
-  const { db, meId, setMe, serverVence } = useStore();
+  const { db, meId, setMe, serverVence, googleWalletUrl } = useStore();
   const [now] = useState(() => Date.now());
   const b = db.business;
   const me = db.customers.find((c) => c.id === meId);
@@ -42,6 +42,32 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
     setPlatform(/iPhone|iPad|iPod/.test(ua) ? "ios" : /Android/.test(ua) ? "android" : "otro");
   }, []);
   const [walletOpen, setWalletOpen] = useState<null | "apple" | "google">(null);
+
+  // Google Wallet solo se ofrece de verdad si ya está configurada la cuenta
+  // de emisor; mientras tanto el botón explica que viene en camino.
+  const [googleListo, setGoogleListo] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    fetch("/api/wallet/google")
+      .then((r) => r.json())
+      .then((d: { listo?: boolean }) => {
+        if (vivo && d.listo) setGoogleListo(true);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  const guardarEnGoogle = async () => {
+    if (!googleListo) return setWalletOpen("google");
+    setGuardando(true);
+    const url = await googleWalletUrl();
+    setGuardando(false);
+    if (url) window.location.href = url;
+    else setWalletOpen("google");
+  };
 
   if (!me) {
     return (
@@ -130,10 +156,11 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
         )}
         {(platform === "android" || platform === "otro") && (
           <button
-            onClick={() => setWalletOpen("google")}
-            className="w-full h-14 rounded-2xl bg-[#1f1f1f] text-white font-semibold flex items-center justify-center gap-2"
+            onClick={guardarEnGoogle}
+            disabled={guardando}
+            className="w-full h-14 rounded-2xl bg-[#1f1f1f] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
           >
-            <WalletGlyph /> Agregar a Google Wallet
+            <WalletGlyph /> {guardando ? "Preparando tu tarjeta…" : "Agregar a Google Wallet"}
           </button>
         )}
       </div>
@@ -186,7 +213,11 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
           {walletOpen === "apple" ? ", y te avisa al pasar cerca del local." : "."}
         </p>
         <p className="text-[15px] mt-3 rounded-2xl bg-ambar-soft p-3">
-          Vista previa: la emisión de tarjetas se conecta cuando tengamos las cuentas de Apple Developer y de emisor de Google.
+          {walletOpen === "google" && googleListo
+            ? "No pudimos preparar tu tarjeta en este momento. Vuelve a intentarlo en un minuto."
+            : walletOpen === "google"
+              ? "Vista previa: se conecta en cuanto Google apruebe nuestra cuenta de emisor."
+              : "Vista previa: se conecta cuando tengamos la cuenta de Apple Developer."}
         </p>
       </Sheet>
     </div>

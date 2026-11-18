@@ -1,0 +1,49 @@
+// "Agregar a Google Wallet": arma el enlace firmado para la tarjeta de quien
+// lo pide. La prueba de que es su tarjeta es el token de su sesión, el mismo
+// con el que la app le muestra su saldo.
+
+import { rpcServidor } from "@/lib/supabase/servidor";
+import { rowToBusiness, type Fila } from "@/lib/fila";
+import { enlaceGuardar, walletListo } from "@/lib/wallet/google";
+
+export const runtime = "nodejs";
+
+export async function GET() {
+  return Response.json({ listo: walletListo() });
+}
+
+export async function POST(req: Request) {
+  if (!walletListo()) return Response.json({ ok: false, motivo: "apagado" }, { status: 503 });
+
+  let cuerpo: unknown;
+  try {
+    cuerpo = await req.json();
+  } catch {
+    return Response.json({ ok: false }, { status: 400 });
+  }
+  const { slug, token } = (cuerpo ?? {}) as { slug?: unknown; token?: unknown };
+  if (typeof slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,58}$/.test(slug)) return Response.json({ ok: false }, { status: 400 });
+  if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) return Response.json({ ok: false }, { status: 400 });
+
+  const [fila, tarjeta] = await Promise.all([
+    rpcServidor<Fila>("pagina_publica", { p_slug: slug }),
+    rpcServidor<Fila>("mi_tarjeta", { p_token: token }),
+  ]);
+  if (!fila || !tarjeta?.cliente) return Response.json({ ok: false, motivo: "sin-tarjeta" }, { status: 404 });
+
+  const b = rowToBusiness(fila);
+  const c = tarjeta.cliente as Fila;
+  if (c.negocio_id !== b.id) return Response.json({ ok: false, motivo: "sin-tarjeta" }, { status: 404 });
+
+  const cliente = {
+    code: String(c.codigo),
+    name: String(c.nombre ?? ""),
+    stamps: Number(c.saldo ?? 0),
+    saldoCentavos: Number(c.saldo_centavos ?? 0),
+  };
+  const origin = new URL(req.url).origin;
+  const url = await enlaceGuardar(b, cliente, origin);
+  if (!url) return Response.json({ ok: false, motivo: "apagado" }, { status: 503 });
+
+  return Response.json({ ok: true, url });
+}

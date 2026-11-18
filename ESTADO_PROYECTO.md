@@ -1,6 +1,6 @@
 # Estado del proyecto · cadencia
 
-Última revisión: 18 de noviembre de 2026 · commit `97d2eb1` · árbol limpio, todo subido a `main`.
+Última revisión: 18 de noviembre de 2026 · árbol limpio, todo subido a `main`.
 
 ## Qué estamos construyendo
 
@@ -13,8 +13,13 @@ escáner y el dueño ve en su panel a quién atender hoy.
 - **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum`
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
-**Módulo en curso:** que un cliente pueda recuperar su tarjeta desde otro teléfono. Es el único
-hueco que queda en el recorrido real: hoy la app pide un código de 6 dígitos y **nadie lo envía**.
+**Módulo en curso:** la tarjeta en **Google Wallet**. El código ya está hecho y probado, y está
+apagado hasta que exista la cuenta de emisor; el trámite con Google es gratis pero tarda unos días,
+así que conviene empezarlo. Los pasos están en `GOOGLE_WALLET.md`.
+
+**En pausa a propósito:** entregar el código de verificación por SMS o WhatsApp. Mientras no haya
+lanzamiento no estorba, pero es lo que falta para cerrar el recorrido del cliente que cambia de
+teléfono.
 
 **Lo anterior ya quedó:** la app conectada a Supabase está confirmada con datos de verdad. En la
 base hay una cuenta con correo confirmado, el negocio `cenpod-quiroga` (clínica, 6 consultas por
@@ -41,6 +46,9 @@ página real abre bien en celular.
   servidor (`/api/tarjeta`, 400 días). Safari borraba localStorage tras unos días.
 - **Freno de solicitudes** en `unirse` y `pedir_codigo`: por conexión y negocio (60 y 30 por hora) y
   por negocio (300 y 200 por hora) como red de seguridad.
+- **Tarjeta en Google Wallet** (apagada hasta tener la cuenta de emisor): crea el programa y la
+  tarjeta por la API de Google, arma el enlace firmado para guardarla y le pone el saldo al día
+  después de cada visita o canje. El logo del pase se dibuja en `/api/logo/<slug>`.
 - **Landing** con la app real dentro del iPhone de la portada y **demo de 3 teléfonos** en `/demo`.
 - **Medición:** se cuentan las aperturas de la página y el panel muestra qué porcentaje se une.
 
@@ -49,7 +57,8 @@ página real abre bien en celular.
 | Pendiente | Nota |
 | --- | --- |
 | **Entregar el código de verificación** | Es lo que falta para cerrar el recorrido. Hoy `modoDemo` está apagado en el negocio real, así que quien toque "¿Ya tienes tarjeta?" se queda esperando un SMS que nadie manda. |
-| Apple Wallet y Google Wallet | Apple necesita cuenta de desarrollador (US$99/año); Google es gratis pero requiere alta de emisor. |
+| Cuenta de emisor de Google | El código está listo; falta el trámite (gratis) y la aprobación, que tarda días. Ver `GOOGLE_WALLET.md`. |
+| Apple Wallet | Necesita cuenta de Apple Developer, US$99 al año. Es la mitad iPhone del asunto. |
 | App de iOS con App Clip y NFC | Fase v2 del documento; no existe código todavía. |
 | Deshacer canjes | Solo se pueden deshacer visitas. |
 | Precios de los planes | Se definen después del piloto; la landing dice "precio en tu visita". |
@@ -75,6 +84,9 @@ página real abre bien en celular.
 - `src/lib/loyalty.ts` — motor: ganancias, canjes, conversión entre mecánicas, vencimientos.
 - `src/lib/store.tsx` — modos demo / dueño / público, la sesión del cliente y todas las acciones.
 - `src/app/api/tarjeta/route.ts` — la cookie donde vive esa sesión.
+- `src/lib/wallet/google.ts` · `src/app/api/wallet/google/` · `src/app/api/logo/[slug]/` — Google Wallet.
+- `src/lib/fila.ts` — traducción de filas que también usa el servidor.
+- `GOOGLE_WALLET.md` — qué hay que hacer en Google y qué pegar en Netlify.
 - `src/lib/remote.ts` — traducción entre las tablas de Supabase y las pantallas.
 - `src/lib/giros.ts` — plantillas por giro.
 - `src/app/alta/page.tsx` · `src/app/panel/ajustes/page.tsx` · `src/components/business/editors.tsx`
@@ -97,23 +109,31 @@ Todas pasaron; no hay errores conocidos pendientes.
 - **Navegador (Playwright):** la sesión guardada en el navegador se sube a la cookie, la cookie dura
   400 días y en una visita nueva el token sale de ella; la demo de la portada y la de 3 teléfonos
   siguen vivas; la página real del negocio abre bien en iPhone.
+- **Google Wallet, con una llave de mentiras y una imitación de la API de Google:** el enlace queda
+  firmado y verificable, mide 736 caracteres (Google pide menos de 1 800), crea el programa y la
+  tarjeta la primera vez y después solo los actualiza, sin tocar el estado de revisión. La tarjeta
+  dice lo correcto en sellos, puntos y cashback, y su QR es el mismo que ya lee el escáner. Falta
+  probarlo contra Google de verdad, que necesita la cuenta.
 - `npx tsc --noEmit`, `npm run lint` y `npm run build` sin errores.
 
 ## Siguiente paso exacto
 
-**Decidir cómo le llega el código al cliente.** Dos caminos:
+**Sacar la cuenta de emisor de Google** (gratis, y la aprobación tarda días). En `GOOGLE_WALLET.md`
+están los pasos con sus direcciones; en corto:
 
-1. **Que lo lea el personal** (sin costo, se puede hacer ya): el cliente ve "pídele el código a quien
-   te atiende" y el empleado lo ve en el escáner, con su PIN. Sirve para el mostrador, que es donde
-   pasa casi siempre.
-2. **SMS o WhatsApp** (con proveedor, cuesta por mensaje): sirve también fuera del local.
+1. Crear la cuenta de emisor en la consola de Google Wallet y guardar el **ID de emisor**.
+2. Activar la *Google Wallet API* en Google Cloud.
+3. Crear una **cuenta de servicio** y descargar su clave JSON.
+4. Invitar a esa cuenta de servicio como **Editor** en la consola de Wallet.
+5. Pedir el **acceso de publicación** (sin él, la tarjeta solo la guardan las cuentas de prueba).
 
-Mientras tanto, **no encender `modoDemo`** en el negocio real: muestra el código en la pantalla de
-quien lo pida, así que cualquiera podría entrar a la tarjeta de otro.
+Después, pegar en Netlify `GOOGLE_WALLET_ISSUER_ID`, `GOOGLE_WALLET_SA_EMAIL` y
+`GOOGLE_WALLET_SA_KEY`. **La llave es secreta: va solo en Netlify, nunca en el repositorio.**
 
-**Cómo verificar que quedó bien** (cuando esté el camino elegido):
+**Cómo verificar que quedó bien:**
 
-- Un cliente que ya tiene tarjeta abre la página desde otro teléfono, toca "¿Ya tienes tarjeta?" y
-  llega a ver su saldo sin volver a registrarse.
-- Nadie puede entrar a la tarjeta de otro solo con el número de teléfono.
-- En el teléfono del cliente, cerrar y volver a abrir el navegador no pide el código de nuevo.
+- En un Android, el botón "Agregar a Google Wallet" de la tarjeta abre la pantalla de Google con el
+  nombre del negocio, su color y el código del cliente.
+- Al guardarla, la cartera muestra el saldo correcto.
+- El personal suma una visita desde el escáner y el saldo de la tarjeta guardada cambia solo.
+- El QR de la cartera se escanea igual que el de la página.

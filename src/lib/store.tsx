@@ -629,6 +629,26 @@ async function reloadPublic(slug: string) {
   setRemote({ mode: "publico", full: data.full, meId: data.meId, slug, vence: data.vence, loading: false, error: null });
 }
 
+// Si el cliente guardó su tarjeta en Google Wallet, ponle el saldo al día.
+// Es "si se puede": nunca detiene ni afecta lo que hizo el personal.
+function avisarWallet(customerId: string) {
+  if (remote.mode !== "dueno" || !remote.view) return;
+  const slug = remote.view.business.slug;
+  supabase()
+    .auth.getSession()
+    .then(({ data }) => {
+      const t = data.session?.access_token;
+      if (!t) return;
+      fetch("/api/wallet/google/sync", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+        body: JSON.stringify({ slug, clienteId: customerId }),
+        keepalive: true,
+      }).catch(() => {});
+    })
+    .catch(() => {});
+}
+
 const isRemote = () => remote.mode !== "demo";
 const R = () => remote.view!; // negocio activo en modo real
 
@@ -852,6 +872,26 @@ const api = {
     });
   },
 
+  /** Enlace para guardar la tarjeta en Google Wallet. null si no está
+   *  configurado o si quien pregunta no tiene tarjeta aquí. */
+  async googleWalletUrl(): Promise<string | null> {
+    if (remote.mode !== "publico" || !remote.slug) return null;
+    const token = readTokens()[remote.slug];
+    if (!token) return null;
+    try {
+      const r = await fetch("/api/wallet/google", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slug: remote.slug, token }),
+      });
+      if (!r.ok) return null;
+      const d = (await r.json()) as { url?: string };
+      return d.url ?? null;
+    } catch {
+      return null;
+    }
+  },
+
   tap(button: TapEvent["button"]) {
     if (remote.mode === "publico") {
       rpc("registrar_toque", { p_slug: remote.slug, p_boton: button }).catch(() => {});
@@ -872,6 +912,7 @@ const api = {
       if (!r.ok) return { ok: false, reason: r.motivo };
       const balance = { stamps: r.saldo, saldoCentavos: r.saldo_centavos };
       await reloadOwner();
+      avisarWallet(customerId);
       return {
         ok: true,
         visit: { id: r.visita_id, customerId, at: new Date().toISOString(), spent: opts.spent, stamps: r.ganado, staff: r.atendio },
@@ -889,9 +930,11 @@ const api = {
     if (remote.mode !== "dueno") return local.undoVisit(visitId, by);
     if (!remote.pin) return { ok: false, reason: "Elige quién atiende y escribe su PIN." };
     try {
+      const cliente = R().visits.find((v) => v.id === visitId)?.customerId;
       const r = await rpc<Record<string, any>>("deshacer_visita", { p_visita: visitId, p_personal: remote.pin.personalId, p_pin: remote.pin.pin });
       if (!r.ok) return { ok: false, reason: r.motivo };
       await reloadOwner();
+      if (cliente) avisarWallet(cliente);
       return { ok: true };
     } catch (e) {
       return { ok: false, reason: msg(e) };
@@ -907,6 +950,7 @@ const api = {
       });
       if (!r.ok) return { ok: false, reason: r.motivo };
       await reloadOwner();
+      avisarWallet(customerId);
       return { ok: true, redemption: { id: "", customerId, at: new Date().toISOString(), reward: r.descripcion } };
     } catch (e) {
       return { ok: false, reason: msg(e) };

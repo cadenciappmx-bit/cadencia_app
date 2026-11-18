@@ -4,45 +4,18 @@
 // pantallas (types.ts), más la carga de datos del dueño y del cliente.
 
 import { supabase } from "./supabase/client";
-import { DEFAULT_RULES } from "./loyalty";
+import { rowToBusiness } from "./fila";
 import { DB_VERSION } from "./seed";
 import type {
-  Business, ContactLog, Customer, CustomerPackage, FullDB, Redemption, Review, TapEvent, Visit,
+  ContactLog, Customer, CustomerPackage, FullDB, Redemption, Review, TapEvent, Visit,
 } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
 
-export interface StaffMember {
-  id: string;
-  name: string;
-}
-
-// Campos de Business que tienen columna propia; el resto va en "config".
-const OWN = ["id", "slug", "name", "giro", "loyalty", "rules", "packages", "staff", "staffMembers", "createdAt"] as const;
-
-export function businessToRow(b: Business) {
-  const config: Row = { ...b };
-  OWN.forEach((k) => delete config[k]);
-  return { nombre: b.name, giro: b.giro, config, lealtad: b.loyalty, reglas: b.rules, paquetes: b.packages };
-}
-
-export function rowToBusiness(r: Row, staff: StaffMember[] = []): Business {
-  const config = (r.config ?? {}) as Partial<Business>;
-  return {
-    ...(config as Business),
-    id: r.id,
-    slug: r.slug,
-    name: r.nombre,
-    giro: r.giro,
-    loyalty: r.lealtad,
-    rules: { ...DEFAULT_RULES, ...(r.reglas ?? {}) },
-    packages: r.paquetes ?? [],
-    staff: staff.map((s) => s.name),
-    staffMembers: staff,
-    createdAt: r.creado_en ?? new Date().toISOString(),
-  };
-}
+// Viven en fila.ts para que el servidor también los pueda usar.
+export { businessToRow, rowToBusiness } from "./fila";
+export type { StaffMember } from "./fila";
 
 const toCustomer = (r: Row): Customer => ({
   id: r.id,
