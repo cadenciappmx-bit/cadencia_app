@@ -114,3 +114,7 @@ input.input:focus, select.input:focus, textarea.input:focus {
   border-color: transparent;
 }
 textarea.input { height: auto; padding: 14px 16px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
