@@ -3,7 +3,7 @@ import type {
   Business, ContactLog, Customer, CustomerPackage, FullDB, Redemption, Review, TapEvent, Visit,
 } from "./types";
 
-export const DB_VERSION = 6;
+export const DB_VERSION = 7;
 export const STAFF = ["Ana", "Beto", "Caro"];
 const DAY = 86_400_000;
 
@@ -15,6 +15,7 @@ export function demoBusinesses(): Business[] {
     name: "Café Nogal",
     tagline: "Café de especialidad y pan recién horneado",
     address: "Blvd. Kino 315, Col. Pitic",
+    city: "Hermosillo, Son.",
     hours: "Lun a sáb 7:00–21:00 · Dom 8:00–14:00",
     phoneWhatsApp: "6621234567",
     instagram: "cafenogal.hmo",
@@ -36,6 +37,7 @@ export function demoBusinesses(): Business[] {
     name: "Estudio Nácar",
     tagline: "Uñas, pestañas y cejas",
     address: "Calle Reforma 88, Col. Centenario",
+    city: "Hermosillo, Son.",
     hours: "Mar a sáb 10:00–20:00",
     phoneWhatsApp: "6627654321",
     instagram: "estudionacar",

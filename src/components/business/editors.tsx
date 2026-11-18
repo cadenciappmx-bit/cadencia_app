@@ -81,9 +81,14 @@ export function StepDatos({ b, up, errors = {} }: StepProps) {
           </div>
         </Field>
       </div>
-      <Field label="Dirección" htmlFor="f-dir">
-        <input id="f-dir" value={b.address} onChange={(e) => up({ address: e.target.value })} placeholder="Calle y número, colonia" className="input" />
-      </Field>
+      <div className="grid sm:grid-cols-[1.6fr_1fr] gap-5">
+        <Field label="Dirección" htmlFor="f-dir">
+          <input id="f-dir" value={b.address} onChange={(e) => up({ address: e.target.value })} placeholder="Calle y número, colonia" className="input" />
+        </Field>
+        <Field label="Ciudad" hint="Se agrega al final de la dirección." htmlFor="f-ciudad">
+          <input id="f-ciudad" value={b.city} onChange={(e) => up({ city: e.target.value })} placeholder="Ej. Hermosillo, Son." className="input" />
+        </Field>
+      </div>
       <Field label="Horario" htmlFor="f-hor">
         <input id="f-hor" value={b.hours} onChange={(e) => up({ hours: e.target.value })} placeholder="Lun a sáb 9:00–20:00" className="input" />
       </Field>
