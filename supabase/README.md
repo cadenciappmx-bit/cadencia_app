@@ -10,6 +10,11 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261118000002_permisos.sql` | Permisos por tabla y columna (las filas las limita RLS) |
 | `20261118000003_vencimientos_diarios.sql` | `pg_cron`: vence saldos todos los días 3:05 a.m. Hermosillo |
 | `20261118000004_endurecer.sql` | Ajustes del asesor de seguridad |
+| `20261118000005_verificar_pin.sql` | `verificar_pin` para el escáner |
+| `20261118000006_pin_bloqueo.sql` | El PIN equivocado ya no deshace el conteo de intentos |
+| `20261118000007_aperturas.sql` | Cuenta las aperturas de la página (`toques.boton = 'abrir'`) |
+| `20261118000008_limites.sql` | Freno de solicitudes por conexión y por negocio en `unirse` y `pedir_codigo` |
+| `20261118000009_redaccion_intentos.sql` | "Te queda 1 intento" en vez de "Te quedan 1 intentos" |
 
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).
@@ -34,9 +39,26 @@ Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 ## Pendiente
 
 - Envío real del código por SMS/WhatsApp (hoy, con `config.modoDemo = true` la función devuelve el código).
-- Límite de solicitudes por IP / captcha en `unirse` y `pedir_codigo` antes de abrir al público.
+- Deshacer canjes (hoy solo se deshacen visitas).
 
 ## Pruebas
 
 `supabase/tests/*.sql` corren de punta a punta dentro de una transacción que se revierte
 (no dejan datos). `python3 supabase/aplicar.py supabase/tests/prueba_funciones.sql`.
+
+También se pueden correr en un Postgres local, sin tocar la base real, con el
+remedo de lo que pone Supabase (esquemas `auth`, `extensions` y `cron`):
+
+```sql
+create role anon nologin; create role authenticated nologin; create role service_role nologin;
+grant anon, authenticated, service_role to postgres;
+create schema auth;
+create table auth.users (id uuid primary key, aud text, role text, email text unique,
+                         email_confirmed_at timestamptz, created_at timestamptz default now());
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif(coalesce(current_setting('request.jwt.claims', true)::json->>'sub', ''), '')::uuid $$;
+create schema extensions; create extension pgcrypto with schema extensions;
+create schema cron; create function cron.schedule(text, text, text) returns bigint language sql as $$ select 1::bigint $$;
+```
+
+Después se aplican las migraciones en orden (saltando `create extension pg_cron`).
