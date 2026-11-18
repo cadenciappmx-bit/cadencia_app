@@ -9,9 +9,8 @@ página del local: menú o servicios, Wi-Fi y tarjeta de lealtad. El personal su
 escáner y el dueño ve en su panel a quién atender hoy.
 
 - **Repositorio:** `cadenciappmx-bit/cadencia_app`
-- **Sitio:** se está mudando a **Vercel** (plan gratis durante el piloto; $20 al mes cuando
-  empiece a cobrar). Se publica solo con cada push a `main`. La dirección vieja de Netlify queda
-  prendida hasta que la nueva funcione.
+- **Sitio:** https://cadencia-app-sigma.vercel.app — Vercel, plan gratis durante el piloto ($20 al
+  mes cuando empiece a cobrar). Se publica solo con cada push a `main`.
 - **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum`
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
@@ -125,14 +124,8 @@ Todas pasaron; no hay errores conocidos pendientes.
 
 ## Siguiente paso exacto
 
-**1. Terminar la mudanza a Vercel.** En vercel.com: *Add New → Project*, importar
-`cadenciappmx-bit/cadencia_app` y publicar. No hay que pegar nada: las dos variables públicas de
-Supabase ya van en `.env.production`. Con la dirección nueva en la mano hay que:
-
-- Cambiar en Supabase (*Authentication → URL configuration*) el **Site URL** y la lista de
-  direcciones permitidas, o los correos de confirmación seguirán apuntando a Netlify.
-- Apagar o borrar el proyecto de Netlify, para que no queden dos copias vivas.
-- Revisar en celular que ya no salga la barra de "Powered by Netlify".
+**1. Borrar el proyecto de Netlify**, para que no queden dos copias vivas de la app sobre la misma
+base de datos. Supabase ya apunta solo a Vercel, así que el sitio viejo ya no sirve para entrar.
 
 **2. Sacar la cuenta de emisor de Google** (gratis, y la aprobación tarda días). En `GOOGLE_WALLET.md`
 están los pasos con sus direcciones; en corto:
