@@ -326,6 +326,12 @@ export default function Home() {
             <a href="#preguntas" className="hover:underline">
               Preguntas
             </a>
+            <Link href="/soporte" className="hover:underline">
+              Soporte
+            </Link>
+            <Link href="/privacidad" className="hover:underline">
+              Privacidad
+            </Link>
             {supabaseConfigured && (
               <Link href={cuentaHref} className="hover:underline">
                 {cuentaLabel}

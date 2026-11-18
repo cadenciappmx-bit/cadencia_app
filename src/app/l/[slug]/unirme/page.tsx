@@ -136,7 +136,7 @@ export default function UnirmePage() {
           />
           <span className="text-[15px] text-pizarra leading-snug">
             Acepto el{" "}
-            <a href="#aviso" className="underline text-noche">
+            <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="underline text-noche">
               aviso de privacidad
             </a>{" "}
             de {b.name} y que me escriban por WhatsApp sobre mi tarjeta.
