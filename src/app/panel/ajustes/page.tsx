@@ -14,6 +14,7 @@ import {
   LoyaltyEditor, MessagesEditor, NumField, RulesEditor, StaffEditor, StepDatos, StepMarca, StepMenu, StepWifi,
 } from "@/components/business/editors";
 import { IconCheck } from "@/components/ui/icons";
+import { RemoteStaffEditor } from "@/components/panel/RemoteStaffEditor";
 
 const TABS = [
   { id: "programa", label: "Programa" },
@@ -27,9 +28,15 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export default function AjustesPage() {
-  const { db, updateBusiness, changeLoyalty } = useStore();
+  const { db, updateBusiness, changeLoyalty, mode: appMode } = useStore();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const saved = db.business;
-  const [tab, setTab] = useState<Tab>("programa");
+  const [tab, setTab] = useState<Tab>(() => {
+    if (typeof window === "undefined") return "programa";
+    const t = new URLSearchParams(location.search).get("tab");
+    return (TABS.some((x) => x.id === t) ? t : "programa") as Tab;
+  });
   const [draft, setDraft] = useState<Business>(saved);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [openedAt] = useState(() => Date.now());
@@ -65,17 +72,26 @@ export default function AjustesPage() {
   if (draft.blocks.menu && draft.menu.kind === "link" && !/^https?:\/\/.+\..+/.test(draft.menu.url)) errors.menu = "Pega el link completo, empieza con https://";
   const hasErrors = Object.keys(errors).length > 0;
 
-  const save = () => {
-    if (hasErrors) return;
+  const save = async () => {
+    if (hasErrors || saving) return;
     if (earningChanged && withBalance.length > 0 && !confirming) return setConfirming(true);
     const { loyalty, ...rest } = draft;
-    updateBusiness({ ...rest, slug: saved.slug }); // la dirección de la página nunca cambia
-    changeLoyalty(
-      loyalty,
-      earningChanged ? (mode === "reiniciar" ? { mode: "reiniciar" } : { mode: "convertir", ticketRef }) : { mode: "mantener" },
-    );
+    setSaving(true);
+    setSaveError("");
+    try {
+      await updateBusiness({ ...rest, slug: saved.slug }); // la dirección de la página nunca cambia
+      if (JSON.stringify(loyalty) !== JSON.stringify(saved.loyalty)) {
+        await changeLoyalty(
+          loyalty,
+          earningChanged ? (mode === "reiniciar" ? { mode: "reiniciar" } : { mode: "convertir", ticketRef }) : { mode: "mantener" },
+        );
+      }
+      setSavedAt(Date.now());
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : "No se pudo guardar.");
+    }
+    setSaving(false);
     setConfirming(false);
-    setSavedAt(Date.now());
   };
 
   return (
@@ -150,7 +166,7 @@ export default function AjustesPage() {
         </div>
       )}
       {tab === "mensajes" && <MessagesEditor b={draft} up={up} />}
-      {tab === "personal" && <StaffEditor b={draft} up={up} />}
+      {tab === "personal" && (appMode === "dueno" ? <RemoteStaffEditor /> : <StaffEditor b={draft} up={up} />)}
 
       {/* Confirmación al cambiar de mecánica */}
       {confirming && (
@@ -213,8 +229,12 @@ export default function AjustesPage() {
       <div className="fixed bottom-16 lg:bottom-0 inset-x-0 lg:left-64 z-20 bg-white/95 backdrop-blur border-t border-linea">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center gap-3">
           <span className="flex-1 text-sm text-pizarra">
-            {hasErrors ? (
+            {saveError ? (
+              <span className="text-alerta">No se guardó: {saveError}</span>
+            ) : hasErrors ? (
               <span className="text-alerta">Revisa: {Object.values(errors)[0]}</span>
+            ) : saving ? (
+              "Guardando…"
             ) : dirty ? (
               "Tienes cambios sin guardar."
             ) : savedAt ? (
@@ -232,10 +252,10 @@ export default function AjustesPage() {
           )}
           <button
             onClick={save}
-            disabled={!dirty || hasErrors}
+            disabled={!dirty || hasErrors || saving}
             className="h-11 px-6 rounded-full bg-noche text-white font-semibold text-sm disabled:opacity-40"
           >
-            Guardar cambios
+            {saving ? "Guardando…" : "Guardar cambios"}
           </button>
         </div>
       </div>

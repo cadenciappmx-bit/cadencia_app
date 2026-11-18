@@ -9,6 +9,7 @@ import {
 import { PackageCard } from "@/components/loyalty/StampCard";
 import { Avatar, PageTitle, SegmentBadge } from "@/components/panel/bits";
 import { NumField } from "@/components/business/editors";
+import { ShiftPicker } from "@/components/panel/ShiftPicker";
 import { IconCheck, IconGift, IconScan, IconSearch } from "@/components/ui/icons";
 
 type Feedback = { kind: "ok" | "premio" | "error"; text: string } | null;
@@ -21,7 +22,7 @@ const parseMoney = (s: string) => {
 // Escáner web para el personal: escanea el QR de la tarjeta con la cámara
 // o busca por código / celular. Aplica las reglas del negocio en cada movimiento.
 export default function EscanerPage() {
-  const { db, addVisit, redeem, undoVisit, consumeSession: descontar, sellPackage } = useStore();
+  const { db, addVisit, redeem, undoVisit, consumeSession: descontar, sellPackage, mode, pin } = useStore();
   const b = db.business;
   const L = b.loyalty;
   const R = b.rules;
@@ -42,7 +43,7 @@ export default function EscanerPage() {
     return () => clearInterval(t);
   }, []);
 
-  const staffOk = b.staff.includes(staff) ? staff : b.staff[0] ?? "Personal";
+  const staffOk = mode === "dueno" ? pin?.nombre ?? "" : b.staff.includes(staff) ? staff : b.staff[0] ?? "Personal";
   const selected = db.customers.find((c) => c.id === selectedId) ?? null;
   const stats = useMemo(() => (selected ? customerStats(db, selected) : null), [db, selected]);
   const isCash = L.mecanica === "cashback";
@@ -89,9 +90,9 @@ export default function EscanerPage() {
     else setFeedback({ kind: "error", text: "No reconocimos ese código." });
   };
 
-  const register = () => {
+  const register = async () => {
     if (!selected) return;
-    const r = addVisit(selected.id, { spent: parseMoney(spent), ticket, staff: staffOk });
+    const r = await addVisit(selected.id, { spent: parseMoney(spent), ticket, staff: staffOk });
     if (!r.ok) return setFeedback({ kind: "error", text: r.reason });
     const what = isCash ? `${mxnC(r.earn)} de saldo` : earnLabel(L, r.earn);
     setFeedback({
@@ -105,16 +106,16 @@ export default function EscanerPage() {
     setTicket("");
   };
 
-  const doRedeem = () => {
+  const doRedeem = async () => {
     if (!selected) return;
-    const r = redeem(selected.id, { amount: useAmount ?? undefined, staff: staffOk });
+    const r = await redeem(selected.id, { amount: useAmount ?? undefined, staff: staffOk });
     if (!r.ok) return setFeedback({ kind: "error", text: r.reason });
     setFeedback({ kind: "premio", text: `Listo: ${r.redemption.reward}` });
     setUseAmount(null);
   };
 
-  const session = (cpId: string, name: string) => {
-    const r = descontar(cpId, staffOk);
+  const session = async (cpId: string, name: string) => {
+    const r = await descontar(cpId, staffOk);
     if (!r.ok) setFeedback({ kind: "error", text: r.reason });
     else
       setFeedback({
@@ -123,9 +124,9 @@ export default function EscanerPage() {
       });
   };
 
-  const sell = (packageId: string) => {
+  const sell = async (packageId: string) => {
     if (!selected) return;
-    const cp = sellPackage(selected.id, packageId);
+    const cp = await sellPackage(selected.id, packageId);
     if (cp) setFeedback({ kind: "ok", text: `Paquete “${cp.name}” activado: ${cp.total} sesiones` });
     setSelling(false);
   };
@@ -149,6 +150,10 @@ export default function EscanerPage() {
     <div className="max-w-xl">
       <PageTitle title="Escáner" subtitle={`${earnRuleText(L).replace(/^./, (c) => c.toUpperCase())}.`} />
 
+      {mode === "dueno" && <ShiftPicker />}
+      {mode === "dueno" && !pin ? null : (
+      <>
+      {mode !== "dueno" && (
       <div className="flex items-center gap-2 mb-4 text-sm flex-wrap">
         <span className="text-pizarra">Atiende:</span>
         {b.staff.map((s) => (
@@ -161,6 +166,7 @@ export default function EscanerPage() {
           </button>
         ))}
       </div>
+      )}
 
       {!selected && (
         <div className="space-y-3">
@@ -423,8 +429,8 @@ export default function EscanerPage() {
                   </div>
                   {canUndo && (
                     <button
-                      onClick={() => {
-                        const r = undoVisit(v.id, staffOk);
+                      onClick={async () => {
+                        const r = await undoVisit(v.id, staffOk);
                         setFeedback(r.ok ? { kind: "ok", text: "Movimiento deshecho." } : { kind: "error", text: r.reason });
                       }}
                       className="h-10 px-3 rounded-full border border-linea text-sm font-semibold shrink-0"
@@ -438,6 +444,8 @@ export default function EscanerPage() {
           </ul>
           <p className="text-sm text-pizarra mt-2">Se puede deshacer en los primeros {R.deshacerMinutos} minutos. Todo queda registrado.</p>
         </section>
+      )}
+      </>
       )}
     </div>
   );

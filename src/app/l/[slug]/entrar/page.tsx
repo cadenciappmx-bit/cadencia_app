@@ -21,9 +21,9 @@ export default function EntrarPage() {
   const digits = phone.replace(/\D/g, "").slice(0, 10);
   const fmt = [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6)].filter(Boolean).join(" ");
 
-  const send = (e: React.FormEvent) => {
+  const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    const r = requestCode(digits);
+    const r = await requestCode(digits);
     if (!r.ok) return setError(r.reason);
     setError("");
     setSent(r);

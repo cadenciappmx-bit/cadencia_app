@@ -1,8 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-// Almacén local del prototipo. Guarda todo en localStorage del navegador
-// para poder probar los flujos sin backend. Cuando conectemos Supabase,
-// estas mismas acciones se vuelven llamadas a la base de datos.
+// Almacén de la app. La DEMO guarda todo en localStorage del navegador;
+// el MODO REAL (más abajo) usa Supabase con las mismas acciones.
 //
 // Es un "external store" con useSyncExternalStore: en el servidor y durante la
 // hidratación todos ven el estado vacío; después React cambia al estado real.
@@ -17,6 +17,8 @@ import type {
   Business, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, Redemption, Review, TapEvent, Visit,
 } from "./types";
 import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC } from "./loyalty";
+import { supabase, supabaseConfigured } from "./supabase/client";
+import { businessToRow, loadOwnerData, loadPublicData } from "./remote";
 
 const KEY = "cadencia.db.v1";
 const ME_KEY = "cadencia.me.v2"; // { [businessId]: customerId } — la tarjeta "en este teléfono"
@@ -171,7 +173,7 @@ export type RedeemResult = { ok: true; redemption: Redemption } | { ok: false; r
 
 const DAY = 86_400_000;
 
-const actions = {
+const local = {
   setActiveBusiness(id: string) {
     if (getState().full.activeBusinessId === id) return;
     setFull((f) => ({ ...f, activeBusinessId: id }));
@@ -180,7 +182,7 @@ const actions = {
   activateBySlug(slug: string): boolean {
     const b = getState().full.businesses.find((x) => x.slug === slug);
     if (!b) return false;
-    actions.setActiveBusiness(b.id);
+    local.setActiveBusiness(b.id);
     return true;
   },
 
@@ -272,7 +274,7 @@ const actions = {
     otps.delete(key);
     const c = customers.find((x) => x.id === o.customerId);
     if (!c) return { ok: false, reason: "No encontramos la tarjeta." };
-    actions.setMe(c.id);
+    local.setMe(c.id);
     return { ok: true, customer: c };
   },
 
@@ -462,21 +464,488 @@ const actions = {
   },
 };
 
-const getServerState = () => EMPTY;
+// =====================================================================
+// Modo real (Supabase). Las pantallas usan las mismas acciones; aquí se
+// decide si van a la demo (navegador) o al servidor.
+//   demo     → datos de prueba en este navegador
+//   dueno    → el dueño inició sesión: sus negocios desde Supabase
+//   publico  → página del local / tarjeta de un cliente de un negocio real
+// =====================================================================
+
+export type Mode = "demo" | "dueno" | "publico";
+
+interface RemoteState {
+  mode: Mode;
+  full: FullDB | null;
+  view: DB | null;
+  meId: string | null;
+  slug: string | null;
+  vence?: { monto: number; en: string };
+  session: { email: string; userId: string } | null;
+  authChecked: boolean;
+  loading: boolean;
+  error: string | null;
+  pin: { personalId: string; nombre: string; pin: string } | null; // turno del personal (solo en memoria)
+}
+
+let remote: RemoteState = {
+  mode: "demo",
+  full: null,
+  view: null,
+  meId: null,
+  slug: null,
+  session: null,
+  authChecked: !supabaseConfigured,
+  loading: false,
+  error: null,
+  pin: null,
+};
+
+function setRemote(patch: Partial<RemoteState>) {
+  const full = patch.full !== undefined ? patch.full : remote.full;
+  remote = { ...remote, ...patch, view: full && full.businesses.length ? scope(full) : null };
+  listeners.forEach((l) => l());
+}
+
+// Los teléfonos de la demo (y cualquier página abierta con ?demo=1) siempre usan datos de prueba.
+const FORCE_DEMO_KEY = "cadencia.forzar-demo";
+function forceDemo(): boolean {
+  if (typeof window === "undefined" || !supabaseConfigured) return true;
+  try {
+    if (new URLSearchParams(location.search).get("demo") === "1") sessionStorage.setItem(FORCE_DEMO_KEY, "1");
+    return sessionStorage.getItem(FORCE_DEMO_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+const TOKENS_KEY = "cadencia.tokens"; // { [slug]: token de sesión del cliente }
+function readTokens(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+function writeToken(slug: string, token: string | null) {
+  const t = readTokens();
+  if (token) t[slug] = token;
+  else delete t[slug];
+  try {
+    localStorage.setItem(TOKENS_KEY, JSON.stringify(t));
+  } catch {}
+}
+
+let authStarted = false;
+function startAuth() {
+  if (authStarted || !supabaseConfigured || typeof window === "undefined") return;
+  authStarted = true;
+  const sb = supabase();
+  sb.auth.getSession().then(({ data }) => {
+    const s = data.session;
+    setRemote({ session: s ? { email: s.user.email ?? "", userId: s.user.id } : null, authChecked: true });
+  });
+  sb.auth.onAuthStateChange((_e, s) => {
+    const session = s ? { email: s.user.email ?? "", userId: s.user.id } : null;
+    if (session?.userId === remote.session?.userId) return;
+    setRemote(session ? { session } : { session: null, pin: null, ...(remote.mode === "dueno" ? { mode: "demo", full: null } : {}) });
+  });
+}
+
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const rpc = async <T,>(fn: string, args: Record<string, unknown>): Promise<T> => {
+  const { data, error } = await supabase().rpc(fn, args);
+  if (error) throw new Error(error.message);
+  return data as T;
+};
+
+async function reloadOwner(activeId?: string) {
+  const full = await loadOwnerData(activeId ?? remote.full?.activeBusinessId);
+  setRemote({ full, mode: "dueno", loading: false, error: null });
+}
+
+async function reloadPublic(slug: string) {
+  const data = await loadPublicData(slug, readTokens()[slug] ?? null);
+  if (!data) {
+    setRemote({ mode: "publico", full: null, meId: null, slug, loading: false, error: "notfound" });
+    return;
+  }
+  setRemote({ mode: "publico", full: data.full, meId: data.meId, slug, vence: data.vence, loading: false, error: null });
+}
+
+const isRemote = () => remote.mode !== "demo";
+const R = () => remote.view!; // negocio activo en modo real
+
+type Result<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
+
+const api = {
+  // ----- modo -----
+  enterDemo() {
+    if (remote.mode !== "demo") setRemote({ mode: "demo" });
+  },
+  async ensureOwner() {
+    if (forceDemo() || !remote.session) return api.enterDemo();
+    if (remote.mode === "dueno" && remote.full) return;
+    setRemote({ mode: "dueno", loading: true, full: null });
+    try {
+      await reloadOwner();
+    } catch (e) {
+      setRemote({ loading: false, error: msg(e) });
+    }
+  },
+  async ensurePublic(slug: string) {
+    const demoHas = getState().full.businesses.some((b) => b.slug === slug);
+    if (forceDemo() || demoHas) {
+      api.enterDemo();
+      local.activateBySlug(slug);
+      return;
+    }
+    if (remote.mode === "publico" && remote.slug === slug && (remote.full || remote.error)) return;
+    setRemote({ mode: "publico", loading: true, full: null, slug, error: null });
+    try {
+      await reloadPublic(slug);
+    } catch (e) {
+      setRemote({ loading: false, error: msg(e) });
+    }
+  },
+
+  // ----- cuenta del dueño -----
+  async signIn(email: string, password: string): Promise<Result> {
+    const { data, error } = await supabase().auth.signInWithPassword({ email, password });
+    if (error) return { ok: false, reason: authError(error.message) };
+    setRemote({ session: { email: data.user.email ?? email, userId: data.user.id } });
+    return { ok: true };
+  },
+  async signUp(email: string, password: string): Promise<Result<{ needsConfirm: boolean }>> {
+    const { data, error } = await supabase().auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: `${location.origin}/cuenta?confirmado=1` },
+    });
+    if (error) return { ok: false, reason: authError(error.message) };
+    if (data.session) setRemote({ session: { email, userId: data.session.user.id } });
+    return { ok: true, needsConfirm: !data.session };
+  },
+  async resetPassword(email: string): Promise<Result> {
+    const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/cuenta?nueva=1` });
+    return error ? { ok: false, reason: authError(error.message) } : { ok: true };
+  },
+  async updatePassword(password: string): Promise<Result> {
+    const { error } = await supabase().auth.updateUser({ password });
+    return error ? { ok: false, reason: authError(error.message) } : { ok: true };
+  },
+  async signOut() {
+    await supabase().auth.signOut();
+    setRemote({ session: null, pin: null, mode: "demo", full: null });
+  },
+
+  // ----- turno del personal (PIN) -----
+  async startShift(personalId: string, pin: string): Promise<Result> {
+    try {
+      const r = await rpc<{ ok: boolean; nombre?: string; motivo?: string }>("verificar_pin", {
+        p_negocio: R().business.id, p_personal: personalId, p_pin: pin,
+      });
+      if (!r.ok) return { ok: false, reason: r.motivo ?? "PIN incorrecto." };
+      setRemote({ pin: { personalId, nombre: r.nombre ?? "", pin } });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+  endShift() {
+    setRemote({ pin: null });
+  },
+  async addStaff(nombre: string, pin: string): Promise<Result> {
+    try {
+      await rpc("guardar_personal", { p_negocio: R().business.id, p_nombre: nombre, p_pin: pin, p_id: null });
+      await reloadOwner();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+  async changeStaffPin(id: string, nombre: string, pin: string): Promise<Result> {
+    try {
+      await rpc("guardar_personal", { p_negocio: R().business.id, p_nombre: nombre, p_pin: pin, p_id: id });
+      await reloadOwner();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+  async removeStaff(id: string): Promise<Result> {
+    try {
+      await rpc("desactivar_personal", { p_negocio: R().business.id, p_id: id });
+      if (remote.pin?.personalId === id) setRemote({ pin: null });
+      await reloadOwner();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  // ----- acciones compartidas (demo o real) -----
+  setActiveBusiness(id: string) {
+    if (remote.mode === "dueno" && remote.full) {
+      setRemote({ full: { ...remote.full, activeBusinessId: id }, pin: null });
+    } else local.setActiveBusiness(id);
+  },
+  activateBySlug: (slug: string) => local.activateBySlug(slug),
+
+  async createBusiness(b: Business): Promise<Business> {
+    if (!remote.session || forceDemo()) return local.createBusiness(b);
+    const row = await rpc<{ id: string }>("crear_negocio", {
+      p_datos: { slug: b.slug, ...businessToRow(b) },
+      p_nombre_dueno: "Dueño",
+    });
+    await reloadOwner(row.id);
+    return R().business;
+  },
+
+  async updateBusiness(patch: Partial<Business>) {
+    if (remote.mode !== "dueno") return local.updateBusiness(patch);
+    const merged = { ...R().business, ...patch };
+    const row = businessToRow(merged);
+    const { error } = await supabase()
+      .from("negocios")
+      .update({ nombre: row.nombre, giro: row.giro, config: row.config, reglas: row.reglas, paquetes: row.paquetes })
+      .eq("id", merged.id);
+    if (error) throw new Error(error.message);
+    await reloadOwner();
+  },
+
+  async changeLoyalty(loyalty: LoyaltyConfig, conversion: { mode: "convertir"; ticketRef: number } | { mode: "reiniciar" } | { mode: "mantener" }) {
+    if (remote.mode !== "dueno") return local.changeLoyalty(loyalty, conversion);
+    await rpc("cambiar_programa", {
+      p_negocio: R().business.id,
+      p_lealtad: loyalty,
+      p_modo: conversion.mode,
+      p_ticket_ref: conversion.mode === "convertir" ? conversion.ticketRef : 150,
+    });
+    await reloadOwner();
+  },
+
+  async runExpirations() {
+    if (remote.mode !== "dueno") return local.runExpirations();
+    try {
+      const n = await rpc<number>("aplicar_vencimientos", { p_negocio: R().business.id });
+      if (n > 0) await reloadOwner();
+    } catch {}
+  },
+
+  setMe(id: string | null) {
+    if (remote.mode === "publico" && remote.slug && !id) {
+      const slug = remote.slug;
+      const token = readTokens()[slug];
+      writeToken(slug, null);
+      if (token) rpc("salir", { p_token: token }).catch(() => {});
+      setRemote({ meId: null, full: remote.full ? { ...remote.full, customers: [], visits: [], packages: [] } : null });
+      return;
+    }
+    local.setMe(id);
+  },
+
+  async join(data: { name: string; phone: string; birthday: string }): Promise<{ ok: true; customer: Customer } | { ok: false; exists: true } | { ok: false; reason: string }> {
+    if (remote.mode !== "publico") return local.join(data);
+    const slug = remote.slug!;
+    const r = await rpc<{ ok: boolean; token?: string; existe?: boolean; motivo?: string }>("unirse", {
+      p_slug: slug, p_nombre: data.name, p_telefono: data.phone, p_cumple: data.birthday, p_acepta: true,
+    });
+    if (r.existe) return { ok: false, exists: true };
+    if (!r.ok || !r.token) return { ok: false, reason: r.motivo ?? "No pudimos crear tu tarjeta." };
+    writeToken(slug, r.token);
+    await reloadPublic(slug);
+    return { ok: true, customer: remote.full!.customers[0] };
+  },
+
+  async requestCode(phone: string): Promise<CodeRequest> {
+    if (remote.mode !== "publico") return local.requestCode(phone);
+    const r = await rpc<{ ok: boolean; motivo?: string; nombre?: string; enmascarado?: string; codigo_demo?: string }>("pedir_codigo", {
+      p_slug: remote.slug, p_telefono: phone,
+    });
+    if (!r.ok) return { ok: false, reason: r.motivo ?? "No pudimos enviar el código." };
+    return { ok: true, demoCode: r.codigo_demo ?? "", firstName: r.nombre ?? "", masked: r.enmascarado ?? "" };
+  },
+
+  async verifyCode(phone: string, code: string): Promise<{ ok: true; customer: Customer } | { ok: false; reason: string }> {
+    if (remote.mode !== "publico") return local.verifyCode(phone, code);
+    const slug = remote.slug!;
+    const r = await rpc<{ ok: boolean; token?: string; motivo?: string }>("verificar_codigo", {
+      p_slug: slug, p_telefono: phone, p_codigo: code,
+    });
+    if (!r.ok || !r.token) return { ok: false, reason: r.motivo ?? "Código incorrecto." };
+    writeToken(slug, r.token);
+    await reloadPublic(slug);
+    return { ok: true, customer: remote.full!.customers[0] };
+  },
+
+  async addReview(rv: Omit<Review, "id" | "at" | "businessId">): Promise<void> {
+    if (remote.mode !== "publico") {
+      local.addReview(rv);
+      return;
+    }
+    await rpc("opinar", {
+      p_slug: remote.slug, p_calificacion: rv.rating, p_comentario: rv.comment ?? null,
+      p_token: readTokens()[remote.slug!] ?? null,
+    });
+  },
+
+  tap(button: TapEvent["button"]) {
+    if (remote.mode === "publico") {
+      rpc("registrar_toque", { p_slug: remote.slug, p_boton: button }).catch(() => {});
+      return;
+    }
+    if (remote.mode === "demo") local.tap(button);
+  },
+
+  // ----- escáner: en modo real todo pasa por el servidor con el PIN del turno -----
+  async addVisit(customerId: string, opts: { spent?: number; ticket?: string; staff?: string } = {}): Promise<VisitResult> {
+    if (remote.mode !== "dueno") return local.addVisit(customerId, opts);
+    if (!remote.pin) return { ok: false, reason: "Elige quién atiende y escribe su PIN." };
+    try {
+      const r = await rpc<Record<string, any>>("registrar_visita", {
+        p_cliente: customerId, p_gasto: opts.spent ?? null, p_ticket: opts.ticket ?? null,
+        p_personal: remote.pin.personalId, p_pin: remote.pin.pin,
+      });
+      if (!r.ok) return { ok: false, reason: r.motivo };
+      const balance = { stamps: r.saldo, saldoCentavos: r.saldo_centavos };
+      await reloadOwner();
+      return {
+        ok: true,
+        visit: { id: r.visita_id, customerId, at: new Date().toISOString(), spent: opts.spent, stamps: r.ganado, staff: r.atendio },
+        earn: r.ganado,
+        capped: r.tope,
+        balance,
+        canRedeem: canRedeem(R().business, balance),
+      };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async undoVisit(visitId: string, by = "Personal"): Promise<{ ok: true } | { ok: false; reason: string }> {
+    if (remote.mode !== "dueno") return local.undoVisit(visitId, by);
+    if (!remote.pin) return { ok: false, reason: "Elige quién atiende y escribe su PIN." };
+    try {
+      const r = await rpc<Record<string, any>>("deshacer_visita", { p_visita: visitId, p_personal: remote.pin.personalId, p_pin: remote.pin.pin });
+      if (!r.ok) return { ok: false, reason: r.motivo };
+      await reloadOwner();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async redeem(customerId: string, opts: { amount?: number; staff?: string } = {}): Promise<RedeemResult> {
+    if (remote.mode !== "dueno") return local.redeem(customerId, opts);
+    if (!remote.pin) return { ok: false, reason: "Elige quién atiende y escribe su PIN." };
+    try {
+      const r = await rpc<Record<string, any>>("canjear", {
+        p_cliente: customerId, p_cantidad: opts.amount ?? null, p_personal: remote.pin.personalId, p_pin: remote.pin.pin,
+      });
+      if (!r.ok) return { ok: false, reason: r.motivo };
+      await reloadOwner();
+      return { ok: true, redemption: { id: "", customerId, at: new Date().toISOString(), reward: r.descripcion } };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async sellPackage(customerId: string, packageId: string): Promise<CustomerPackage | null> {
+    if (remote.mode !== "dueno") return local.sellPackage(customerId, packageId);
+    if (!remote.pin) return null;
+    const r = await rpc<Record<string, any>>("vender_paquete", {
+      p_cliente: customerId, p_paquete_id: packageId, p_personal: remote.pin.personalId, p_pin: remote.pin.pin,
+    });
+    if (!r.ok) return null;
+    await reloadOwner();
+    return R().packages.find((p) => p.id === r.paquete_cliente_id) ?? null;
+  },
+
+  async consumeSession(customerPackageId: string, staff = "Ana"): Promise<{ ok: true; remaining: number } | { ok: false; reason: string }> {
+    if (remote.mode !== "dueno") return local.consumeSession(customerPackageId, staff);
+    if (!remote.pin) return { ok: false, reason: "Elige quién atiende y escribe su PIN." };
+    try {
+      const r = await rpc<Record<string, any>>("descontar_sesion", {
+        p_paquete_cliente: customerPackageId, p_personal: remote.pin.personalId, p_pin: remote.pin.pin,
+      });
+      if (!r.ok) return { ok: false, reason: r.motivo };
+      await reloadOwner();
+      return { ok: true, remaining: r.restantes };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  // ----- panel -----
+  async resolveReview(id: string) {
+    if (remote.mode !== "dueno") return local.resolveReview(id);
+    await supabase().from("opiniones").update({ atendida_en: new Date().toISOString() }).eq("id", id);
+    await reloadOwner();
+  },
+  async logContact(c: Omit<ContactLog, "id" | "at">) {
+    if (remote.mode !== "dueno") return local.logContact(c);
+    await supabase().from("contactos").insert({
+      negocio_id: R().business.id, cliente_id: c.customerId, canal: c.channel, motivo: c.reason, por: c.by,
+    });
+    await reloadOwner();
+  },
+  async undoContact(customerId: string) {
+    if (remote.mode !== "dueno") return local.undoContact(customerId);
+    const last = R().contacts.filter((x) => x.customerId === customerId).sort((a, b) => b.at.localeCompare(a.at))[0];
+    if (last) await supabase().from("contactos").delete().eq("id", last.id);
+    await reloadOwner();
+  },
+  reset: () => local.reset(),
+};
+
+function authError(m: string) {
+  if (/invalid login/i.test(m)) return "Correo o contraseña incorrectos.";
+  if (/email not confirmed/i.test(m)) return "Confirma tu correo: te enviamos un enlace.";
+  if (/already registered/i.test(m)) return "Ese correo ya tiene cuenta. Inicia sesión.";
+  if (/password should be at least|at least \d+ characters/i.test(m)) return "La contraseña debe tener al menos 8 caracteres.";
+  if (/rate limit|too many/i.test(m)) return "Demasiados intentos. Espera unos minutos.";
+  return m;
+}
+
+// ---------- Suscripción para React ----------
+
+let snapCache: { demo: State; remote: RemoteState } | null = null;
+function snapshot() {
+  const demo = getState();
+  if (!snapCache || snapCache.demo !== demo || snapCache.remote !== remote) snapCache = { demo, remote };
+  return snapCache;
+}
+const SERVER_SNAP = { demo: EMPTY, remote };
+const getServerSnap = () => SERVER_SNAP;
 const getReady = () => true;
 const getServerReady = () => false;
 
 export function useStore() {
-  const s = useSyncExternalStore(subscribe, getState, getServerState);
-  const ready = useSyncExternalStore(subscribe, getReady, getServerReady);
+  const s = useSyncExternalStore(subscribe, snapshot, getServerSnap);
+  const hydrated = useSyncExternalStore(subscribe, getReady, getServerReady);
+  if (hydrated) startAuth();
+  const r = s.remote;
+  const real = r.mode !== "demo";
+  const view = real ? r.view : s.demo.view;
   return {
-    ready,
-    db: s.view,
-    businesses: s.full.businesses,
-    meId: s.me[s.view.business.id] ?? null,
-    ...actions,
+    // Listo para pintar: en modo real, cuando ya cargaron los datos.
+    ready: hydrated && (!real || (!!view && !r.loading)),
+    mode: r.mode,
+    loading: real && r.loading,
+    loadError: real ? r.error : null,
+    session: r.session,
+    authChecked: r.authChecked,
+    pin: r.pin,
+    serverVence: r.mode === "publico" ? r.vence : undefined,
+    db: (view ?? s.demo.view) as DB,
+    businesses: real ? r.full?.businesses ?? [] : s.demo.full.businesses,
+    meId: real ? r.meId : s.demo.me[s.demo.view.business.id] ?? null,
+    ...api,
   };
 }
+
+export const isRealMode = () => isRemote();
 
 // Se mantiene por compatibilidad con el layout raíz.
 export function StoreProvider({ children }: { children: React.ReactNode }) {

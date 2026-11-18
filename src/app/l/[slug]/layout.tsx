@@ -6,16 +6,35 @@ import { LogoMark } from "@/components/brand/Logo";
 
 export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]">) {
   const { slug } = use(params);
-  const { ready, db, businesses, activateBySlug } = useStore();
+  const { ready, db, ensurePublic, loadError, mode, businesses } = useStore();
   const b = db.business;
-  const exists = businesses.some((x) => x.slug === slug);
 
-  // Abrir la página de un local lo vuelve el negocio activo.
+  // Negocios de la demo: datos de prueba. Negocios reales: se cargan del servidor.
   useEffect(() => {
-    if (ready && exists && b.slug !== slug) activateBySlug(slug);
-  }, [ready, exists, slug, b.slug, activateBySlug]);
+    ensurePublic(slug);
+  }, [slug, ensurePublic]);
 
-  if (!ready || (exists && b.slug !== slug)) {
+  if (loadError === "notfound" || (mode === "demo" && ready && !businesses.some((x) => x.slug === slug))) {
+    return (
+      <div className="mx-auto max-w-md p-8 text-center">
+        <h1 className="text-xl font-bold">No encontramos este local</h1>
+        <p className="text-pizarra mt-2">Revisa el enlace o vuelve a tocar el stand.</p>
+      </div>
+    );
+  }
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-md p-8 text-center">
+        <h1 className="text-xl font-bold">No pudimos cargar la página</h1>
+        <p className="text-pizarra mt-2">Revisa tu conexión e inténtalo de nuevo.</p>
+        <button onClick={() => location.reload()} className="mt-5 h-12 px-6 rounded-full bg-noche text-white font-semibold">
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  if (!ready || b.slug !== slug) {
     return (
       <div className="mx-auto w-full max-w-md p-5 space-y-4" aria-busy="true">
         <div className="skeleton h-44" />
@@ -24,15 +43,6 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
           <div className="skeleton h-24" />
           <div className="skeleton h-24" />
         </div>
-      </div>
-    );
-  }
-
-  if (b.slug !== slug) {
-    return (
-      <div className="mx-auto max-w-md p-8 text-center">
-        <h1 className="text-xl font-bold">No encontramos este local</h1>
-        <p className="text-pizarra mt-2">Revisa el enlace o vuelve a tocar el stand.</p>
       </div>
     );
   }

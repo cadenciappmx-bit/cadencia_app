@@ -7,11 +7,12 @@ import { QR } from "@/components/ui/QR";
 import { IconArrow, IconHome, IconPlus, IconScan } from "@/components/ui/icons";
 import { BizLogo } from "@/components/local/LocalView";
 import { GIRO_ORDER, GIROS } from "@/lib/giros";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
 
 // Inicio del prototipo: acceso a las tres experiencias (cliente, personal, dueño).
 export default function Home() {
-  const { db, reset, businesses } = useStore();
+  const { db, reset, businesses, session } = useStore();
   const [origin, setOrigin] = useState("");
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
@@ -26,7 +27,14 @@ export default function Home() {
         <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-8 pb-16">
           <div className="flex items-center justify-between">
             <Logo size={32} />
-            <span className="text-xs font-semibold rounded-full bg-noche-2 px-3 py-1.5 text-white/80">Prototipo v1 · Piloto</span>
+            <span className="flex items-center gap-2">
+              <span className="hidden sm:inline text-xs font-semibold rounded-full bg-noche-2 px-3 py-1.5 text-white/80">Prototipo v1 · Piloto</span>
+              {supabaseConfigured && (
+                <Link href={session ? "/panel" : "/cuenta"} className="text-sm font-semibold rounded-full bg-white text-noche px-4 h-9 inline-flex items-center">
+                  {session ? "Mi panel" : "Entrar"}
+                </Link>
+              )}
+            </span>
           </div>
           <h1 className="mt-12 text-[34px] sm:text-5xl font-bold leading-[1.08] tracking-tight max-w-2xl">
             Un toque y tus clientes <span className="text-ambar">regresan</span>.

@@ -15,7 +15,10 @@ import { IconBack } from "@/components/ui/icons";
 type Role = "cliente" | "personal" | "dueno";
 
 export default function DemoPage() {
-  const { ready, db, businesses, setActiveBusiness, reset } = useStore();
+  const { ready, db, businesses, setActiveBusiness, reset, enterDemo } = useStore();
+  useEffect(() => {
+    enterDemo();
+  }, [enterDemo]);
   const b = db.business;
   const [tab, setTab] = useState<Role>("cliente");
   const [keys, setKeys] = useState<Record<Role, number>>({ cliente: 0, personal: 0, dueno: 0 });

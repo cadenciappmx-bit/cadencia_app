@@ -29,10 +29,10 @@ export function VerifyCode({
     return () => clearTimeout(t);
   }, [wait]);
 
-  const submit = (e?: React.FormEvent) => {
+  const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (code.length !== 6) return setError("El código tiene 6 dígitos.");
-    const r = verifyCode(phone, code);
+    const r = await verifyCode(phone, code);
     if (!r.ok) {
       setError(r.reason);
       setCode("");
@@ -41,8 +41,8 @@ export function VerifyCode({
     onVerified(r.customer);
   };
 
-  const resend = () => {
-    const r = requestCode(phone);
+  const resend = async () => {
+    const r = await requestCode(phone);
     if (!r.ok) return setError(r.reason);
     setReq(r);
     setError("");
@@ -56,10 +56,12 @@ export function VerifyCode({
         Te enviamos un código de 6 dígitos a <b className="tabular whitespace-nowrap">{req.masked}</b>.
       </p>
 
-      <div className="rounded-2xl border-2 border-dashed border-ambar bg-ambar-soft p-3 text-[15px]" role="note">
-        <b>Código de prueba: <span className="tabular tracking-[.2em]">{req.demoCode}</span></b>
-        <span className="block text-sm text-pizarra mt-0.5">En la versión real llega por SMS o WhatsApp y no se muestra aquí.</span>
-      </div>
+      {req.demoCode && (
+        <div className="rounded-2xl border-2 border-dashed border-ambar bg-ambar-soft p-3 text-[15px]" role="note">
+          <b>Código de prueba: <span className="tabular tracking-[.2em]">{req.demoCode}</span></b>
+          <span className="block text-sm text-pizarra mt-0.5">En la versión real llega por SMS o WhatsApp y no se muestra aquí.</span>
+        </div>
+      )}
 
       <label className="block">
         <span className="block font-semibold mb-1.5">Código</span>

@@ -32,14 +32,18 @@ export default function UnirmePage() {
   };
   const valid = !Object.values(errors).some(Boolean);
 
-  const submit = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false);
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (!valid) return;
-    const r = join({ name, phone: digits, birthday: `${month.padStart(2, "0")}-${day.padStart(2, "0")}` });
+    if (!valid || sending) return;
+    setSending(true);
+    const r = await join({ name, phone: digits, birthday: `${month.padStart(2, "0")}-${day.padStart(2, "0")}` });
+    setSending(false);
     if (r.ok) return router.push(`/l/${b.slug}/tarjeta?nuevo=1`);
+    if (!("exists" in r)) return setCodeError(r.reason);
     // Ese número ya tiene tarjeta: se verifica con código en vez de crear otra.
-    const c = requestCode(digits);
+    const c = await requestCode(digits);
     if (c.ok) setExisting(c);
     else setCodeError(c.reason);
   };

@@ -5,3 +5,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Datos públicos de Supabase (la llave publicable va en el navegador por diseño;
+  # lo que protege los datos son las reglas RLS de la base).
+  NEXT_PUBLIC_SUPABASE_URL = "https://ebrhxsqeiabfhaztbnum.supabase.co"
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_dpuYZiULEfT7L2DvBaAglQ_Djl30m3S"

@@ -14,6 +14,7 @@ import { Logo } from "@/components/brand/Logo";
 import { LocalView } from "@/components/local/LocalView";
 import { QR } from "@/components/ui/QR";
 import { IconArrow, IconBack, IconCheck, IconList } from "@/components/ui/icons";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import { LoyaltyEditor, StepDatos, StepMarca, StepMenu, StepWifi } from "@/components/business/editors";
 
 const STEPS = [
@@ -27,7 +28,7 @@ const STEPS = [
 ] as const;
 
 export default function AltaPage() {
-  const { ready, createBusiness } = useStore();
+  const { ready, createBusiness, session, authChecked } = useStore();
   const [step, setStep] = useState(0);
   const [b, setB] = useState<Business | null>(null);
   const [created, setCreated] = useState<Business | null>(null);
@@ -80,12 +81,24 @@ export default function AltaPage() {
     return e;
   }, [b, step]);
 
-  const next = () => {
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const next = async () => {
     setTouched(true);
     if (Object.keys(errors).length) return;
     setTouched(false);
     if (step === 5 && b) {
-      const done = createBusiness({ ...b, slug: slugify(b.name), createdAt: new Date().toISOString() });
+      setSaving(true);
+      setSaveError("");
+      let done: Business;
+      try {
+        done = await createBusiness({ ...b, slug: slugify(b.name), createdAt: new Date().toISOString() });
+      } catch (e) {
+        setSaving(false);
+        setSaveError(e instanceof Error ? e.message : "No se pudo crear el negocio.");
+        return;
+      }
+      setSaving(false);
       setCreated(done);
       setMinutes(Math.max(1, Math.round((Date.now() - startedAt) / 60000)));
     }
@@ -122,6 +135,21 @@ export default function AltaPage() {
               <IconBack size={20} /> Atrás
             </button>
           )}
+          {step === 0 && supabaseConfigured && authChecked && (
+            <p className={`mb-5 rounded-2xl p-3 text-[15px] ${session ? "bg-exito/10 text-exito font-semibold" : "bg-ambar-soft"}`}>
+              {session ? (
+                <>Se guardará en tu cuenta ({session.email}).</>
+              ) : (
+                <>
+                  Modo demo: el negocio se guarda solo en este navegador.{" "}
+                  <Link href="/cuenta" className="font-semibold underline">
+                    Entra a tu cuenta
+                  </Link>{" "}
+                  para crearlo de verdad.
+                </>
+              )}
+            </p>
+          )}
           <h1 className="text-[28px] sm:text-[32px] font-bold leading-tight tracking-tight">{current.title}</h1>
 
           <div className="mt-6 anim-sube" key={current.id}>
@@ -144,11 +172,17 @@ export default function AltaPage() {
               </button>
               <button
                 onClick={next}
-                className="flex-1 lg:flex-none lg:min-w-64 h-14 px-8 rounded-full bg-noche text-white text-lg font-semibold flex items-center justify-center gap-2"
+                disabled={saving}
+                className="flex-1 lg:flex-none lg:min-w-64 h-14 px-8 rounded-full bg-noche text-white text-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                {step === 5 ? "Crear negocio" : "Continuar"} <IconArrow size={20} />
+                {saving ? "Creando…" : step === 5 ? "Crear negocio" : "Continuar"} <IconArrow size={20} />
               </button>
             </div>
+          )}
+          {saveError && (
+            <p className="mt-3 text-alerta font-semibold" role="alert">
+              No se pudo crear el negocio: {saveError}
+            </p>
           )}
         </main>
 

@@ -15,7 +15,7 @@ type Platform = "ios" | "android" | "otro";
 export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarjeta">) {
   const sp = use(searchParams);
   const isNew = sp.nuevo === "1";
-  const { db, meId, setMe } = useStore();
+  const { db, meId, setMe, serverVence } = useStore();
   const [now] = useState(() => Date.now());
   const b = db.business;
   const me = db.customers.find((c) => c.id === meId);
@@ -89,7 +89,9 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
       <div className="mt-4">
         <StampCard business={b} customer={me} justStamped={stamped} />
         {(() => {
-          const next = expiryInfo(b, me, db.visits, now).next;
+          const next = serverVence
+            ? { amount: serverVence.monto, at: new Date(serverVence.en).getTime(), inDays: Math.max(0, Math.ceil((new Date(serverVence.en).getTime() - now) / 86_400_000)) }
+            : expiryInfo(b, me, db.visits, now).next;
           if (!b.loyalty.vence.activo) return null;
           if (next && next.inDays <= b.loyalty.vence.avisoDias)
             return (

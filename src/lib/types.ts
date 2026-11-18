@@ -118,6 +118,7 @@ export interface Business {
   loyalty: LoyaltyConfig;
   rules: AntiFraudRules;
   staff: string[];
+  staffMembers?: { id: string; name: string }[]; // en modo real: personal con PIN
   packages: PackageDef[];
   reviews: {
     threshold: number;

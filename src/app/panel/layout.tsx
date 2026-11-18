@@ -8,6 +8,7 @@ import { Logo } from "@/components/brand/Logo";
 import { IconChart, IconChat, IconHome, IconPlus, IconScan, IconSettings, IconUsers } from "@/components/ui/icons";
 import { BizLogo } from "@/components/local/LocalView";
 import { GIROS } from "@/lib/giros";
+import { supabaseConfigured } from "@/lib/supabase/client";
 
 const NAV = [
   { href: "/panel", label: "Hoy", icon: IconHome },
@@ -19,7 +20,17 @@ const NAV = [
 
 export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   const path = usePathname();
-  const { ready, db, businesses, setActiveBusiness, runExpirations } = useStore();
+  const {
+    ready, db, businesses, setActiveBusiness, runExpirations, mode, session, authChecked, ensureOwner, enterDemo, loading,
+    loadError, signOut,
+  } = useStore();
+  // Con sesión: el negocio real. Sin sesión: la demo con datos de prueba.
+  useEffect(() => {
+    if (!authChecked) return;
+    if (session) ensureOwner();
+    else enterDemo();
+  }, [authChecked, session, ensureOwner, enterDemo]);
+  const sinNegocio = mode === "dueno" && !loading && !loadError && businesses.length === 0;
   useEffect(() => {
     if (!ready) return;
     runExpirations();
@@ -92,6 +103,22 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
           <span className="flex-1">Ajustes</span>
         </Link>
         <div className="mt-auto space-y-1">
+          {session ? (
+            <div className="px-3 pb-2 text-sm">
+              <div className="text-white/60 truncate" title={session.email}>
+                {session.email}
+              </div>
+              <button onClick={() => signOut()} className="mt-1 underline text-white/80">
+                Cerrar sesión
+              </button>
+            </div>
+          ) : (
+            supabaseConfigured && (
+              <Link href="/cuenta" className="flex items-center gap-3 h-11 px-3 rounded-xl bg-ambar text-noche font-semibold text-sm">
+                Entrar a mi negocio
+              </Link>
+            )
+          )}
           <Link
             href={`/l/${db.business.slug}`}
             target="_blank"
@@ -136,7 +163,34 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
         </header>
 
         <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-6 pb-28 lg:pb-10">
-          {ready ? (
+          {mode === "demo" && supabaseConfigured && authChecked && (
+            <div className="mb-5 rounded-2xl bg-ambar-soft p-3 sm:p-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
+              <span className="flex-1 min-w-[200px]">
+                <b>Estás viendo la demo</b> con datos de prueba.
+              </span>
+              <Link href="/cuenta" className="h-10 px-4 rounded-full bg-noche text-white font-semibold inline-flex items-center text-sm">
+                Entrar a mi negocio
+              </Link>
+            </div>
+          )}
+          {loadError ? (
+            <div className="rounded-3xl bg-white border border-linea p-8 text-center">
+              <h1 className="text-xl font-bold">No pudimos cargar tu negocio</h1>
+              <p className="text-pizarra mt-1">{loadError}</p>
+              <button onClick={() => location.reload()} className="mt-5 h-12 px-6 rounded-full bg-noche text-white font-semibold">
+                Reintentar
+              </button>
+            </div>
+          ) : sinNegocio ? (
+            <div className="rounded-3xl bg-white border border-linea p-8 text-center max-w-lg mx-auto">
+              <h1 className="text-2xl font-bold">Bienvenido a cadencia</h1>
+              <p className="text-pizarra mt-2">Tu cuenta está lista. Ahora da de alta tu negocio: giro, marca, menú y tarjeta, en unos 15 minutos.</p>
+              <Link href="/alta" className="mt-6 inline-flex h-14 px-8 items-center rounded-full bg-noche text-white font-semibold">
+                Dar de alta mi negocio
+              </Link>
+              <p className="text-sm text-pizarra mt-4">Sesión: {session?.email}</p>
+            </div>
+          ) : ready ? (
             children
           ) : (
             <div className="space-y-4" aria-busy="true">
