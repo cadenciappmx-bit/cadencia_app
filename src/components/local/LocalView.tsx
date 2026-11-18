@@ -11,6 +11,14 @@ import {
   IconArrow, IconCalendar, IconCard, IconCheck, IconClock, IconCopy, IconInsta, IconMenu, IconPin, IconStar, IconWifi,
 } from "@/components/ui/icons";
 
+// La dirección con la ciudad al final, salvo que el negocio ya la haya escrito
+// (quedaba "…, Hermosillo, Son., Hermosillo, Son.").
+function conCiudad(address: string, city: string): string {
+  const pueblo = (city ?? "").split(",")[0].trim();
+  if (!pueblo || address.toLowerCase().includes(pueblo.toLowerCase())) return address;
+  return `${address}, ${city}`;
+}
+
 export function BizLogo({ b, size = 64, radius = 16 }: { b: Business; size?: number; radius?: number }) {
   if (b.brand.logoDataUrl) {
     return (
@@ -235,7 +243,7 @@ export function LocalView({
               icon={<IconPin size={26} />}
               label="Cómo llegar"
               hint="Mapa"
-              href={b.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(`${b.address}, ${b.city}`)}`}
+              href={b.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(conCiudad(b.address, b.city))}`}
               external
               onClick={() => tap("ubicacion")}
             />
@@ -263,9 +271,7 @@ export function LocalView({
             {b.address && (
               <div className="flex gap-3">
                 <IconPin className="text-pizarra shrink-0 mt-0.5" size={20} />
-                <span>
-                  {b.address}, {b.city}
-                </span>
+                <span>{conCiudad(b.address, b.city)}</span>
               </div>
             )}
           </div>
