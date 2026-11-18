@@ -49,19 +49,28 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
   const [guardando, setGuardando] = useState(false);
   useEffect(() => {
     let vivo = true;
-    fetch("/api/wallet/google")
-      .then((r) => r.json())
-      .then((d: { listo?: boolean }) => {
-        if (vivo && d.listo) setGoogleListo(true);
-      })
-      .catch(() => {});
+    const revisar = () => {
+      fetch("/api/wallet/google")
+        .then((r) => r.json())
+        .then((d: { listo?: boolean }) => {
+          if (vivo && d.listo) setGoogleListo(true);
+        })
+        .catch(() => {});
+    };
+    revisar();
+    // Al volver de la cartera, la pestaña se reactiva: preguntar de nuevo.
+    const alVolver = () => document.visibilityState === "visible" && revisar();
+    document.addEventListener("visibilitychange", alVolver);
     return () => {
       vivo = false;
+      document.removeEventListener("visibilitychange", alVolver);
     };
   }, []);
 
+  // Siempre se intenta de verdad: `googleListo` solo decide qué botón se pinta,
+  // y si esa consulta falló (p. ej. al volver de la cartera) no debe dejar al
+  // cliente sin poder guardar su tarjeta.
   const guardarEnGoogle = async () => {
-    if (!googleListo) return setWalletOpen("google");
     setGuardando(true);
     const url = await googleWalletUrl();
     setGuardando(false);
