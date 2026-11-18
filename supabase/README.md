@@ -15,6 +15,7 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261118000007_aperturas.sql` | Cuenta las aperturas de la página (`toques.boton = 'abrir'`) |
 | `20261118000008_limites.sql` | Freno de solicitudes por conexión y por negocio en `unirse` y `pedir_codigo` |
 | `20261118000009_redaccion_intentos.sql` | "Te queda 1 intento" en vez de "Te quedan 1 intentos" |
+| `20261118000010_ayudar_cliente.sql` | El personal entrega el código de acceso y puede corregir el número de un cliente |
 
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).
@@ -34,11 +35,12 @@ Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 
 **Dueño:** `crear_negocio`, `guardar_personal`, `desactivar_personal`, `cambiar_programa`, `aplicar_vencimientos`.
 
-**Personal (requieren PIN):** `registrar_visita`, `deshacer_visita`, `canjear`, `vender_paquete`, `descontar_sesion`.
+**Personal (requieren PIN):** `registrar_visita`, `deshacer_visita`, `canjear`, `vender_paquete`, `descontar_sesion`, `entregar_codigo`, `cambiar_telefono`.
 
 ## Pendiente
 
-- Envío real del código por SMS/WhatsApp (hoy, con `config.modoDemo = true` la función devuelve el código).
+- Envío real del código por SMS/WhatsApp. Mientras tanto, el personal lo entrega en el mostrador
+  con su PIN (`entregar_codigo`).
 - Deshacer canjes (hoy solo se deshacen visitas).
 
 ## Pruebas

@@ -23,7 +23,7 @@ const parseMoney = (s: string) => {
 // Escáner web para el personal: escanea el QR de la tarjeta con la cámara
 // o busca por código / celular. Aplica las reglas del negocio en cada movimiento.
 export default function EscanerPage() {
-  const { db, addVisit, redeem, undoVisit, consumeSession: descontar, sellPackage, mode, pin } = useStore();
+  const { db, addVisit, redeem, undoVisit, consumeSession: descontar, sellPackage, deliverCode, changePhone, mode, pin } = useStore();
   const b = db.business;
   const L = b.loyalty;
   const R = b.rules;
@@ -36,6 +36,11 @@ export default function EscanerPage() {
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [camera, setCamera] = useState(false);
   const [selling, setSelling] = useState(false);
+  // Ayudas del mostrador: entregar un código y corregir el número.
+  const [ayuda, setAyuda] = useState<null | "codigo" | "telefono">(null);
+  const [codigo, setCodigo] = useState<{ code: string; minutos: number } | null>(null);
+  const [telNuevo, setTelNuevo] = useState("");
+  const [ayudaErr, setAyudaErr] = useState("");
   const [now, setNow] = useState(() => Date.now());
 
   // Reloj para que el botón "Deshacer" desaparezca cuando vence la ventana.
@@ -43,6 +48,31 @@ export default function EscanerPage() {
     const t = setInterval(() => setNow(Date.now()), 15000);
     return () => clearInterval(t);
   }, []);
+
+  const cerrarAyuda = () => {
+    setAyuda(null);
+    setCodigo(null);
+    setTelNuevo("");
+    setAyudaErr("");
+  };
+
+  const pedirCodigo = async () => {
+    if (!selected) return;
+    setAyudaErr("");
+    const r = await deliverCode(selected.id);
+    if (r.ok) setCodigo({ code: r.code, minutos: r.minutos });
+    else setAyudaErr(r.reason);
+  };
+
+  const guardarTelefono = async () => {
+    if (!selected) return;
+    setAyudaErr("");
+    const r = await changePhone(selected.id, telNuevo);
+    if (r.ok) {
+      cerrarAyuda();
+      setFeedback({ kind: "ok", text: `Listo, el número de ${selected.name.split(" ")[0]} quedó actualizado.` });
+    } else setAyudaErr(r.reason);
+  };
 
   const staffOk = mode === "dueno" ? pin?.nombre ?? "" : b.staff.includes(staff) ? staff : b.staff[0] ?? "Personal";
   const selected = db.customers.find((c) => c.id === selectedId) ?? null;
@@ -391,11 +421,72 @@ export default function EscanerPage() {
               </button>
             ))}
 
+          {/* Ayudas del mostrador */}
+          {ayuda === null ? (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button onClick={() => setAyuda("codigo")} className="flex-1 min-w-[150px] h-12 rounded-full border border-linea font-semibold text-[15px]">
+                Entrar en otro celular
+              </button>
+              <button onClick={() => setAyuda("telefono")} className="flex-1 min-w-[150px] h-12 rounded-full border border-linea font-semibold text-[15px]">
+                Cambió de número
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3 rounded-2xl bg-crema p-4">
+              {ayuda === "codigo" ? (
+                codigo ? (
+                  <>
+                    <p className="text-sm text-pizarra">Dile este código a {selected.name.split(" ")[0]}:</p>
+                    <p className="text-[40px] font-bold tabular tracking-[.18em] text-center my-2">{codigo.code}</p>
+                    <p className="text-sm text-pizarra">
+                      En su celular: abre la página del local, toca <b>¿Ya tienes tarjeta?</b>, escribe su celular y este código.
+                      Sirve {codigo.minutos} minutos.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold">¿Va a entrar desde otro celular?</p>
+                    <p className="text-sm text-pizarra mt-1">
+                      Le damos un código de una sola vez. Sus sellos no se pierden: están aquí, no en su teléfono.
+                    </p>
+                    <button onClick={pedirCodigo} className="mt-3 w-full h-12 rounded-full bg-noche text-white font-semibold">
+                      Darle un código
+                    </button>
+                  </>
+                )
+              ) : (
+                <>
+                  <p className="font-semibold">Su número nuevo</p>
+                  <p className="text-sm text-pizarra mt-1">
+                    Hoy termina en {selected.phone.slice(-4)}. Al cambiarlo, su sesión anterior deja de servir y queda
+                    registrado que lo hiciste tú.
+                  </p>
+                  <input
+                    value={telNuevo}
+                    onChange={(e) => setTelNuevo(e.target.value)}
+                    inputMode="numeric"
+                    placeholder="662 123 4567"
+                    className="input mt-3 tabular"
+                    aria-label="Celular nuevo"
+                  />
+                  <button onClick={guardarTelefono} className="mt-3 w-full h-12 rounded-full bg-noche text-white font-semibold">
+                    Guardar el número
+                  </button>
+                </>
+              )}
+              {ayudaErr && <p className="text-alerta text-sm mt-2">{ayudaErr}</p>}
+              <button onClick={cerrarAyuda} className="mt-1 w-full h-11 text-pizarra font-semibold">
+                {codigo ? "Listo" : "Cancelar"}
+              </button>
+            </div>
+          )}
+
           <button
             onClick={() => {
               setSelectedId(null);
               setFeedback(null);
               setSelling(false);
+              cerrarAyuda();
             }}
             className="mt-2 w-full h-12 text-pizarra font-semibold"
           >

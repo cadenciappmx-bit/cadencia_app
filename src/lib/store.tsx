@@ -254,6 +254,30 @@ const local = {
     return { ok: true, demoCode: code, firstName: c.name.split(" ")[0], masked: `${phone.slice(0, 3)} ••• ${phone.slice(-4)}` };
   },
 
+  // El personal entrega un código de viva voz para que el cliente entre
+  // desde otro teléfono, y puede corregirle el número.
+  deliverCode(customerId: string): { ok: true; code: string; minutos: number } | { ok: false; reason: string } {
+    const { customers, business } = active();
+    const c = customers.find((x) => x.id === customerId);
+    if (!c) return { ok: false, reason: "No encontramos a ese cliente." };
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    otps.set(`${business.id}:${c.phone}`, { code, sentAt: Date.now(), expiresAt: Date.now() + 15 * 60_000, attempts: 0, customerId: c.id });
+    return { ok: true, code, minutos: 15 };
+  },
+
+  changePhone(customerId: string, raw: string): { ok: true } | { ok: false; reason: string } {
+    const { customers, business } = active();
+    const phone = raw.replace(/\D/g, "").slice(-10);
+    const c = customers.find((x) => x.id === customerId);
+    if (!c) return { ok: false, reason: "No encontramos a ese cliente." };
+    if (phone.length !== 10) return { ok: false, reason: "El celular debe tener 10 dígitos." };
+    if (phone === c.phone) return { ok: false, reason: "Ese ya es su número." };
+    if (customers.some((x) => x.id !== c.id && x.phone === phone)) return { ok: false, reason: "Otro cliente ya tiene ese número." };
+    setFull((f) => ({ ...f, customers: f.customers.map((x) => (x.id === c.id ? { ...x, phone } : x)) }));
+    otps.delete(`${business.id}:${c.phone}`);
+    return { ok: true };
+  },
+
   verifyCode(rawPhone: string, code: string): { ok: true; customer: Customer } | { ok: false; reason: string } {
     const { customers, business } = active();
     const phone = rawPhone.replace(/\D/g, "").slice(-10);
@@ -966,6 +990,35 @@ const api = {
       await reloadOwner();
       avisarWallet(customerId);
       return { ok: true, redemption: { id: "", customerId, at: new Date().toISOString(), reward: r.descripcion } };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async deliverCode(customerId: string): Promise<{ ok: true; code: string; minutos: number } | { ok: false; reason: string }> {
+    if (remote.mode !== "dueno") return local.deliverCode(customerId);
+    if (!remote.pin) return { ok: false, reason: "Elige quién atiende y escribe su PIN." };
+    try {
+      const r = await rpc<Record<string, any>>("entregar_codigo", {
+        p_cliente: customerId, p_personal: remote.pin.personalId, p_pin: remote.pin.pin,
+      });
+      if (!r.ok) return { ok: false, reason: r.motivo };
+      return { ok: true, code: r.codigo, minutos: r.minutos };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async changePhone(customerId: string, phone: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+    if (remote.mode !== "dueno") return local.changePhone(customerId, phone);
+    if (!remote.pin) return { ok: false, reason: "Elige quién atiende y escribe su PIN." };
+    try {
+      const r = await rpc<Record<string, any>>("cambiar_telefono", {
+        p_cliente: customerId, p_telefono: phone, p_personal: remote.pin.personalId, p_pin: remote.pin.pin,
+      });
+      if (!r.ok) return { ok: false, reason: r.motivo };
+      await reloadOwner();
+      return { ok: true };
     } catch (e) {
       return { ok: false, reason: msg(e) };
     }

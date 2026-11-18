@@ -48,7 +48,9 @@ página real abre bien en celular.
 - **Marca de cada negocio:** logo, color principal, color de acento y **el sello** (14 dibujos o la
   imagen que suba el negocio, en PNG con transparencia), con vista previa en vivo de la tarjeta como
   la ve el cliente.
-- **Verificación del cliente por código** al entrar desde otro teléfono (falta quién lo envíe).
+- **Verificación del cliente por código** al entrar desde otro teléfono. El personal lo entrega en el
+  mostrador con su PIN, y también puede corregir el número de un cliente que cambió de celular (queda
+  registrado quién lo hizo y la sesión vieja deja de servir).
 - **La tarjeta del cliente ya no se pierde en el iPhone:** la sesión vive en una cookie que pone el
   servidor (`/api/tarjeta`, 400 días). Safari borraba localStorage tras unos días.
 - **Freno de solicitudes** en `unirse` y `pedir_codigo`: por conexión y negocio (60 y 30 por hora) y
@@ -64,7 +66,7 @@ página real abre bien en celular.
 
 | Pendiente | Nota |
 | --- | --- |
-| **Entregar el código de verificación** | Es lo que falta para cerrar el recorrido. Hoy `modoDemo` está apagado en el negocio real, así que quien toque "¿Ya tienes tarjeta?" se queda esperando un SMS que nadie manda. |
+| Envío del código por SMS o WhatsApp | Ya no bloquea: el personal lo entrega en el mostrador con su PIN. Un proveedor serviría para quien no está en el local. |
 | Guardar un pase de verdad | Todo responde bien, pero nadie ha guardado uno en un teléfono. Es un toque desde un Android con la cuenta de la consola. |
 | Aprobación de publicación de Google | Pedida o por pedir; tarda días. Hasta entonces, solo guardan el pase las cuentas con acceso en la consola. |
 | Apple Wallet | Necesita cuenta de Apple Developer, US$99 al año. Es la mitad iPhone del asunto. |
