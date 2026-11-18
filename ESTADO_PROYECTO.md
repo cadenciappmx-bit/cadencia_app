@@ -43,6 +43,8 @@ página real abre bien en celular.
 - **Alta de negocio en 15 minutos** (`/alta`) y **Ajustes** (`/panel/ajustes`) con todo editable,
   incluida la pestaña "Tu stand" con el QR, el enlace y un cartel imprimible.
 - **Plantillas por giro** (11 giros) con su página, premio y mensajes.
+- **Marca de cada negocio:** logo, color principal, color de acento y **el dibujo del sello** (14 a
+  elegir), con vista previa en vivo de la tarjeta como la ve el cliente.
 - **Verificación del cliente por código** al entrar desde otro teléfono (falta quién lo envíe).
 - **La tarjeta del cliente ya no se pierde en el iPhone:** la sesión vive en una cookie que pone el
   servidor (`/api/tarjeta`, 400 días). Safari borraba localStorage tras unos días.

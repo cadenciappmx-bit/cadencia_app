@@ -54,9 +54,6 @@ export default function Home() {
               ))}
             </div>
             <div className="flex items-center gap-2">
-              <span className="hidden md:inline-flex items-center gap-2 h-9 px-3.5 rounded-full border border-white/15 text-sm text-white/80">
-                <span className="size-1.5 rounded-full bg-ambar" aria-hidden /> Hecho en Hermosillo
-              </span>
               {supabaseConfigured && (
                 <Link href={cuentaHref} className="h-10 px-4 rounded-full bg-white text-noche text-sm font-semibold inline-flex items-center">
                   {cuentaLabel}
@@ -186,11 +183,11 @@ export default function Home() {
             <div>
               <p className="text-[13px] font-semibold tracking-[.2em] text-pizarra uppercase">Por qué cadencia</p>
               <h2 className="mt-3 text-[34px] sm:text-[44px] leading-[1.05] font-bold tracking-[-.035em] text-balance">
-                Hecho para negocios de aquí, no para corporativos.
+                Hecho para negocios donde el cliente tiene nombre.
               </h2>
               <p className="mt-5 text-pizarra text-[17px] leading-relaxed">
-                Juntamos lo que hoy está en tres herramientas distintas: el menú en la mesa, la tarjeta de lealtad y saber qué hacer con tus
-                clientes.
+                Juntamos lo que hoy vive en tres lados distintos: lo que ofreces, la tarjeta de tus clientes y saber a quién te conviene
+                atender hoy.
               </p>
             </div>
             <div className="grid sm:grid-cols-2 gap-x-8 gap-y-8">
@@ -210,7 +207,7 @@ export default function Home() {
                 Tú decides si vencen y cuándo. Te avisamos a quién se le va a vencer para que le escribas a tiempo.
               </Feature>
               <Feature icon={<IconPin />} title="Cerca de ti">
-                Venta, instalación y soporte en persona en Hermosillo. Precios en pesos.
+                Venta, instalación y soporte en persona. Precios en pesos.
               </Feature>
             </div>
           </div>
@@ -244,7 +241,7 @@ export default function Home() {
             Un plan por mes, sin letras chiquitas.
           </h2>
           <p className="mt-4 text-pizarra text-[17px] max-w-2xl">
-            Trabajamos con negocios de Hermosillo. Te damos el precio en tu visita, en pesos.
+            Te damos el precio en tu visita, en pesos.
           </p>
           <div className="mt-12 grid md:grid-cols-3 gap-4">
             <Plan
@@ -317,7 +314,7 @@ export default function Home() {
         <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <Logo size={24} className="text-noche" />
-            <p className="mt-2 text-sm text-pizarra">Cada visita cuenta. Hecho en Hermosillo, Sonora.</p>
+            <p className="mt-2 text-sm text-pizarra">Cada visita cuenta.</p>
           </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]" aria-label="Pie de página">
             <Link href="/demo" className="hover:underline">

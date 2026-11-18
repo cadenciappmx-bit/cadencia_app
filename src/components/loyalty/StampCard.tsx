@@ -5,6 +5,8 @@ import type { Business, Customer, CustomerPackage } from "@/lib/types";
 import { canRedeem, goalFor, mxnC, progressFor, unidadPlural } from "@/lib/loyalty";
 import { BizLogo } from "@/components/local/LocalView";
 import { IconGift } from "@/components/ui/icons";
+import { SelloIcon } from "@/components/loyalty/SelloIcon";
+import { selloDe } from "@/lib/sellos";
 
 // Tarjeta con la marca del negocio. Los sellos repiten el motivo de puntos
 // de cadencia; el premio es un aro ámbar. Con puntos, una barra que se llena.
@@ -19,6 +21,7 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
   const barGoal = goalFor(L);
   const ready = canRedeem(business, customer);
   const cols = goal <= 8 ? (goal <= 5 ? goal : 4) : 5;
+  const sello = selloDe(business);
 
   return (
     <div
@@ -79,7 +82,7 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
                   >
                     <IconGift size={22} />
                   </div>
-                ) : (
+                ) : sello === "punto" ? (
                   <div
                     className={`rounded-full ${isNew ? "anim-estampa" : ""}`}
                     style={{
@@ -93,6 +96,26 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
                       transition: "all .3s",
                     }}
                   />
+                ) : (
+                  // Sellado: el dibujo del negocio dentro del círculo.
+                  // Vacío: el mismo dibujo tenue, para que se vea qué falta.
+                  <div
+                    className={`rounded-full grid place-items-center ${isNew ? "anim-estampa" : ""}`}
+                    style={{
+                      width: "78%",
+                      height: "78%",
+                      maxWidth: 52,
+                      maxHeight: 52,
+                      background: isFilled ? business.brand.onPrimary : "transparent",
+                      border: isFilled ? "none" : `2px solid ${business.brand.onPrimary}`,
+                      color: isFilled ? business.brand.primary : business.brand.onPrimary,
+                      opacity: isFilled ? 1 : 0.4,
+                      transition: "all .3s",
+                    }}
+                    aria-label={isFilled ? "Sello" : "Sello pendiente"}
+                  >
+                    <SelloIcon id={sello} size={22} />
+                  </div>
                 )}
               </div>
             );

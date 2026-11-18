@@ -4,6 +4,7 @@
 
 import type { Business, Giro, Mecanica, MessageTemplates, PackageDef, ServiceItem, Tono } from "./types";
 import { DEFAULT_RULES, balanceText, unidadPlural } from "./loyalty";
+import { SELLO_POR_GIRO } from "./sellos";
 
 export { unidadPlural };
 
@@ -393,6 +394,7 @@ export function businessFromTemplate(giro: Giro, overrides: Partial<Business> = 
       onPrimary: onColor(t.colors.primary),
       accent: t.colors.accent,
       logoText: initials(name),
+      sello: SELLO_POR_GIRO[giro],
     },
     loyalty: {
       mecanica: t.mecanica,

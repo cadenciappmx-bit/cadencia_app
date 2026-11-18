@@ -6,7 +6,10 @@ import { useState } from "react";
 import { GIROS, initials, messagesFor, newId, onColor } from "@/lib/giros";
 import { fillTemplate } from "@/lib/analytics";
 import { balanceText, earnFor, earnLabel, expiryRuleText, MECANICA_LABEL, mxnC, unidadPlural } from "@/lib/loyalty";
-import type { AntiFraudRules, Business, Giro, LoyaltyConfig, Mecanica, MessageTemplates, Tono } from "@/lib/types";
+import type { AntiFraudRules, Business, Customer, Giro, LoyaltyConfig, Mecanica, MessageTemplates, Tono } from "@/lib/types";
+import { SELLOS, selloDe } from "@/lib/sellos";
+import { SelloIcon } from "@/components/loyalty/SelloIcon";
+import { StampCard } from "@/components/loyalty/StampCard";
 import { IconCamera, IconCheck, IconLink, IconPlus, IconTrash, IconUpload } from "@/components/ui/icons";
 
 const SWATCHES = ["#16233A", "#3B2A20", "#7A1F1F", "#1C1C1C", "#2F4A43", "#1F4E79", "#6B3A5B", "#0E4C92", "#2E5E4E", "#8A4B2A", "#111827", "#B4452F"];
@@ -208,8 +211,59 @@ export function StepMarca({ b, up }: StepProps) {
           ))}
         </div>
       </section>
+
+      <section>
+        <h2 className="font-semibold mb-1">Tu sello</h2>
+        <p className="text-pizarra text-sm mb-3">
+          Es el dibujo que ve tu cliente cada vez que le sumas una visita.
+          {b.loyalty.mecanica === "puntos" || b.loyalty.mecanica === "cashback"
+            ? " Tu programa va por barra, así que solo se usa si cambias a sellos o paquetes."
+            : ""}
+        </p>
+        <div className="flex flex-wrap gap-2.5">
+          {SELLOS.map(({ id, label }) => {
+            const elegido = selloDe(b) === id;
+            return (
+              <button
+                key={id}
+                onClick={() => up({ brand: { ...b.brand, sello: id } })}
+                aria-label={label}
+                aria-pressed={elegido}
+                title={label}
+                className={`size-12 rounded-full grid place-items-center ring-offset-2 ring-offset-crema ${elegido ? "ring-2 ring-noche" : ""}`}
+                style={{ background: b.brand.primary, color: b.brand.onPrimary }}
+              >
+                <SelloIcon id={id} size={24} />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="font-semibold mb-1">Así la ve tu cliente</h2>
+        <p className="text-pizarra text-sm mb-3">Cambia con lo que elijas aquí arriba.</p>
+        <StampCard business={b} customer={clienteMuestra(b)} />
+      </section>
     </div>
   );
+}
+
+// Un cliente de mentiras, solo para la vista previa de la tarjeta.
+function clienteMuestra(b: Business): Customer {
+  const meta = b.loyalty.goal || 5;
+  return {
+    id: "muestra",
+    businessId: b.id,
+    code: "482913",
+    name: "Ana López",
+    phone: "6620000000",
+    birthday: "05-14",
+    joinedAt: new Date().toISOString(),
+    acceptedPrivacy: true,
+    stamps: Math.max(1, Math.round(meta * 0.6)),
+    saldoCentavos: 4250,
+  };
 }
 
 export function Swatch({ color, selected, onClick, label }: { color: string; selected: boolean; onClick: () => void; label?: string }) {
