@@ -38,7 +38,11 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
     const t = setInterval(runExpirations, 5 * 60_000);
     return () => clearInterval(t);
   }, [ready, runExpirations]);
-  const open = db.reviews.filter((r) => r.rating < db.business.reviews.threshold && !r.resolvedAt).length;
+  // Con sesión de dueño, mientras no haya datos propios no se enseñan los de la
+  // demo: se veía "Café Nogal" en la barra como si fuera su negocio.
+  const suyo = mode !== "dueno" || (!loading && !loadError && businesses.length > 0);
+  const titulo = suyo ? db.business.name : loadError ? "No se pudo cargar" : loading ? "Cargando…" : "Aún sin negocio";
+  const open = suyo ? db.reviews.filter((r) => r.rating < db.business.reviews.threshold && !r.resolvedAt).length : 0;
   const active = (href: string) => (href === "/panel" ? path === "/panel" : path.startsWith(href));
 
   return (
@@ -50,10 +54,10 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
         </Link>
         <div className="mt-8 rounded-2xl bg-noche-2 p-3">
           <div className="flex items-center gap-3">
-            <BizLogo b={db.business} size={40} radius={12} />
+            {suyo ? <BizLogo b={db.business} size={40} radius={12} /> : <div className="size-10 rounded-xl bg-noche border border-white/15" aria-hidden />}
             <div className="min-w-0 flex-1">
-              <div className="font-semibold truncate">{db.business.name}</div>
-              <div className="text-xs text-white/60">{GIROS[db.business.giro].label}</div>
+              <div className="font-semibold truncate">{titulo}</div>
+              {suyo && <div className="text-xs text-white/60">{GIROS[db.business.giro].label}</div>}
             </div>
           </div>
           {businesses.length > 1 && (
@@ -120,19 +124,23 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
               </Link>
             )
           )}
-          <Link
-            href="/panel/ajustes?tab=stand"
-            className="flex items-center gap-3 h-11 px-3 rounded-xl text-white/70 hover:bg-noche-2 text-sm"
-          >
-            Mi QR y mi stand
-          </Link>
-          <Link
-            href={`/l/${db.business.slug}`}
-            target="_blank"
-            className="flex items-center gap-3 h-11 px-3 rounded-xl text-white/70 hover:bg-noche-2 text-sm"
-          >
-            Ver mi página del local ↗
-          </Link>
+          {suyo && (
+            <>
+              <Link
+                href="/panel/ajustes?tab=stand"
+                className="flex items-center gap-3 h-11 px-3 rounded-xl text-white/70 hover:bg-noche-2 text-sm"
+              >
+                Mi QR y mi stand
+              </Link>
+              <Link
+                href={`/l/${db.business.slug}`}
+                target="_blank"
+                className="flex items-center gap-3 h-11 px-3 rounded-xl text-white/70 hover:bg-noche-2 text-sm"
+              >
+                Ver mi página del local ↗
+              </Link>
+            </>
+          )}
         </div>
       </aside>
 
@@ -157,7 +165,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
               ))}
             </select>
           ) : (
-            <span className="text-sm text-white/75 truncate">{db.business.name}</span>
+            <span className="text-sm text-white/75 truncate">{titulo}</span>
           )}
           <Link
             href="/panel/ajustes"

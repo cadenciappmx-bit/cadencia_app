@@ -604,7 +604,16 @@ function startAuth() {
   sb.auth.onAuthStateChange((_e, s) => {
     const session = s ? { email: s.user.email ?? "", userId: s.user.id } : null;
     if (session?.userId === remote.session?.userId) return;
-    setRemote(session ? { session } : { session: null, pin: null, ...(remote.mode === "dueno" ? { mode: "demo", full: null } : {}) });
+    // Se cerró la sesión en otra pestaña, o se venció: sacar del panel.
+    if (!session && remote.mode === "dueno") {
+      setRemote({ session: null, pin: null, mode: "demo", full: null });
+      // Recarga completa a propósito: así no queda nada de la sesión anterior
+      // en memoria. Esto vive fuera de React, no hay router aquí.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      if (typeof window !== "undefined" && location.pathname.startsWith("/panel")) window.location.href = "/";
+      return;
+    }
+    setRemote(session ? { session } : { session: null, pin: null });
   });
 }
 
@@ -719,6 +728,11 @@ const api = {
   async signOut() {
     await supabase().auth.signOut();
     setRemote({ session: null, pin: null, mode: "demo", full: null });
+    // Sin sesión, el panel mostraría el negocio de la demo como si fuera suyo.
+    // Mejor salir al inicio, que es donde está el botón de entrar.
+    // Recarga completa a propósito: deja el navegador limpio de la sesión anterior.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    if (typeof window !== "undefined") window.location.href = "/";
   },
 
   // ----- turno del personal (PIN) -----
