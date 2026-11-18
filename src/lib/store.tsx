@@ -535,14 +535,53 @@ function markDemoFromUrl() {
   if (new URLSearchParams(location.search).get("demo") === "1") window.name = FORCE_DEMO_KEY;
 }
 
-const TOKENS_KEY = "cadencia.tokens"; // { [slug]: token de sesión del cliente }
-function readTokens(): Record<string, string> {
+// Sesión del cliente ({ [slug]: token }). Vive en una cookie que pone el
+// servidor, porque Safari del iPhone borra localStorage tras unos días sin
+// visitar el sitio y el cliente perdía su tarjeta. localStorage queda como
+// respaldo inmediato por si falla la red.
+const TOKENS_KEY = "cadencia.tokens";
+const TOKENS_COOKIE = "cadencia_tarjetas";
+let tokens: Record<string, string> | null = null;
+
+function tokensDeCookie(): Record<string, string> {
+  if (typeof document === "undefined") return {};
+  const par = document.cookie.split("; ").find((c) => c.startsWith(`${TOKENS_COOKIE}=`));
+  if (!par) return {};
   try {
-    return JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}");
+    const obj: unknown = JSON.parse(decodeURIComponent(par.slice(TOKENS_COOKIE.length + 1)));
+    return obj && typeof obj === "object" ? (obj as Record<string, string>) : {};
   } catch {
     return {};
   }
 }
+
+function tokensDeNavegador(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function guardarTokenEnServidor(slug: string, token: string | null) {
+  fetch("/api/tarjeta", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ slug, token }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+function readTokens(): Record<string, string> {
+  if (tokens) return tokens;
+  const cookie = tokensDeCookie();
+  const navegador = tokensDeNavegador();
+  tokens = { ...navegador, ...cookie }; // manda la cookie
+  // Lo que solo estaba en el navegador se sube para que ya no se pierda.
+  for (const [slug, token] of Object.entries(navegador)) if (!cookie[slug]) guardarTokenEnServidor(slug, token);
+  return tokens;
+}
+
 function writeToken(slug: string, token: string | null) {
   const t = readTokens();
   if (token) t[slug] = token;
@@ -550,6 +589,7 @@ function writeToken(slug: string, token: string | null) {
   try {
     localStorage.setItem(TOKENS_KEY, JSON.stringify(t));
   } catch {}
+  guardarTokenEnServidor(slug, token);
 }
 
 let authStarted = false;
