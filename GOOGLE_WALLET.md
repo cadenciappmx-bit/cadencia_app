@@ -70,9 +70,18 @@ cuentas de prueba que agregues en la consola.
 - `src/app/api/logo/[slug]/route.tsx` — el logo del negocio en PNG, porque
   Google necesita una dirección pública.
 
+## El botón
+
+Se usa el **botón oficial** de Google en español de Latinoamérica
+(`public/agregar-a-billetera-google.svg`, la versión condensada de 239×55).
+Sus lineamientos piden no recolorearlo, no deformarlo y respetar 48 px de alto
+mínimo, así que se pinta a su tamaño original y no se estira.
+
+Solo aparece cuando la cuenta de emisor ya está configurada: mientras no lo
+esté, el cliente ve un botón nuestro que explica que viene en camino. Poner el
+botón oficial en algo que todavía no guarda el pase va contra sus reglas.
+
 ## Pendiente antes de pedir la publicación
 
-- Usar el **botón oficial** de Google ("Add to Google Wallet"), que se descarga
-  de sus lineamientos de marca. El de ahora es nuestro.
 - Tener un logo real por negocio: hoy, si el negocio no subió uno, se dibujan
   sus iniciales sobre su color.

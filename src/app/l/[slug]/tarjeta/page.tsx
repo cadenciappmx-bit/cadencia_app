@@ -154,15 +154,29 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
             <WalletGlyph /> Agregar a Apple Wallet
           </button>
         )}
-        {(platform === "android" || platform === "otro") && (
-          <button
-            onClick={guardarEnGoogle}
-            disabled={guardando}
-            className="w-full h-14 rounded-2xl bg-[#1f1f1f] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
-          >
-            <WalletGlyph /> {guardando ? "Preparando tu tarjeta…" : "Agregar a Google Wallet"}
-          </button>
-        )}
+        {(platform === "android" || platform === "otro") &&
+          (googleListo ? (
+            // El botón oficial de Google. Sus lineamientos piden usar este
+            // dibujo tal cual, sin recolorear ni deformar, y solo cuando de
+            // verdad guarda el pase.
+            <button onClick={guardarEnGoogle} disabled={guardando} className="w-full flex justify-center disabled:opacity-60">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/agregar-a-billetera-google.svg"
+                alt={guardando ? "Preparando tu tarjeta…" : "Agregar a la Billetera de Google"}
+                width={239}
+                height={55}
+              />
+            </button>
+          ) : (
+            <button
+              onClick={guardarEnGoogle}
+              disabled={guardando}
+              className="w-full h-14 rounded-2xl bg-[#1f1f1f] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              <WalletGlyph /> Agregar a Google Wallet
+            </button>
+          ))}
       </div>
 
       <div className="mt-6 rounded-3xl border border-linea p-5 flex flex-col items-center text-center">
