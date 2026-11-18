@@ -1,6 +1,6 @@
 # Estado del proyecto · cadencia
 
-Última revisión: 18 de noviembre de 2026 · commit `6edae95` · árbol limpio, todo subido a `main`.
+Última revisión: 18 de noviembre de 2026 · commit `97d2eb1` · árbol limpio, todo subido a `main`.
 
 ## Qué estamos construyendo
 
@@ -13,8 +13,13 @@ escáner y el dueño ve en su panel a quién atender hoy.
 - **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum`
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
-**Módulo en curso:** conectar la app a Supabase. El modo real ya funciona; falta que el dueño
-confirme el recorrido completo con una cuenta de verdad.
+**Módulo en curso:** que un cliente pueda recuperar su tarjeta desde otro teléfono. Es el único
+hueco que queda en el recorrido real: hoy la app pide un código de 6 dígitos y **nadie lo envía**.
+
+**Lo anterior ya quedó:** la app conectada a Supabase está confirmada con datos de verdad. En la
+base hay una cuenta con correo confirmado, el negocio `cenpod-quiroga` (clínica, 6 consultas por
+premio), un empleado con PIN, 2 clientes inscritos desde su teléfono y 1 visita registrada. Su
+página real abre bien en celular.
 
 ## Qué quedó implementado
 
@@ -31,7 +36,11 @@ confirme el recorrido completo con una cuenta de verdad.
 - **Alta de negocio en 15 minutos** (`/alta`) y **Ajustes** (`/panel/ajustes`) con todo editable,
   incluida la pestaña "Tu stand" con el QR, el enlace y un cartel imprimible.
 - **Plantillas por giro** (11 giros) con su página, premio y mensajes.
-- **Verificación del cliente por código** al entrar desde otro teléfono.
+- **Verificación del cliente por código** al entrar desde otro teléfono (falta quién lo envíe).
+- **La tarjeta del cliente ya no se pierde en el iPhone:** la sesión vive en una cookie que pone el
+  servidor (`/api/tarjeta`, 400 días). Safari borraba localStorage tras unos días.
+- **Freno de solicitudes** en `unirse` y `pedir_codigo`: por conexión y negocio (60 y 30 por hora) y
+  por negocio (300 y 200 por hora) como red de seguridad.
 - **Landing** con la app real dentro del iPhone de la portada y **demo de 3 teléfonos** en `/demo`.
 - **Medición:** se cuentan las aperturas de la página y el panel muestra qué porcentaje se une.
 
@@ -39,14 +48,11 @@ confirme el recorrido completo con una cuenta de verdad.
 
 | Pendiente | Nota |
 | --- | --- |
-| Envío real del código por SMS o WhatsApp | Hoy, con `modoDemo` activo, se muestra en pantalla. **Apagarlo antes de tener clientes reales.** |
+| **Entregar el código de verificación** | Es lo que falta para cerrar el recorrido. Hoy `modoDemo` está apagado en el negocio real, así que quien toque "¿Ya tienes tarjeta?" se queda esperando un SMS que nadie manda. |
 | Apple Wallet y Google Wallet | Apple necesita cuenta de desarrollador (US$99/año); Google es gratis pero requiere alta de emisor. |
 | App de iOS con App Clip y NFC | Fase v2 del documento; no existe código todavía. |
-| Sesión del cliente en `localStorage` | Safari en iPhone la borra tras unos días sin visitar; debe pasar a cookie del servidor. |
 | Deshacer canjes | Solo se pueden deshacer visitas. |
-| Límite por IP o captcha en `unirse` y `pedir_codigo` | Necesario antes de abrir al público. |
 | Precios de los planes | Se definen después del piloto; la landing dice "precio en tu visita". |
-| Recorrido real de punta a punta | Nadie ha creado aún una cuenta real ni un negocio en Supabase. |
 
 ## Decisiones que hay que respetar
 
@@ -59,18 +65,21 @@ confirme el recorrido completo con una cuenta de verdad.
 - **WhatsApp uno por uno**, nunca envíos masivos, para no bloquear el número del negocio.
 - **Toda la aritmética y las reglas viven en el servidor** (funciones de Postgres), no en la app.
 - **El personal usa PIN, no cuentas.** Cada movimiento queda a su nombre.
+- **Los topes del freno son holgados a propósito:** en un local todos los clientes pueden salir con
+  la misma IP del Wi-Fi y nadie debe quedarse sin su tarjeta.
 - **La demo debe seguir funcionando siempre**, es la herramienta de venta en persona.
 - **Español de México, cálido y directo.** Sin tecnicismos en lo que ve el usuario.
 
 ## Archivos clave
 
 - `src/lib/loyalty.ts` — motor: ganancias, canjes, conversión entre mecánicas, vencimientos.
-- `src/lib/store.tsx` — modos demo / dueño / público y todas las acciones.
+- `src/lib/store.tsx` — modos demo / dueño / público, la sesión del cliente y todas las acciones.
+- `src/app/api/tarjeta/route.ts` — la cookie donde vive esa sesión.
 - `src/lib/remote.ts` — traducción entre las tablas de Supabase y las pantallas.
 - `src/lib/giros.ts` — plantillas por giro.
 - `src/app/alta/page.tsx` · `src/app/panel/ajustes/page.tsx` · `src/components/business/editors.tsx`
 - `src/app/panel/escaner/page.tsx` · `src/components/panel/CameraScanner.tsx`
-- `supabase/migrations/*.sql` (7 migraciones) · `supabase/README.md`
+- `supabase/migrations/*.sql` (9 migraciones, todas aplicadas) · `supabase/README.md`
 - `netlify.toml` — build y datos públicos de Supabase.
 
 **Cambios locales pendientes:** ninguno. `git status` limpio y `HEAD` igual que `origin/main`.
@@ -80,34 +89,31 @@ confirme el recorrido completo con una cuenta de verdad.
 
 Todas pasaron; no hay errores conocidos pendientes.
 
-- **SQL (3 archivos en `supabase/tests/`), dentro de transacciones que se revierten:** reglas contra
-  trampas, canjes con cashback, vencimientos, aislamiento entre negocios y bloqueo del PIN tras 5
-  intentos. Se confirmó que no dejan datos.
-- **Navegador (Playwright):** demo de 3 teléfonos sincronizada en vivo; alta de negocio completa;
-  aritmética de puntos y cashback ($200 a 3 puntos por $20 = 30 puntos; 7.5% de $300 = $22.50);
-  listas de vencimiento; landing en computadora y celular sin scroll horizontal; cámara leyendo un
-  QR real con video simulado, tanto con el lector del navegador como con jsQR.
-- **Revisión de seguridad de Supabase:** se corrigieron los dos hallazgos reales; el resto son
-  funciones que revisan permisos por dentro, por diseño.
+- **SQL (4 archivos en `supabase/tests/`), en Postgres local y en la base real, dentro de
+  transacciones que se revierten:** reglas contra trampas, canjes con cashback, vencimientos,
+  aislamiento entre negocios, bloqueo del PIN y el freno de solicitudes (cubetas, de dónde sale la
+  IP, y que nadie pueda leer esa tabla desde la app). No dejan datos: la base real sigue con
+  1 negocio y 2 clientes.
+- **Navegador (Playwright):** la sesión guardada en el navegador se sube a la cookie, la cookie dura
+  400 días y en una visita nueva el token sale de ella; la demo de la portada y la de 3 teléfonos
+  siguen vivas; la página real del negocio abre bien en iPhone.
 - `npx tsc --noEmit`, `npm run lint` y `npm run build` sin errores.
 
 ## Siguiente paso exacto
 
-Lo hace el dueño, en una **pestaña nueva** (una vieja puede traer marca de demo):
+**Decidir cómo le llega el código al cliente.** Dos caminos:
 
-1. Entrar a https://enchanting-dusk-d09b74.netlify.app/cuenta y crear la cuenta.
-2. Abrir el correo de confirmación de Supabase y tocar el enlace. Si no llega, revisar spam: el
-   correo de prueba de Supabase solo permite 2 envíos por hora.
-3. Entrar y dar de alta un negocio de prueba.
-4. En **Ajustes → Personal**, agregar un empleado con PIN.
-5. En **Ajustes → Reglas**, activar el modo prueba del código si se quiere probar "¿Ya tienes
-   tarjeta?" sin servicio de SMS.
+1. **Que lo lea el personal** (sin costo, se puede hacer ya): el cliente ve "pídele el código a quien
+   te atiende" y el empleado lo ve en el escáner, con su PIN. Sirve para el mostrador, que es donde
+   pasa casi siempre.
+2. **SMS o WhatsApp** (con proveedor, cuesta por mensaje): sirve también fuera del local.
 
-**Cómo verificar que quedó bien:**
+Mientras tanto, **no encender `modoDemo`** en el negocio real: muestra el código en la pantalla de
+quien lo pida, así que cualquiera podría entrar a la tarjeta de otro.
 
-- El panel muestra el nombre del negocio nuevo, no Café Nogal, y no aparece el aviso amarillo de demo.
-- En el escáner, el empleado entra con su PIN y al sumar una visita el saldo del cliente cambia.
-- La página del local abre en `/l/<slug>` y el cliente puede unirse desde otro teléfono.
-- En Supabase, `select count(*) from public.clientes` devuelve más de 0.
+**Cómo verificar que quedó bien** (cuando esté el camino elegido):
 
-Si algo falla, lo que más ayuda es decir en qué paso y qué apareció en pantalla.
+- Un cliente que ya tiene tarjeta abre la página desde otro teléfono, toca "¿Ya tienes tarjeta?" y
+  llega a ver su saldo sin volver a registrarse.
+- Nadie puede entrar a la tarjeta de otro solo con el número de teléfono.
+- En el teléfono del cliente, cerrar y volver a abrir el navegador no pide el código de nuevo.
