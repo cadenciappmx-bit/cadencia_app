@@ -10,6 +10,7 @@ import { PackageCard } from "@/components/loyalty/StampCard";
 import { Avatar, PageTitle, SegmentBadge } from "@/components/panel/bits";
 import { NumField } from "@/components/business/editors";
 import { ShiftPicker } from "@/components/panel/ShiftPicker";
+import { CameraScanner } from "@/components/panel/CameraScanner";
 import { IconCheck, IconGift, IconScan, IconSearch } from "@/components/ui/icons";
 
 type Feedback = { kind: "ok" | "premio" | "error"; text: string } | null;
@@ -447,70 +448,6 @@ export default function EscanerPage() {
       )}
       </>
       )}
-    </div>
-  );
-}
-
-// Lector con la cámara usando BarcodeDetector (Chrome/Android y Safari reciente).
-function CameraScanner({ onResult, onClose }: { onResult: (v: string) => void; onClose: () => void }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const cb = useRef(onResult);
-  useEffect(() => {
-    cb.current = onResult;
-  }, [onResult]);
-
-  useEffect(() => {
-    let stream: MediaStream | null = null;
-    let raf = 0;
-    let stopped = false;
-    type BD = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
-    const W = window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => BD };
-
-    (async () => {
-      if (!W.BarcodeDetector) {
-        setError("Este navegador no puede leer códigos con la cámara. Busca al cliente por código o celular.");
-        return;
-      }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-        if (!videoRef.current) return;
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-        const detector = new W.BarcodeDetector({ formats: ["qr_code"] });
-        const loop = async () => {
-          if (stopped || !videoRef.current) return;
-          try {
-            const codes = await detector.detect(videoRef.current);
-            if (codes[0]) return cb.current(codes[0].rawValue);
-          } catch {}
-          raf = requestAnimationFrame(loop);
-        };
-        loop();
-      } catch {
-        setError("No pudimos abrir la cámara. Revisa el permiso o busca al cliente por código.");
-      }
-    })();
-    return () => {
-      stopped = true;
-      cancelAnimationFrame(raf);
-      stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, []);
-
-  return (
-    <div className="rounded-3xl overflow-hidden bg-noche text-white">
-      {error ? (
-        <p className="p-5 text-[15px]">{error}</p>
-      ) : (
-        <div className="relative aspect-square">
-          <video ref={videoRef} playsInline muted className="absolute inset-0 size-full object-cover" />
-          <div className="absolute inset-[18%] border-4 border-ambar rounded-3xl" aria-hidden />
-        </div>
-      )}
-      <button onClick={onClose} className="w-full h-12 font-semibold bg-noche-2">
-        Cerrar cámara
-      </button>
     </div>
   );
 }

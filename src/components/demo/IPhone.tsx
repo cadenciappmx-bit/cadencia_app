@@ -63,6 +63,7 @@ export const IPhone = forwardRef<HTMLIFrameElement, {
             ref={ref}
             src={src}
             title={title}
+            allow="camera; clipboard-write"
             className="absolute left-0 border-0 bg-white"
             style={{ top: STATUS_H, width: SCREEN_W, height: SCREEN_H - STATUS_H }}
           />
