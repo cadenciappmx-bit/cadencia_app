@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { useStore } from "@/lib/store";
+import { inIframe, useStore } from "@/lib/store";
 import { Logo } from "@/components/brand/Logo";
 import { IconChart, IconChat, IconHome, IconPlus, IconScan, IconSettings, IconUsers } from "@/components/ui/icons";
 import { BizLogo } from "@/components/local/LocalView";
@@ -23,7 +23,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   const path = usePathname();
   const {
     ready, db, businesses, setActiveBusiness, runExpirations, mode, session, authChecked, ensureOwner, enterDemo, loading,
-    loadError, signOut,
+    loadError, signOut, exitDemo,
   } = useStore();
   // Con sesión: el negocio real. Sin sesión: la demo con datos de prueba.
   useEffect(() => {
@@ -170,14 +170,20 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
         </header>
 
         <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-6 pb-28 lg:pb-10">
-          {mode === "demo" && supabaseConfigured && authChecked && (
+          {mode === "demo" && supabaseConfigured && authChecked && !inIframe() && (
             <div className="mb-5 rounded-2xl bg-ambar-soft p-3 sm:p-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
               <span className="flex-1 min-w-[200px]">
                 <b>Estás viendo la demo</b> con datos de prueba.
               </span>
-              <Link href="/cuenta" className="h-10 px-4 rounded-full bg-noche text-white font-semibold inline-flex items-center text-sm">
-                Entrar a mi negocio
-              </Link>
+              {session ? (
+                <button onClick={exitDemo} className="h-10 px-4 rounded-full bg-noche text-white font-semibold inline-flex items-center text-sm">
+                  Salir de la demo
+                </button>
+              ) : (
+                <Link href="/cuenta" className="h-10 px-4 rounded-full bg-noche text-white font-semibold inline-flex items-center text-sm">
+                  Entrar a mi negocio
+                </Link>
+              )}
             </div>
           )}
           {loadError ? (

@@ -507,16 +507,32 @@ function setRemote(patch: Partial<RemoteState>) {
   listeners.forEach((l) => l());
 }
 
-// Los teléfonos de la demo (y cualquier página abierta con ?demo=1) siempre usan datos de prueba.
-const FORCE_DEMO_KEY = "cadencia.forzar-demo";
+// Los teléfonos de la demo (y cualquier pestaña abierta con ?demo=1) usan datos
+// de prueba. La marca va en window.name, que es propio de cada marco y sobrevive
+// a la navegación: con sessionStorage se contagiaba a toda la pestaña y el panel
+// del dueño se quedaba en la demo.
+const FORCE_DEMO_KEY = "cadencia-demo";
+export function inIframe(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
 function forceDemo(): boolean {
   if (typeof window === "undefined" || !supabaseConfigured) return true;
+  if (inIframe()) return true; // los teléfonos de la demo cargan la app aquí
+  return window.name === FORCE_DEMO_KEY;
+}
+
+// Abrir cualquier página con ?demo=1 deja esa pestaña en modo demo.
+function markDemoFromUrl() {
+  if (typeof window === "undefined" || inIframe() || window.name === FORCE_DEMO_KEY) return;
   try {
-    if (new URLSearchParams(location.search).get("demo") === "1") sessionStorage.setItem(FORCE_DEMO_KEY, "1");
-    return sessionStorage.getItem(FORCE_DEMO_KEY) === "1";
-  } catch {
-    return false;
-  }
+    sessionStorage.removeItem("cadencia.forzar-demo"); // marca vieja que se contagiaba
+  } catch {}
+  if (new URLSearchParams(location.search).get("demo") === "1") window.name = FORCE_DEMO_KEY;
 }
 
 const TOKENS_KEY = "cadencia.tokens"; // { [slug]: token de sesión del cliente }
@@ -582,6 +598,12 @@ const api = {
   // ----- modo -----
   enterDemo() {
     if (remote.mode !== "demo") setRemote({ mode: "demo" });
+  },
+  // Salir de una pestaña marcada con ?demo=1 y volver a los datos reales.
+  exitDemo() {
+    if (typeof window === "undefined") return;
+    if (window.name === FORCE_DEMO_KEY) window.name = "";
+    location.href = location.pathname;
   },
   async ensureOwner() {
     if (forceDemo() || !remote.session) return api.enterDemo();
@@ -924,7 +946,10 @@ const getServerReady = () => false;
 export function useStore() {
   const s = useSyncExternalStore(subscribe, snapshot, getServerSnap);
   const hydrated = useSyncExternalStore(subscribe, getReady, getServerReady);
-  if (hydrated) startAuth();
+  if (hydrated) {
+    markDemoFromUrl();
+    startAuth();
+  }
   const r = s.remote;
   const real = r.mode !== "demo";
   const view = real ? r.view : s.demo.view;
