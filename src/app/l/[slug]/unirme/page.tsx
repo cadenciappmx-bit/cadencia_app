@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useStore, type CodeRequest } from "@/lib/store";
+import { TelefonoInput } from "@/components/ui/TelefonoInput";
+import { LADA_POR_OMISION, telCompleto } from "@/lib/telefono";
 import { VerifyCode } from "@/components/local/VerifyCode";
 import { expiryRuleText, programPromise } from "@/lib/loyalty";
 import { IconBack } from "@/components/ui/icons";
@@ -18,15 +20,17 @@ export default function UnirmePage() {
   const b = db.business;
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [lada, setLada] = useState(b.lada || LADA_POR_OMISION);
   const [day, setDay] = useState("");
   const [month, setMonth] = useState("");
   const [privacy, setPrivacy] = useState(false);
   const [touched, setTouched] = useState(false);
 
   const digits = phone.replace(/\D/g, "");
+  const completo = telCompleto(lada, digits);
   const errors = {
     name: name.trim().length < 2 ? "Escribe tu nombre" : "",
-    phone: digits.length !== 10 ? "Tu celular debe tener 10 dígitos" : "",
+    phone: lada === "52" ? (digits.length !== 10 ? "Tu celular debe tener 10 dígitos" : "") : digits.length < 6 ? "Escribe tu número completo" : "",
     birthday: !day || !month ? "Elige día y mes" : "",
     privacy: !privacy ? "Necesitamos tu permiso para guardar tu tarjeta" : "",
   };
@@ -38,7 +42,7 @@ export default function UnirmePage() {
     setTouched(true);
     if (!valid || sending) return;
     setSending(true);
-    const r = await join({ name, phone: digits, birthday: `${month.padStart(2, "0")}-${day.padStart(2, "0")}` });
+    const r = await join({ name, phone: completo, birthday: `${month.padStart(2, "0")}-${day.padStart(2, "0")}` });
     setSending(false);
     if (r.ok) return router.push(`/l/${b.slug}/tarjeta?nuevo=1`);
     if (!("exists" in r)) return setCodeError(r.reason);
@@ -48,10 +52,6 @@ export default function UnirmePage() {
     else setCodeError(c.reason);
   };
 
-  const fmtPhone = (v: string) => {
-    const d = v.replace(/\D/g, "").slice(0, 10);
-    return [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(" ");
-  };
 
   return (
     <div className="px-5 pt-5 pb-4">
@@ -64,7 +64,7 @@ export default function UnirmePage() {
           <h1 className="text-[26px] font-bold leading-tight mt-3">Ya tienes tarjeta, {existing.firstName}</h1>
           <p className="text-pizarra mt-1 mb-6">Ese número ya está registrado en {b.name}. Confirma que es tuyo para ver tus sellos.</p>
           <VerifyCode
-            phone={digits}
+            phone={completo}
             initial={existing}
             onVerified={() => router.push(`/l/${b.slug}/tarjeta`)}
             onChangePhone={() => setExisting(null)}
@@ -93,17 +93,7 @@ export default function UnirmePage() {
         </Field>
 
         <Field label="Tu celular" hint="Para encontrar tu tarjeta si cambias de teléfono" error={touched ? errors.phone : ""}>
-          <div className="flex items-center input focus-within:outline focus-within:outline-3 focus-within:outline-ambar">
-            <span className="text-pizarra pr-2 border-r border-linea mr-3">+52</span>
-            <input
-              value={fmtPhone(phone)}
-              onChange={(e) => setPhone(e.target.value)}
-              inputMode="numeric"
-              autoComplete="tel-national"
-              placeholder="662 123 4567"
-              className="flex-1 bg-transparent outline-none tabular"
-            />
-          </div>
+          <TelefonoInput lada={lada} numero={phone} onLada={setLada} onNumero={setPhone} />
         </Field>
 
         <Field label="Tu cumpleaños" hint="Te tenemos un regalo ese día" error={touched ? errors.birthday : ""}>

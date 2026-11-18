@@ -45,6 +45,8 @@ página real abre bien en celular.
 - **Alta de negocio en 15 minutos** (`/alta`) y **Ajustes** (`/panel/ajustes`) con todo editable,
   incluida la pestaña "Tu stand" con el QR, el enlace y un cartel imprimible.
 - **Plantillas por giro** (11 giros) con su página, premio y mensajes.
+- **Teléfonos de cualquier país:** el número se guarda completo con su lada y cada negocio tiene la
+  suya por omisión. Un cliente con número de Estados Unidos convive con los mexicanos.
 - **Marca de cada negocio:** logo, color principal, color de acento y **el sello** (14 dibujos o la
   imagen que suba el negocio, en PNG con transparencia), con vista previa en vivo de la tarjeta como
   la ve el cliente.

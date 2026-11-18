@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useStore, type CodeRequest } from "@/lib/store";
+import { TelefonoInput } from "@/components/ui/TelefonoInput";
+import { LADA_POR_OMISION, telCompleto } from "@/lib/telefono";
 import { VerifyCode } from "@/components/local/VerifyCode";
 import { IconBack } from "@/components/ui/icons";
 
@@ -15,11 +17,12 @@ export default function EntrarPage() {
   const router = useRouter();
   const b = db.business;
   const [phone, setPhone] = useState("");
+  const [lada, setLada] = useState(b.lada || LADA_POR_OMISION);
   const [sent, setSent] = useState<Extract<CodeRequest, { ok: true }> | null>(null);
   const [error, setError] = useState<string | "notfound">("");
 
-  const digits = phone.replace(/\D/g, "").slice(0, 10);
-  const fmt = [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6)].filter(Boolean).join(" ");
+  const digits = phone.replace(/\D/g, "").slice(0, 12);
+  const completo = telCompleto(lada, digits);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +44,7 @@ export default function EntrarPage() {
       <div className="mt-6">
         {sent ? (
           <VerifyCode
-            phone={digits}
+            phone={completo}
             initial={sent}
             onVerified={() => router.push(`/l/${b.slug}/tarjeta`)}
             onChangePhone={() => setSent(null)}
@@ -50,22 +53,17 @@ export default function EntrarPage() {
           <form onSubmit={send} className="space-y-4" noValidate>
             <label className="block">
               <span className="block font-semibold mb-1.5">Tu celular</span>
-              <div className="flex items-center input">
-                <span className="text-pizarra pr-2 border-r border-linea mr-3">+52</span>
-                <input
-                  id="entrar-tel"
-                  value={fmt}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    setError("");
-                  }}
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  autoFocus
-                  placeholder="662 123 4567"
-                  className="flex-1 bg-transparent outline-none tabular"
-                />
-              </div>
+              <TelefonoInput
+                id="entrar-tel"
+                lada={lada}
+                numero={phone}
+                onLada={setLada}
+                onNumero={(v) => {
+                  setPhone(v);
+                  setError("");
+                }}
+                autoFocus
+              />
             </label>
             {error === "notfound" ? (
               <div className="rounded-2xl bg-crema p-4 text-[15px]" role="alert">

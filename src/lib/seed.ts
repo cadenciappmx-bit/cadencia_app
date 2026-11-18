@@ -3,7 +3,7 @@ import type {
   Business, ContactLog, Customer, CustomerPackage, FullDB, Redemption, Review, TapEvent, Visit,
 } from "./types";
 
-export const DB_VERSION = 7;
+export const DB_VERSION = 8;
 export const STAFF = ["Ana", "Beto", "Caro"];
 const DAY = 86_400_000;
 
@@ -149,7 +149,7 @@ function generate(o: GenOpts, now: Date) {
         businessId: b.id,
         code: String(1000 + Math.floor(rand() * 9000)) + String(idx).padStart(2, "0"),
         name,
-        phone: `662${String(Math.floor(1000000 + rand() * 8999999))}`,
+        phone: `52662${String(Math.floor(1000000 + rand() * 8999999))}`,
         birthday: `${String(bday.getMonth() + 1).padStart(2, "0")}-${String(bday.getDate()).padStart(2, "0")}`,
         joinedAt: new Date(joinedAt).toISOString(),
         acceptedPrivacy: true,

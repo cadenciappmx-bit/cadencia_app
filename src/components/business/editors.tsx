@@ -8,6 +8,8 @@ import { fillTemplate } from "@/lib/analytics";
 import { balanceText, earnFor, earnLabel, expiryRuleText, MECANICA_LABEL, mxnC, unidadPlural } from "@/lib/loyalty";
 import type { AntiFraudRules, Business, Customer, Giro, LoyaltyConfig, Mecanica, MessageTemplates, Tono } from "@/lib/types";
 import { SELLOS, selloDe } from "@/lib/sellos";
+import { TelefonoInput } from "@/components/ui/TelefonoInput";
+import { LADA_POR_OMISION } from "@/lib/telefono";
 import { SelloIcon } from "@/components/loyalty/SelloIcon";
 import { StampCard } from "@/components/loyalty/StampCard";
 import { IconCamera, IconCheck, IconLink, IconPlus, IconTrash, IconUpload } from "@/components/ui/icons";
@@ -30,10 +32,6 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
 }
 
 export function StepDatos({ b, up, errors = {} }: StepProps) {
-  const fmt = (v: string) => {
-    const d = v.replace(/\D/g, "").slice(0, 10);
-    return [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(" ");
-  };
   return (
     <div className="space-y-5 max-w-xl">
       <Field label="Nombre del negocio" error={errors.name} htmlFor="f-name">
@@ -56,17 +54,13 @@ export function StepDatos({ b, up, errors = {} }: StepProps) {
       </Field>
       <div className="grid sm:grid-cols-2 gap-5">
         <Field label="WhatsApp del negocio" hint="Para agendar y para escribir a sus clientes." error={errors.phone} htmlFor="f-wa">
-          <div className="flex items-center input">
-            <span className="text-pizarra pr-2 border-r border-linea mr-3">+52</span>
-            <input
-              id="f-wa"
-              value={fmt(b.phoneWhatsApp)}
-              onChange={(e) => up({ phoneWhatsApp: e.target.value.replace(/\D/g, "").slice(0, 10) })}
-              inputMode="numeric"
-              placeholder="662 123 4567"
-              className="flex-1 bg-transparent outline-none tabular min-w-0"
-            />
-          </div>
+          <TelefonoInput
+            id="f-wa"
+            lada={b.lada || LADA_POR_OMISION}
+            numero={b.phoneWhatsApp}
+            onLada={(v) => up({ lada: v })}
+            onNumero={(v) => up({ phoneWhatsApp: v.replace(/\D/g, "").slice(0, 12) })}
+          />
         </Field>
         <Field label="Instagram" hint="Opcional" htmlFor="f-ig">
           <div className="flex items-center input">

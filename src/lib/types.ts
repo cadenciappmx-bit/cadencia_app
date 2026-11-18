@@ -101,7 +101,8 @@ export interface Business {
   city: string;
   address: string;
   hours: string;
-  phoneWhatsApp: string; // 10 dígitos, sin +52
+  phoneWhatsApp: string; // número local del negocio, sin lada
+  lada?: string; // lada del país del negocio (52 si no se dice)
   instagram?: string;
   mapsUrl?: string;
   googleReviewUrl: string;

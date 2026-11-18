@@ -1,3 +1,4 @@
+import { telWhatsApp } from "./telefono";
 import type { Business, ContactLog, Customer, CustomerPackage, DB, Review, Visit } from "./types";
 import { saldoTexto, unidadPlural } from "./giros";
 import { amountText, expiryInfo, goalFor, isNearReward, mxnC, type ExpiryInfo } from "./loyalty";
@@ -280,7 +281,7 @@ export function whatsappMessage(business: Business, s: CustomerStats, reason: st
 }
 
 export function waLink(phone: string, text: string) {
-  return `https://wa.me/52${phone}?text=${encodeURIComponent(text)}`;
+  return telWhatsApp(phone, text);
 }
 
 export function relDays(d?: Date, now = new Date()) {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { GIROS } from "@/lib/giros";
 import { mxn } from "@/lib/analytics";
+import { telWhatsApp } from "@/lib/telefono";
 import { balanceText, expiryRuleText, programPromise } from "@/lib/loyalty";
 import type { Business, Customer, TapButton } from "@/lib/types";
 import { Sheet } from "@/components/ui/Sheet";
@@ -84,7 +85,7 @@ export function LocalView({
   const promesa = `${programPromise(b.loyalty)}${b.loyalty.vence.activo ? ` ${expiryRuleText(b.loyalty)}` : ""}`;
 
   const agendarHref = b.phoneWhatsApp
-    ? `https://wa.me/52${b.phoneWhatsApp}?text=${encodeURIComponent(`¡Hola ${b.name}! Quiero agendar una cita.`)}`
+    ? telWhatsApp(`${b.lada || "52"}${b.phoneWhatsApp}`, `¡Hola ${b.name}! Quiero agendar una cita.`)
     : undefined;
 
   const showMenu = b.blocks.menu && b.menu.kind !== "ninguno";

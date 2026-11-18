@@ -16,6 +16,7 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261118000008_limites.sql` | Freno de solicitudes por conexión y por negocio en `unirse` y `pedir_codigo` |
 | `20261118000009_redaccion_intentos.sql` | "Te queda 1 intento" en vez de "Te quedan 1 intentos" |
 | `20261118000010_ayudar_cliente.sql` | El personal entrega el código de acceso y puede corregir el número de un cliente |
+| `20261118000011_lada.sql` | Teléfonos de cualquier país: se guarda el número completo con su lada |
 
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).

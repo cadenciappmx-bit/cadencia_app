@@ -173,6 +173,14 @@ export type RedeemResult = { ok: true; redemption: Redemption } | { ok: false; r
 
 const DAY = 86_400_000;
 
+// Mismo trato que en el servidor: con "+" el número ya trae su lada; sin él,
+// se le pone la del negocio.
+function telDe(raw: string, lada?: string): string {
+  const d = (raw ?? "").replace(/\D/g, "");
+  if (!d) return "";
+  return ((raw ?? "").trim().startsWith("+") ? d : `${(lada || "52").replace(/\D/g, "")}${d}`).slice(0, 15);
+}
+
 const local = {
   setActiveBusiness(id: string) {
     if (getState().full.activeBusinessId === id) return;
@@ -215,7 +223,7 @@ const local = {
   // Inscripción. Si el número ya tiene tarjeta, NO entra directo: debe verificar con código.
   join(data: { name: string; phone: string; birthday: string }): { ok: true; customer: Customer } | { ok: false; exists: true } {
     const { customers, business } = active();
-    const phone = data.phone.replace(/\D/g, "").slice(-10);
+    const phone = telDe(data.phone, active().business.lada);
     if (customers.some((c) => c.phone === phone)) return { ok: false, exists: true };
     const c: Customer = {
       id: newId("c"),
@@ -238,8 +246,8 @@ const local = {
   // Aquí se devuelve para mostrarlo en pantalla como "código de prueba".
   requestCode(rawPhone: string): CodeRequest {
     const { customers, business } = active();
-    const phone = rawPhone.replace(/\D/g, "").slice(-10);
-    if (phone.length !== 10) return { ok: false, reason: "Escribe tu celular de 10 dígitos." };
+    const phone = telDe(rawPhone, business.lada);
+    if (phone.length < 8) return { ok: false, reason: "Escribe tu celular completo." };
     const c = customers.find((x) => x.phone === phone);
     if (!c) return { ok: false, reason: "notfound" };
     const key = `${business.id}:${phone}`;
@@ -267,10 +275,10 @@ const local = {
 
   changePhone(customerId: string, raw: string): { ok: true } | { ok: false; reason: string } {
     const { customers, business } = active();
-    const phone = raw.replace(/\D/g, "").slice(-10);
+    const phone = telDe(raw, business.lada);
     const c = customers.find((x) => x.id === customerId);
     if (!c) return { ok: false, reason: "No encontramos a ese cliente." };
-    if (phone.length !== 10) return { ok: false, reason: "El celular debe tener 10 dígitos." };
+    if (phone.length < 8) return { ok: false, reason: "Ese número está incompleto." };
     if (phone === c.phone) return { ok: false, reason: "Ese ya es su número." };
     if (customers.some((x) => x.id !== c.id && x.phone === phone)) return { ok: false, reason: "Otro cliente ya tiene ese número." };
     setFull((f) => ({ ...f, customers: f.customers.map((x) => (x.id === c.id ? { ...x, phone } : x)) }));
@@ -280,7 +288,7 @@ const local = {
 
   verifyCode(rawPhone: string, code: string): { ok: true; customer: Customer } | { ok: false; reason: string } {
     const { customers, business } = active();
-    const phone = rawPhone.replace(/\D/g, "").slice(-10);
+    const phone = telDe(rawPhone, business.lada);
     const key = `${business.id}:${phone}`;
     const o = otps.get(key);
     const now = Date.now();

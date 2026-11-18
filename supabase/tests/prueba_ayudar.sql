@@ -22,8 +22,8 @@ begin
 
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
-  select id into cli from public.clientes where negocio_id = n.id and telefono = '6621110001';
-  select id into otro from public.clientes where negocio_id = n.id and telefono = '6622220002';
+  select id into cli from public.clientes where negocio_id = n.id and telefono = '526621110001';
+  select id into otro from public.clientes where negocio_id = n.id and telefono = '526622220002';
 
   -- 1) El código solo sale con el PIN bueno
   out := out || jsonb_build_object('1_pin_malo', public.entregar_codigo(cli, emp, '0000')->>'motivo');
@@ -34,7 +34,7 @@ begin
   -- desde la app: esto corre como el servidor solo para comprobarlo)
   execute 'reset role';
   out := out || jsonb_build_object('3_en_la_base_solo_hash',
-    (select codigo_hash <> cod from public.codigos_verificacion where negocio_id = n.id and telefono = '6621110001'));
+    (select codigo_hash <> cod from public.codigos_verificacion where negocio_id = n.id and telefono = '526621110001'));
   execute 'set local role authenticated';
 
   -- 2) El cliente entra con ese código desde el otro teléfono

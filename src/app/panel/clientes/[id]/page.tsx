@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { use, useMemo } from "react";
 import { useStore } from "@/lib/store";
+import { telMostrar } from "@/lib/telefono";
 import { customerStats, daysBetween, isNearReward, mxn, relDays } from "@/lib/analytics";
 import { saldoTexto } from "@/lib/giros";
 import { amountText } from "@/lib/loyalty";
@@ -64,7 +65,7 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
             <SegmentBadge segment={s.segment} />
           </div>
           <div className="text-pizarra mt-1 text-[15px]">
-            +52 {c.phone.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3")} · Cumpleaños {bday} · Desde{" "}
+            {telMostrar(c.phone)} · Cumpleaños {bday} · Desde{" "}
             {new Date(c.joinedAt).toLocaleDateString("es-MX", { month: "short", year: "numeric" })}
           </div>
         </div>
