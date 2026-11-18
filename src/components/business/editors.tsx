@@ -828,6 +828,20 @@ export function RulesEditor({ b, up }: StepProps) {
         <Toggle label="No aceptar el mismo ticket dos veces" checked={R.ticketUnico} onChange={(v) => setR({ ticketUnico: v })} />
       )}
 
+      <div className="space-y-2">
+        <Toggle
+          label="Modo prueba: mostrar el código de verificación en pantalla"
+          hint="Para probar “¿Ya tienes tarjeta?” mientras no hay servicio de SMS. Cualquiera podría entrar a la tarjeta de otro con solo su número: apágalo antes de tener clientes reales."
+          checked={!!b.modoDemo}
+          onChange={(v) => up({ modoDemo: v })}
+        />
+        {b.modoDemo && (
+          <p className="text-sm rounded-2xl bg-[#fbe3dc] text-alerta p-3 font-semibold">
+            Activo: el código aparece en la pantalla del cliente. Úsalo solo para pruebas.
+          </p>
+        )}
+      </div>
+
       <div className="grid sm:grid-cols-2 gap-5">
         <Field label="Tiempo para deshacer" hint="Para corregir errores; queda en el historial." htmlFor="r-undo">
           <NumField id="r-undo" value={R.deshacerMinutos} suffix="minutos" onChange={(n) => setR({ deshacerMinutos: Math.round(n) })} />

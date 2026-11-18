@@ -119,6 +119,9 @@ export interface Business {
   rules: AntiFraudRules;
   staff: string[];
   staffMembers?: { id: string; name: string }[]; // en modo real: personal con PIN
+  // Solo pruebas: el código de verificación del cliente se muestra en pantalla
+  // en lugar de enviarse por SMS/WhatsApp. Quitarlo antes de abrir a clientes reales.
+  modoDemo?: boolean;
   packages: PackageDef[];
   reviews: {
     threshold: number;
