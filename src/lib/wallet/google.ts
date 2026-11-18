@@ -210,6 +210,42 @@ export async function asegurarObjeto(b: Business, c: Tarjeta, origin: string): P
 
 // --- Actualizar el saldo de una tarjeta ya guardada ---
 
+/** Qué tiene Google guardado del programa de un negocio y de sus tarjetas.
+ *  Sirve para ver por qué falla un pase sin tener que adivinar. */
+export async function revisarPrograma(b: Business): Promise<Record<string, unknown>> {
+  const cfg = config();
+  if (!cfg) return { configurado: false };
+  const id = idClase(cfg.emisor, b);
+  const r = await llamar("GET", `loyaltyClass/${encodeURIComponent(id)}`);
+  if (!r) return { clase: "sin conexión" };
+  const texto = await r.text();
+  let cuerpo: Record<string, unknown> = {};
+  try {
+    cuerpo = JSON.parse(texto);
+  } catch {}
+  const salida: Record<string, unknown> = {
+    clase_id: id,
+    clase_estado: r.status,
+    clase_revision: cuerpo.reviewStatus ?? null,
+    clase_logo: ((cuerpo.programLogo as Record<string, Record<string, string>>)?.sourceUri?.uri) ?? null,
+    clase_error: r.ok ? null : texto.slice(0, 400),
+  };
+  const objs = await llamar("GET", `loyaltyObject?classId=${encodeURIComponent(id)}`);
+  if (objs) {
+    const t = await objs.text();
+    let d: Record<string, unknown> = {};
+    try {
+      d = JSON.parse(t);
+    } catch {}
+    const lista = (d.resources as Record<string, unknown>[]) ?? [];
+    salida.tarjetas_estado = objs.status;
+    salida.tarjetas = lista.length;
+    salida.tarjetas_ids = lista.slice(0, 5).map((o) => o.id);
+    if (!objs.ok) salida.tarjetas_error = t.slice(0, 300);
+  }
+  return salida;
+}
+
 /** Revisión rápida: ¿Google nos reconoce y nos deja trabajar con este emisor?
  *  Sirve para saber si faltó invitar a la cuenta de servicio en la consola.
  *  No devuelve nada secreto, solo si cada paso pasó. */

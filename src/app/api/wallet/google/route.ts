@@ -4,13 +4,20 @@
 
 import { rpcServidor } from "@/lib/supabase/servidor";
 import { rowToBusiness, type Fila } from "@/lib/fila";
-import { enlaceGuardar, revisarCuenta, walletListo } from "@/lib/wallet/google";
+import { enlaceGuardar, revisarCuenta, revisarPrograma, walletListo } from "@/lib/wallet/google";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   // ?revisar=1 pregunta a Google si nos reconoce; sin eso solo dice si hay cuenta.
-  if (new URL(req.url).searchParams.get("revisar") === "1") {
+  const sp = new URL(req.url).searchParams;
+  if (sp.get("revisar") === "1") {
+    const slug = sp.get("slug");
+    if (slug && /^[a-z0-9][a-z0-9-]{0,58}$/.test(slug)) {
+      const fila = await rpcServidor<Fila>("pagina_publica", { p_slug: slug });
+      if (!fila) return Response.json({ error: "no encontramos ese local" }, { status: 404 });
+      return Response.json({ ...(await revisarCuenta()), ...(await revisarPrograma(rowToBusiness(fila))) });
+    }
     return Response.json(await revisarCuenta());
   }
   return Response.json({ listo: walletListo() });
