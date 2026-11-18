@@ -2,7 +2,7 @@
 // Google pide una dirección, un correo y un teléfono de soporte para aprobar
 // la cuenta de emisor de Wallet.
 export const CONTACTO = {
-  correo: "hola@appcadencia.com",
+  correo: "soporte@appcadencia.com",
   // Diez dígitos, sin +52. Vacío = no se muestra el bloque de WhatsApp.
   whatsapp: "",
   ciudad: "Hermosillo, Sonora, México",
