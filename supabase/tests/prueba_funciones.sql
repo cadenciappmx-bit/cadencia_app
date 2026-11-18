@@ -30,7 +30,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
   select id into cli from public.clientes where negocio_id = n.id;
   out := out || jsonb_build_object('4b_cliente_visible', cli is not null);
-  begin perform public.registrar_visita(cli, 80, null, emp, '9999'); exception when others then out := out || jsonb_build_object('5_pin_malo', sqlerrm); end;
+  out := out || jsonb_build_object('5_pin_malo', public.registrar_visita(cli, 80, null, emp, '9999')->'motivo');
   out := out || jsonb_build_object('6_monto_bajo', public.registrar_visita(cli, 30, null, emp, '1234')->'motivo');
   r := public.registrar_visita(cli, 80, 'T-1', emp, '1234'); vis := (r->>'visita_id')::uuid;
   out := out || jsonb_build_object('7_visita', r - 'visita_id', '8_segunda_hoy', public.registrar_visita(cli, 90, 'T-2', emp, '1234')->'motivo');
