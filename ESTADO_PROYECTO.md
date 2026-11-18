@@ -15,9 +15,11 @@ escáner y el dueño ve en su panel a quién atender hoy.
 - **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum`
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
-**Módulo en curso:** la tarjeta en **Google Wallet**. El código ya está hecho y probado, y está
-apagado hasta que exista la cuenta de emisor; el trámite con Google es gratis pero tarda unos días,
-así que conviene empezarlo. Los pasos están en `GOOGLE_WALLET.md`.
+**Módulo en curso:** la tarjeta en **Google Wallet**. La cuenta de emisor ya existe, las credenciales
+están puestas en Vercel y Google nos acepta: entramos con la cuenta de servicio y tenemos permiso
+sobre el emisor (`/api/wallet/google?revisar=1` responde los tres sí). **Falta la prueba de verdad:**
+nadie ha guardado todavía un pase en un teléfono. Mientras Google no apruebe la publicación, solo
+pueden guardarlo las cuentas con acceso en la consola. Los pasos están en `GOOGLE_WALLET.md`.
 
 **En pausa a propósito:** entregar el código de verificación por SMS o WhatsApp. Mientras no haya
 lanzamiento no estorba, pero es lo que falta para cerrar el recorrido del cliente que cambia de
@@ -51,9 +53,10 @@ página real abre bien en celular.
   servidor (`/api/tarjeta`, 400 días). Safari borraba localStorage tras unos días.
 - **Freno de solicitudes** en `unirse` y `pedir_codigo`: por conexión y negocio (60 y 30 por hora) y
   por negocio (300 y 200 por hora) como red de seguridad.
-- **Tarjeta en Google Wallet** (apagada hasta tener la cuenta de emisor): crea el programa y la
-  tarjeta por la API de Google, arma el enlace firmado para guardarla y le pone el saldo al día
-  después de cada visita o canje. El logo del pase se dibuja en `/api/logo/<slug>`.
+- **Tarjeta en Google Wallet, encendida:** crea el programa y la tarjeta por la API de Google, arma
+  el enlace firmado (736 caracteres; Google pide menos de 1 800) y le pone el saldo al día después de
+  cada visita o canje. Usa el botón oficial de Google, y solo cuando la cuenta está configurada. El
+  logo del pase se dibuja en `/api/logo/<slug>`.
 - **Landing** con la app real dentro del iPhone de la portada y **demo de 3 teléfonos** en `/demo`.
 - **Medición:** se cuentan las aperturas de la página y el panel muestra qué porcentaje se une.
 
@@ -62,7 +65,8 @@ página real abre bien en celular.
 | Pendiente | Nota |
 | --- | --- |
 | **Entregar el código de verificación** | Es lo que falta para cerrar el recorrido. Hoy `modoDemo` está apagado en el negocio real, así que quien toque "¿Ya tienes tarjeta?" se queda esperando un SMS que nadie manda. |
-| Cuenta de emisor de Google | El código está listo; falta el trámite (gratis) y la aprobación, que tarda días. Ver `GOOGLE_WALLET.md`. |
+| Guardar un pase de verdad | Todo responde bien, pero nadie ha guardado uno en un teléfono. Es un toque desde un Android con la cuenta de la consola. |
+| Aprobación de publicación de Google | Pedida o por pedir; tarda días. Hasta entonces, solo guardan el pase las cuentas con acceso en la consola. |
 | Apple Wallet | Necesita cuenta de Apple Developer, US$99 al año. Es la mitad iPhone del asunto. |
 | App de iOS con App Clip y NFC | Fase v2 del documento; no existe código todavía. |
 | Deshacer canjes | Solo se pueden deshacer visitas. |
@@ -94,6 +98,7 @@ página real abre bien en celular.
 - `src/lib/store.tsx` — modos demo / dueño / público, la sesión del cliente y todas las acciones.
 - `src/app/api/tarjeta/route.ts` — la cookie donde vive esa sesión.
 - `src/lib/wallet/google.ts` · `src/app/api/wallet/google/` · `src/app/api/logo/[slug]/` — Google Wallet.
+- `src/lib/sellos.ts` · `src/components/loyalty/SelloIcon.tsx` — los 14 dibujos del sello.
 - `src/lib/fila.ts` — traducción de filas que también usa el servidor.
 - `GOOGLE_WALLET.md` — qué hay que hacer en Google y qué pegar en Vercel.
 - `src/lib/remote.ts` — traducción entre las tablas de Supabase y las pantallas.
@@ -127,32 +132,16 @@ Todas pasaron; no hay errores conocidos pendientes.
 
 ## Siguiente paso exacto
 
-**1. Borrar el proyecto de Netlify**, para que no queden dos copias vivas de la app sobre la misma
-base de datos. Supabase ya no permite redirecciones hacia allá, así que el sitio viejo ya no sirve
-para entrar.
-
-**Decisión abierta, antes del primer stand impreso:** hoy la página de un local es
-`www.appcadencia.com/l/<slug>`. Se puede dejar como `appcadencia.com/<slug>` (sin `www` y sin
-`/l/`), que para algo impreso se lee mucho mejor. Esa dirección ya no debe cambiar nunca, así que
-conviene decidirlo ahora.
-
-**2. Sacar la cuenta de emisor de Google** (gratis, y la aprobación tarda días). En `GOOGLE_WALLET.md`
-están los pasos con sus direcciones; en corto:
-
-1. Crear la cuenta de emisor en la consola de Google Wallet y guardar el **ID de emisor**.
-2. Activar la *Google Wallet API* en Google Cloud.
-3. Crear una **cuenta de servicio** y descargar su clave JSON.
-4. Invitar a esa cuenta de servicio como **Editor** en la consola de Wallet.
-5. Pedir el **acceso de publicación** (sin él, la tarjeta solo la guardan las cuentas de prueba).
-
-Después, pegar en Vercel `GOOGLE_WALLET_ISSUER_ID`, `GOOGLE_WALLET_SA_EMAIL` y
-`GOOGLE_WALLET_SA_KEY`. **La llave es secreta: va solo en las variables de Vercel, nunca en el
-repositorio.**
+**Guardar un pase desde un Android**, con la cuenta de Google dueña de la consola: abrir
+`www.appcadencia.com/l/cenpod-quiroga`, entrar a la tarjeta y tocar "Agregar a la Billetera de
+Google".
 
 **Cómo verificar que quedó bien:**
 
-- En un Android, el botón "Agregar a Google Wallet" de la tarjeta abre la pantalla de Google con el
-  nombre del negocio, su color y el código del cliente.
+- Se abre la pantalla de Google con el nombre del negocio, su color, su logo y el código del cliente.
 - Al guardarla, la cartera muestra el saldo correcto.
 - El personal suma una visita desde el escáner y el saldo de la tarjeta guardada cambia solo.
 - El QR de la cartera se escanea igual que el de la página.
+
+Si algo falla, la respuesta dice en qué paso (`programa` o `tarjeta`) y qué contestó Google: 403 es
+permiso de la cuenta de servicio, 400 es algo del contenido del pase.
