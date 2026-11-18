@@ -9,8 +9,9 @@ página del local: menú o servicios, Wi-Fi y tarjeta de lealtad. El personal su
 escáner y el dueño ve en su panel a quién atender hoy.
 
 - **Repositorio:** `cadenciappmx-bit/cadencia_app`
-- **Sitio:** https://cadencia-app-sigma.vercel.app — Vercel, plan gratis durante el piloto ($20 al
-  mes cuando empiece a cobrar). Se publica solo con cada push a `main`.
+- **Sitio:** https://www.appcadencia.com — dominio propio (comprado en Hostinger, que sigue
+  llevando el DNS) servido por Vercel, plan gratis durante el piloto ($20 al mes cuando empiece a
+  cobrar). Se publica solo con cada push a `main`. `appcadencia.com` redirige a `www`.
 - **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum`
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
@@ -62,7 +63,6 @@ página real abre bien en celular.
 | Apple Wallet | Necesita cuenta de Apple Developer, US$99 al año. Es la mitad iPhone del asunto. |
 | App de iOS con App Clip y NFC | Fase v2 del documento; no existe código todavía. |
 | Deshacer canjes | Solo se pueden deshacer visitas. |
-| Dominio propio | `…vercel.app` no es dirección para imprimir en un stand. Hay que comprarlo **antes** del primer stand impreso; el dominio es tuyo y se mueve contigo si cambias de hospedaje. |
 | Precios de los planes | Se definen después del piloto; la landing dice "precio en tu visita". |
 
 ## Decisiones que hay que respetar
@@ -125,7 +125,13 @@ Todas pasaron; no hay errores conocidos pendientes.
 ## Siguiente paso exacto
 
 **1. Borrar el proyecto de Netlify**, para que no queden dos copias vivas de la app sobre la misma
-base de datos. Supabase ya apunta solo a Vercel, así que el sitio viejo ya no sirve para entrar.
+base de datos. Supabase ya no permite redirecciones hacia allá, así que el sitio viejo ya no sirve
+para entrar.
+
+**Decisión abierta, antes del primer stand impreso:** hoy la página de un local es
+`www.appcadencia.com/l/<slug>`. Se puede dejar como `appcadencia.com/<slug>` (sin `www` y sin
+`/l/`), que para algo impreso se lee mucho mejor. Esa dirección ya no debe cambiar nunca, así que
+conviene decidirlo ahora.
 
 **2. Sacar la cuenta de emisor de Google** (gratis, y la aprobación tarda días). En `GOOGLE_WALLET.md`
 están los pasos con sus direcciones; en corto:
