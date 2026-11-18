@@ -3,7 +3,7 @@ import type {
   Business, ContactLog, Customer, CustomerPackage, FullDB, Redemption, Review, TapEvent, Visit,
 } from "./types";
 
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;
 export const STAFF = ["Ana", "Beto", "Caro"];
 const DAY = 86_400_000;
 
@@ -232,6 +232,12 @@ function generate(o: GenOpts, now: Date) {
   const nTaps = customers.length * 12;
   for (let i = 0; i < nTaps; i++) {
     taps.push({ businessId: b.id, at: new Date(nowMs - rand() * 30 * DAY).toISOString(), button: pick(buttons) });
+  }
+  // Aperturas de la página: siempre más que inscripciones.
+  const nuevos30 = customers.filter((c) => nowMs - new Date(c.joinedAt).getTime() <= 30 * DAY).length;
+  const aperturas = Math.round(nuevos30 * (3.5 + rand() * 2)) + 20;
+  for (let i = 0; i < aperturas; i++) {
+    taps.push({ businessId: b.id, at: new Date(nowMs - rand() * 30 * DAY).toISOString(), button: "abrir" });
   }
 
   return { customers, visits, redemptions, reviews, contacts, packages, taps };

@@ -303,6 +303,33 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
         <ServicesEditor items={b.services} onChange={setServices} giro={b.giro} />
       </section>
 
+      <section>
+        <h2 className="font-semibold mb-1">¿Qué abre el stand?</h2>
+        <p className="text-pizarra text-sm mb-3">Lo que ve el cliente al acercar su celular o escanear el QR.</p>
+        <div className="grid sm:grid-cols-2 gap-2">
+          {(
+            [
+              ["pagina", "La página del local", "Menú o servicios, Wi-Fi y la invitación a la tarjeta. Es el pretexto para que toquen el stand."],
+              ["tarjeta", "Directo a la tarjeta", "Se salta la portada: registro si es nuevo, su tarjeta si ya la tiene. Para negocios sin menú ni Wi-Fi."],
+            ] as const
+          ).map(([id, title, hint]) => {
+            const sel = (b.standAbre ?? "pagina") === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => up({ standAbre: id })}
+                aria-pressed={sel}
+                className={`text-left rounded-2xl border-2 bg-white p-4 ${sel ? "border-noche" : "border-transparent"}`}
+              >
+                <span className="font-semibold block">{title}</span>
+                <span className="text-sm text-pizarra">{hint}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <section className="space-y-3">
         <h2 className="font-semibold">Botones de la página</h2>
         <Toggle

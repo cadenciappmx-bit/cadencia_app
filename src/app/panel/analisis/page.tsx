@@ -8,6 +8,7 @@ import { earnLabel, mxnC } from "@/lib/loyalty";
 import { PageTitle, Stat } from "@/components/panel/bits";
 
 const TAP_LABEL: Record<string, string> = {
+  abrir: "Abrieron la página",
   menu: "Menú",
   servicios: "Servicios",
   wifi: "Wi-Fi",
@@ -124,6 +125,30 @@ export default function AnalisisPage() {
               </li>
             ))}
           </ul>
+        </Card>
+
+        <Card title="Del stand a la tarjeta">
+          {m.opens30 === 0 ? (
+            <p className="text-pizarra text-[15px]">
+              Aún no hay aperturas registradas. Cada vez que alguien toque el stand o escanee el QR se cuenta aquí.
+            </p>
+          ) : (
+            <>
+              <div className="flex items-end gap-3">
+                <span className="text-[44px] font-bold tabular leading-none">{m.conversion30}%</span>
+                <span className="text-pizarra pb-1.5">se unieron</span>
+              </div>
+              <p className="text-pizarra text-[15px] mt-2">
+                {m.opens30} personas abrieron tu página y {m.newMembers30} crearon su tarjeta.
+              </p>
+              <div className="mt-4 h-3 rounded-full bg-crema overflow-hidden">
+                <div className="h-full rounded-full bg-ambar" style={{ width: `${Math.min(100, m.conversion30 ?? 0)}%` }} />
+              </div>
+              <p className="text-sm text-pizarra mt-3">
+                Si este número es bajo, prueba cambiar qué abre el stand en Ajustes → Página.
+              </p>
+            </>
+          )}
         </Card>
 
         <Card title="Toques en tu página del local">

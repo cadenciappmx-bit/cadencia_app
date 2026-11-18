@@ -6,13 +6,25 @@ import { LogoMark } from "@/components/brand/Logo";
 
 export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]">) {
   const { slug } = use(params);
-  const { ready, db, ensurePublic, loadError, mode, businesses } = useStore();
+  const { ready, db, ensurePublic, loadError, mode, businesses, tap } = useStore();
   const b = db.business;
 
   // Negocios de la demo: datos de prueba. Negocios reales: se cargan del servidor.
   useEffect(() => {
     ensurePublic(slug);
   }, [slug, ensurePublic]);
+
+  // Una apertura por visita y por negocio: es el denominador para saber
+  // cuántos de los que tocan el stand terminan uniéndose.
+  useEffect(() => {
+    if (!ready || b.slug !== slug) return;
+    const key = `cadencia.abierto.${slug}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {}
+    tap("abrir");
+  }, [ready, b.slug, slug, tap]);
 
   if (loadError === "notfound" || (mode === "demo" && ready && !businesses.some((x) => x.slug === slug))) {
     return (

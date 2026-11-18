@@ -170,6 +170,8 @@ export interface PanelMetrics {
   peakDay?: number;
   segments: Record<Segment, number>;
   taps30: Record<string, number>;
+  opens30: number; // veces que se abrió la página del local
+  conversion30: number | null; // % de esas aperturas que terminaron en inscripción
   byHour: number[];
   byWeekday: number[];
   returnedThanksToContact: number;
@@ -207,6 +209,8 @@ export function panelMetrics(db: DB, now = new Date()): PanelMetrics {
     peakDay: v30.length ? byWeekday.indexOf(Math.max(...byWeekday)) : undefined,
     segments,
     taps30,
+    opens30: taps30.abrir ?? 0,
+    conversion30: taps30.abrir ? Math.round((db.customers.filter((c) => new Date(c.joinedAt).getTime() >= from).length / taps30.abrir) * 1000) / 10 : null,
     byHour,
     byWeekday,
     returnedThanksToContact: stats.filter(

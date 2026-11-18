@@ -129,6 +129,9 @@ export interface Business {
   };
   missDays: number;
   tono: Tono;
+  // Qué abre el stand: la página del local (menú, Wi-Fi, servicios) o directo
+  // la tarjeta (registro si es nuevo, su tarjeta si ya la tiene).
+  standAbre?: "pagina" | "tarjeta";
   messages: MessageTemplates;
   blocks: {
     menu: boolean;
@@ -220,7 +223,8 @@ export interface ContactLog {
   by: string;
 }
 
-export type TapButton = "menu" | "servicios" | "wifi" | "unirme" | "opinar" | "ubicacion" | "redes" | "agendar";
+// "abrir" = se abrió la página del local (el toque al stand)
+export type TapButton = "abrir" | "menu" | "servicios" | "wifi" | "unirme" | "opinar" | "ubicacion" | "redes" | "agendar";
 
 export interface TapEvent {
   businessId: string;
