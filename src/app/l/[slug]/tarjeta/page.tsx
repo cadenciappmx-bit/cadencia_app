@@ -209,7 +209,7 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
         title={walletOpen === "apple" ? "Apple Wallet" : "Google Wallet"}
       >
         <p className="text-[15px] text-pizarra">
-          En la versión piloto tu tarjeta se guarda en la cartera de tu celular y se actualiza sola con cada sello
+          Tu tarjeta se guarda en la cartera de tu celular y se actualiza sola con cada sello
           {walletOpen === "apple" ? ", y te avisa al pasar cerca del local." : "."}
         </p>
         <p className="text-[15px] mt-3 rounded-2xl bg-ambar-soft p-3">

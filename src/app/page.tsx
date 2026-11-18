@@ -55,7 +55,7 @@ export default function Home() {
             </div>
             <div className="flex items-center gap-2">
               <span className="hidden md:inline-flex items-center gap-2 h-9 px-3.5 rounded-full border border-white/15 text-sm text-white/80">
-                <span className="size-1.5 rounded-full bg-ambar" aria-hidden /> En fase piloto
+                <span className="size-1.5 rounded-full bg-ambar" aria-hidden /> Hecho en Hermosillo
               </span>
               {supabaseConfigured && (
                 <Link href={cuentaHref} className="h-10 px-4 rounded-full bg-white text-noche text-sm font-semibold inline-flex items-center">
@@ -210,7 +210,7 @@ export default function Home() {
                 Tú decides si vencen y cuándo. Te avisamos a quién se le va a vencer para que le escribas a tiempo.
               </Feature>
               <Feature icon={<IconPin />} title="Cerca de ti">
-                Venta, instalación y soporte en persona en Hermosillo. Precios en pesos y factura CFDI.
+                Venta, instalación y soporte en persona en Hermosillo. Precios en pesos.
               </Feature>
             </div>
           </div>
@@ -244,7 +244,7 @@ export default function Home() {
             Un plan por mes, sin letras chiquitas.
           </h2>
           <p className="mt-4 text-pizarra text-[17px] max-w-2xl">
-            Estamos en piloto con negocios de Hermosillo. Te damos el precio en tu visita, en pesos y con factura.
+            Trabajamos con negocios de Hermosillo. Te damos el precio en tu visita, en pesos.
           </p>
           <div className="mt-12 grid md:grid-cols-3 gap-4">
             <Plan
@@ -457,7 +457,7 @@ function Plan({ name, pitch, items, featured }: { name: string; pitch: string; i
           </li>
         ))}
       </ul>
-      <p className={`mt-7 text-sm font-semibold ${featured ? "text-ambar" : "text-noche"}`}>Precio en tu visita · MXN con factura</p>
+      <p className={`mt-7 text-sm font-semibold ${featured ? "text-ambar" : "text-noche"}`}>Precio en tu visita · MXN</p>
     </div>
   );
 }
