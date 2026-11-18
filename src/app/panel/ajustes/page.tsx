@@ -15,8 +15,10 @@ import {
 } from "@/components/business/editors";
 import { IconCheck } from "@/components/ui/icons";
 import { RemoteStaffEditor } from "@/components/panel/RemoteStaffEditor";
+import { StandQR } from "@/components/panel/StandQR";
 
 const TABS = [
+  { id: "stand", label: "Tu stand" },
   { id: "programa", label: "Programa" },
   { id: "reglas", label: "Reglas" },
   { id: "negocio", label: "Negocio" },
@@ -114,6 +116,7 @@ export default function AjustesPage() {
         ))}
       </div>
 
+      {tab === "stand" && <StandQR />}
       {tab === "programa" && (
         <>
           <p className="text-pizarra mb-5 max-w-xl">
@@ -228,7 +231,7 @@ export default function AjustesPage() {
       )}
 
       {/* Barra de guardar */}
-      <div className="fixed bottom-16 lg:bottom-0 inset-x-0 lg:left-64 z-20 bg-white/95 backdrop-blur border-t border-linea">
+      <div className={`${tab === "stand" ? "hidden" : ""} fixed bottom-16 lg:bottom-0 inset-x-0 lg:left-64 z-20 bg-white/95 backdrop-blur border-t border-linea`}>
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center gap-3">
           <span className="flex-1 text-sm text-pizarra">
             {saveError ? (

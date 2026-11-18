@@ -121,6 +121,12 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
             )
           )}
           <Link
+            href="/panel/ajustes?tab=stand"
+            className="flex items-center gap-3 h-11 px-3 rounded-xl text-white/70 hover:bg-noche-2 text-sm"
+          >
+            Mi QR y mi stand
+          </Link>
+          <Link
             href={`/l/${db.business.slug}`}
             target="_blank"
             className="flex items-center gap-3 h-11 px-3 rounded-xl text-white/70 hover:bg-noche-2 text-sm"

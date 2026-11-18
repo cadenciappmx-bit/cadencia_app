@@ -118,3 +118,16 @@ textarea.input { height: auto; padding: 14px 16px; }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
+
+/* Al imprimir "Tu stand", solo sale el cartelito */
+@media print {
+  body * { visibility: hidden; }
+  .print-cartel, .print-cartel * { visibility: visible; }
+  .print-cartel {
+    position: absolute;
+    left: 50%;
+    top: 10mm;
+    transform: translateX(-50%);
+    border: 1px solid #e4e0d6;
+  }
+}
