@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+/* Sistema de diseño de cadencia — identidad decidida en el documento maestro */
+:root {
+  --noche: #16233a;
+  --noche-2: #22324f;
+  --ambar: #e39b2e;
+  --ambar-soft: #f8e6c6;
+  --crema: #f7f5f0;
+  --pizarra: #5b6475;
+  --linea: #e4e0d6;
+  --blanco: #ffffff;
+  --exito: #2f7d5b;
+  --alerta: #b4452f;
+
+  /* Variables de marca del negocio (se sobreescriben por local) */
+  --biz: var(--noche);
+  --biz-on: #ffffff;
+  --biz-accent: var(--ambar);
+}
+
+@theme inline {
+  --color-noche: var(--noche);
+  --color-noche-2: var(--noche-2);
+  --color-ambar: var(--ambar);
+  --color-ambar-soft: var(--ambar-soft);
+  --color-crema: var(--crema);
+  --color-pizarra: var(--pizarra);
+  --color-linea: var(--linea);
+  --color-exito: var(--exito);
+  --color-alerta: var(--alerta);
+  --color-biz: var(--biz);
+  --color-biz-on: var(--biz-on);
+  --color-biz-accent: var(--biz-accent);
+  --font-sans: var(--font-inter);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--crema);
+  color: var(--noche);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 16px;
+}
+
+/* Opción de letra grande (principio "Para todos") */
+html[data-letra="grande"] {
+  font-size: 18.5px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ambar);
+  outline-offset: 2px;
+}
+
+/* Animaciones con sentido */
+@keyframes estampa {
+  0% { transform: scale(2.2) rotate(-18deg); opacity: 0; }
+  55% { transform: scale(0.88) rotate(4deg); opacity: 1; }
+  75% { transform: scale(1.06) rotate(-1deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.anim-estampa { animation: estampa 520ms cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes desbloquea {
+  0% { transform: scale(.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.anim-desbloquea { animation: desbloquea 600ms cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes sube {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.anim-sube { animation: sube 280ms ease-out both; }
+
+@keyframes brillo {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(227,155,46,.0); }
+  50% { box-shadow: 0 0 0 8px rgba(227,155,46,.18); }
+}
+.anim-brillo { animation: brillo 1.8s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-estampa, .anim-desbloquea, .anim-sube, .anim-brillo { animation: none; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #ece8df 0%, #f5f2ec 50%, #ece8df 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+  border-radius: 12px;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Campos de formulario grandes (mín. 44px, texto 17px) */
+.input {
+  width: 100%;
+  height: 56px;
+  border-radius: 16px;
+  border: 1.5px solid var(--linea);
+  background: white;
+  padding: 0 16px;
+  font-size: 17px;
+}
+input.input:focus, select.input:focus, textarea.input:focus {
+  outline: 3px solid var(--ambar);
+  outline-offset: 0;
+  border-color: transparent;
+}
+textarea.input { height: auto; padding: 14px 16px; }

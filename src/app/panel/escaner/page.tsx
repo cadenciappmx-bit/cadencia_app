@@ -1,0 +1,508 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useStore } from "@/lib/store";
+import { customerStats, mxn, relDays } from "@/lib/analytics";
+import {
+  amountText, balanceText, canRedeem, checkVisit, earnLabel, earnRuleText, goalFor, mxnC, needsAmount, progressFor, unidadPlural,
+} from "@/lib/loyalty";
+import { PackageCard } from "@/components/loyalty/StampCard";
+import { Avatar, PageTitle, SegmentBadge } from "@/components/panel/bits";
+import { NumField } from "@/components/business/editors";
+import { IconCheck, IconGift, IconScan, IconSearch } from "@/components/ui/icons";
+
+type Feedback = { kind: "ok" | "premio" | "error"; text: string } | null;
+
+const parseMoney = (s: string) => {
+  const n = Number(s.replace(/[^\d.]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+};
+
+// Escáner web para el personal: escanea el QR de la tarjeta con la cámara
+// o busca por código / celular. Aplica las reglas del negocio en cada movimiento.
+export default function EscanerPage() {
+  const { db, addVisit, redeem, undoVisit, consumeSession: descontar, sellPackage } = useStore();
+  const b = db.business;
+  const L = b.loyalty;
+  const R = b.rules;
+  const [staff, setStaff] = useState(b.staff[0] ?? "Personal");
+  const [q, setQ] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [spent, setSpent] = useState("");
+  const [ticket, setTicket] = useState("");
+  const [useAmount, setUseAmount] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+  const [camera, setCamera] = useState(false);
+  const [selling, setSelling] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  // Reloj para que el botón "Deshacer" desaparezca cuando vence la ventana.
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(t);
+  }, []);
+
+  const staffOk = b.staff.includes(staff) ? staff : b.staff[0] ?? "Personal";
+  const selected = db.customers.find((c) => c.id === selectedId) ?? null;
+  const stats = useMemo(() => (selected ? customerStats(db, selected) : null), [db, selected]);
+  const isCash = L.mecanica === "cashback";
+  const isDiscount = L.mecanica === "puntos" && L.canje === "descuento";
+  const amountRequired = needsAmount(b);
+
+  const matches = useMemo(() => {
+    const digits = q.replace(/\D/g, "");
+    const text = q.trim().toLowerCase();
+    if (!text) return [];
+    return db.customers
+      .filter(
+        (c) =>
+          (digits.length >= 3 && (c.code.includes(digits) || c.phone.endsWith(digits) || c.phone.includes(digits))) ||
+          (digits.length === 0 && text.length >= 2 && c.name.toLowerCase().includes(text)),
+      )
+      .slice(0, 6);
+  }, [q, db.customers]);
+
+  // Vista previa de lo que ganará, con las reglas aplicadas.
+  const preview = useMemo(() => {
+    if (!selected) return null;
+    const today = new Date().toDateString();
+    const todayVisits = db.visits.filter(
+      (v) => v.customerId === selected.id && !v.packageId && new Date(v.at).toDateString() === today,
+    ).length;
+    return checkVisit(b, { spent: parseMoney(spent), ticket }, { todayVisits, visits: db.visits });
+  }, [selected, db.visits, b, spent, ticket]);
+
+  const choose = (id: string) => {
+    setSelectedId(id);
+    setFeedback(null);
+    setSpent("");
+    setTicket("");
+    setUseAmount(null);
+    setQ("");
+  };
+
+  const onScanned = (raw: string) => {
+    const code = raw.split(":").pop() ?? raw;
+    const c = db.customers.find((x) => x.code === code);
+    setCamera(false);
+    if (c) choose(c.id);
+    else setFeedback({ kind: "error", text: "No reconocimos ese código." });
+  };
+
+  const register = () => {
+    if (!selected) return;
+    const r = addVisit(selected.id, { spent: parseMoney(spent), ticket, staff: staffOk });
+    if (!r.ok) return setFeedback({ kind: "error", text: r.reason });
+    const what = isCash ? `${mxnC(r.earn)} de saldo` : earnLabel(L, r.earn);
+    setFeedback({
+      kind: r.canRedeem && !canRedeem(b, selected) ? "premio" : "ok",
+      text:
+        r.canRedeem && !canRedeem(b, selected)
+          ? `+${what}. ¡${selected.name.split(" ")[0]} ya puede canjear!`
+          : `+${what}${r.capped ? " (tope por visita)" : ""} · ahora tiene ${balanceText(b, r.balance)}`,
+    });
+    setSpent("");
+    setTicket("");
+  };
+
+  const doRedeem = () => {
+    if (!selected) return;
+    const r = redeem(selected.id, { amount: useAmount ?? undefined, staff: staffOk });
+    if (!r.ok) return setFeedback({ kind: "error", text: r.reason });
+    setFeedback({ kind: "premio", text: `Listo: ${r.redemption.reward}` });
+    setUseAmount(null);
+  };
+
+  const session = (cpId: string, name: string) => {
+    const r = descontar(cpId, staffOk);
+    if (!r.ok) setFeedback({ kind: "error", text: r.reason });
+    else
+      setFeedback({
+        kind: "ok",
+        text: `Sesión descontada de “${name}” · ${r.remaining === 0 ? "paquete terminado" : r.remaining === 1 ? "le queda 1" : `le quedan ${r.remaining}`}`,
+      });
+  };
+
+  const sell = (packageId: string) => {
+    if (!selected) return;
+    const cp = sellPackage(selected.id, packageId);
+    if (cp) setFeedback({ kind: "ok", text: `Paquete “${cp.name}” activado: ${cp.total} sesiones` });
+    setSelling(false);
+  };
+
+  // Movimientos de hoy en este negocio (para deshacer errores).
+  const recent = useMemo(() => {
+    const today = new Date().toDateString();
+    return db.allVisits
+      .filter((v) => new Date(v.at).toDateString() === today)
+      .sort((x, y) => y.at.localeCompare(x.at))
+      .slice(0, 8)
+      .map((v) => ({ v, c: db.customers.find((c) => c.id === v.customerId) }));
+  }, [db.allVisits, db.customers]);
+
+  const actionLabel = isCash ? "Guardar cashback" : L.mecanica === "puntos" ? "Sumar puntos" : L.unidad === "sello" ? "Sumar sello" : `Sumar ${L.unidad}`;
+  const maxUse = selected ? (isCash ? selected.saldoCentavos : selected.stamps) : 0;
+  const minUse = isCash ? L.minSaldoUsoCentavos : L.minPuntosCanje;
+  const use = Math.min(maxUse, Math.max(minUse, useAmount ?? maxUse));
+
+  return (
+    <div className="max-w-xl">
+      <PageTitle title="Escáner" subtitle={`${earnRuleText(L).replace(/^./, (c) => c.toUpperCase())}.`} />
+
+      <div className="flex items-center gap-2 mb-4 text-sm flex-wrap">
+        <span className="text-pizarra">Atiende:</span>
+        {b.staff.map((s) => (
+          <button
+            key={s}
+            onClick={() => setStaff(s)}
+            className={`h-9 px-3.5 rounded-full font-semibold border ${staffOk === s ? "bg-noche text-white border-noche" : "bg-white border-linea"}`}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+
+      {!selected && (
+        <div className="space-y-3">
+          <button
+            onClick={() => setCamera(true)}
+            className="w-full h-16 rounded-3xl bg-noche text-white text-lg font-semibold flex items-center justify-center gap-3"
+          >
+            <IconScan /> Escanear con la cámara
+          </button>
+
+          {camera && <CameraScanner onResult={onScanned} onClose={() => setCamera(false)} />}
+
+          <div className="text-center text-sm text-pizarra py-1">o búscalo</div>
+          <label className="flex items-center gap-2 input bg-white">
+            <IconSearch className="text-pizarra" size={20} />
+            <input
+              autoFocus
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Código, últimos 4 del celular o nombre"
+              className="flex-1 bg-transparent outline-none"
+              aria-label="Buscar cliente"
+            />
+          </label>
+          {matches.length > 0 && (
+            <ul className="rounded-3xl bg-white border border-linea divide-y divide-linea overflow-hidden">
+              {matches.map((c) => (
+                <li key={c.id}>
+                  <button onClick={() => choose(c.id)} className="w-full px-4 py-3 flex items-center gap-3 text-left min-h-[60px]">
+                    <Avatar name={c.name} size={40} />
+                    <span className="flex-1">
+                      <span className="block font-semibold">{c.name}</span>
+                      <span className="block text-sm text-pizarra tabular">
+                        ···· {c.phone.slice(-4)} · {balanceText(b, c)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {q.trim().length >= 2 && matches.length === 0 && (
+            <p className="text-pizarra text-center py-4">Sin coincidencias. Pídele que se inscriba tocando el stand.</p>
+          )}
+          {feedback?.kind === "error" && <p className="text-alerta text-center">{feedback.text}</p>}
+        </div>
+      )}
+
+      {selected && stats && (
+        <div className="rounded-3xl bg-white border border-linea p-5 anim-sube">
+          <div className="flex items-center gap-3">
+            <Avatar name={selected.name} size={52} />
+            <div className="flex-1 min-w-0">
+              <div className="text-lg font-bold truncate">{selected.name}</div>
+              <div className="text-sm text-pizarra">
+                {stats.totalVisits} visitas · última {relDays(stats.lastVisit)}
+              </div>
+            </div>
+            <SegmentBadge segment={stats.segment} />
+          </div>
+
+          {/* Saldo y barra que se llena */}
+          <div className="mt-5">
+            <div className="flex justify-between text-sm mb-1.5">
+              <span className="font-semibold">
+                {isCash ? "Saldo" : L.mecanica === "puntos" ? "Puntos" : unidadPlural(L.unidad).replace(/^./, (c) => c.toUpperCase())}
+              </span>
+              <span className="tabular font-semibold">{balanceText(b, selected)}</span>
+            </div>
+            {goalFor(L) > 0 && (
+              <div className="h-3 rounded-full bg-crema overflow-hidden">
+                <div className="h-full rounded-full bg-ambar transition-[width] duration-500" style={{ width: `${progressFor(b, selected) * 100}%` }} />
+              </div>
+            )}
+            {stats.expiry && L.vence.activo && stats.expiry.inDays <= L.vence.avisoDias && (
+              <p className="text-sm text-alerta font-semibold mt-2">
+                Se le vencen {amountText(L, stats.expiry.amount)} {stats.expiry.inDays === 0 ? "hoy" : `en ${stats.expiry.inDays} días`}
+                {L.vence.modo === "inactividad" ? "; esta visita los renueva." : ". Recuérdale usarlos."}
+              </p>
+            )}
+            {(isCash || isDiscount) && goalFor(L) > 0 && !canRedeem(b, selected) && (
+              <p className="text-xs text-pizarra mt-1">
+                Se puede usar desde {isCash ? mxnC(L.minSaldoUsoCentavos) : `${L.minPuntosCanje} puntos`}.
+              </p>
+            )}
+          </div>
+
+          {stats.packages.length > 0 && (
+            <div className="mt-5 space-y-2">
+              {stats.packages.map((p) => (
+                <div key={p.id} className="space-y-2">
+                  <PackageCard pkg={p} accent={b.brand.primary} />
+                  <button
+                    onClick={() => session(p.id, p.name)}
+                    className="w-full h-14 rounded-full bg-noche text-white font-bold active:scale-[.98] transition-transform"
+                  >
+                    Descontar 1 sesión
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {feedback && (
+            <div
+              role="status"
+              className={`mt-4 rounded-2xl p-4 font-semibold flex items-center gap-2 anim-sube ${
+                feedback.kind === "premio" ? "bg-ambar text-noche" : feedback.kind === "ok" ? "bg-exito text-white" : "bg-[#fbe3dc] text-alerta"
+              }`}
+            >
+              {feedback.kind === "premio" ? <IconGift /> : feedback.kind === "ok" ? <IconCheck /> : null} {feedback.text}
+            </div>
+          )}
+
+          {/* Canje */}
+          {canRedeem(b, selected) && (
+            <div className="mt-5 rounded-2xl bg-ambar-soft p-4 space-y-3">
+              {isCash || isDiscount ? (
+                <>
+                  <div className="font-semibold">{isCash ? "Usar saldo en esta compra" : "Usar puntos como descuento"}</div>
+                  <div className="grid grid-cols-[1fr_auto] gap-2 items-center">
+                    {isCash ? (
+                      <NumField
+                        ariaLabel="Saldo a usar"
+                        value={use / 100}
+                        decimals
+                        prefix="$"
+                        onChange={(n) => setUseAmount(Math.round(n * 100))}
+                      />
+                    ) : (
+                      <NumField ariaLabel="Puntos a usar" value={use} suffix="puntos" onChange={(n) => setUseAmount(Math.round(n))} />
+                    )}
+                    <button onClick={() => setUseAmount(null)} className="h-11 px-3 text-sm font-semibold underline">
+                      Todo
+                    </button>
+                  </div>
+                  <button onClick={doRedeem} className="w-full h-14 rounded-full bg-noche text-white font-bold">
+                    {isCash ? `Descontar ${mxnC(use)}` : `Aplicar ${mxnC(use * L.valorPuntoCentavos)} de descuento`}
+                  </button>
+                </>
+              ) : (
+                <button onClick={doRedeem} className="w-full h-14 rounded-full bg-ambar text-noche text-lg font-bold flex items-center justify-center gap-2 anim-brillo">
+                  <IconGift /> Entregar premio: {L.reward}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Registrar la visita o compra */}
+          <div className="mt-5 space-y-3">
+            {(amountRequired || L.mecanica === "sellos" || L.mecanica === "paquetes") && (
+              <label className="block">
+                <span className="text-sm font-semibold">
+                  ¿Cuánto gastó?{" "}
+                  <span className="text-pizarra font-normal">
+                    {amountRequired ? (R.montoMinimo > 0 ? `(mínimo $${R.montoMinimo})` : "") : "(opcional)"}
+                  </span>
+                </span>
+                <div className="mt-1.5 flex items-center input">
+                  <span className="text-pizarra mr-2">$</span>
+                  <input
+                    id="esc-spent"
+                    value={spent}
+                    onChange={(e) => setSpent(e.target.value)}
+                    inputMode="decimal"
+                    placeholder="0"
+                    className="flex-1 bg-transparent outline-none tabular"
+                  />
+                  <span className="text-pizarra">MXN</span>
+                </div>
+              </label>
+            )}
+            {R.ticket !== "no" && (
+              <label className="block">
+                <span className="text-sm font-semibold">
+                  Número de ticket <span className="text-pizarra font-normal">{R.ticket === "obligatorio" ? "(obligatorio)" : "(opcional)"}</span>
+                </span>
+                <input id="esc-ticket" value={ticket} onChange={(e) => setTicket(e.target.value)} placeholder="Ej. 004512" className="input mt-1.5" />
+              </label>
+            )}
+            {preview?.ok && (spent || !amountRequired) && (
+              <p className="text-sm">
+                Ganará <b>{isCash ? `${mxnC(preview.earn)} de saldo` : earnLabel(L, preview.earn)}</b>
+                {preview.capped && <span className="text-pizarra"> (tope por visita)</span>}
+              </p>
+            )}
+            <button
+              onClick={register}
+              className={`w-full h-16 rounded-full text-lg font-bold active:scale-[.98] transition-transform ${
+                stats.packages.length ? "border-2 border-noche text-noche" : "bg-noche text-white"
+              }`}
+            >
+              {actionLabel}
+            </button>
+          </div>
+
+          {b.packages.length > 0 &&
+            (selling ? (
+              <div className="mt-4 rounded-2xl bg-crema p-3 space-y-2">
+                <div className="text-sm font-semibold px-1">¿Qué paquete compró?</div>
+                {b.packages.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => sell(p.id)}
+                    className="w-full min-h-14 rounded-2xl bg-white border border-linea px-4 py-2 flex items-center gap-3 text-left"
+                  >
+                    <span className="flex-1">
+                      <span className="block font-semibold">{p.name}</span>
+                      <span className="block text-sm text-pizarra">Vigencia {p.validDays} días</span>
+                    </span>
+                    <span className="font-semibold tabular">{mxn(p.price)}</span>
+                  </button>
+                ))}
+                <button onClick={() => setSelling(false)} className="w-full h-11 text-pizarra font-semibold">
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <button onClick={() => setSelling(true)} className="mt-3 w-full h-12 rounded-full border border-linea font-semibold">
+                Vender paquete
+              </button>
+            ))}
+
+          <button
+            onClick={() => {
+              setSelectedId(null);
+              setFeedback(null);
+              setSelling(false);
+            }}
+            className="mt-2 w-full h-12 text-pizarra font-semibold"
+          >
+            Siguiente cliente
+          </button>
+        </div>
+      )}
+
+      {/* Movimientos de hoy: deshacer dentro de la ventana permitida */}
+      {recent.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-semibold mb-2">Movimientos de hoy</h2>
+          <ul className="rounded-3xl bg-white border border-linea divide-y divide-linea overflow-hidden">
+            {recent.map(({ v, c }) => {
+              const mins = (now - new Date(v.at).getTime()) / 60000;
+              const canUndo = !v.undoneAt && mins <= R.deshacerMinutos;
+              return (
+                <li key={v.id} className={`px-4 py-3 flex items-center gap-3 ${v.undoneAt ? "opacity-50" : ""}`}>
+                  <div className="flex-1 min-w-0 text-[15px]">
+                    <div className="font-semibold truncate">
+                      {c?.name ?? "Cliente"}{" "}
+                      <span className="font-normal text-pizarra">
+                        · {v.packageId ? "sesión de paquete" : isCash ? `+${mxnC(v.stamps)}` : `+${earnLabel(L, v.stamps)}`}
+                      </span>
+                    </div>
+                    <div className="text-sm text-pizarra">
+                      {new Date(v.at).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })} · {v.staff}
+                      {v.spent ? ` · ${mxn(v.spent)}` : ""}
+                      {v.ticket ? ` · ticket ${v.ticket}` : ""}
+                      {v.undoneAt && ` · deshecho por ${v.undoneBy}`}
+                    </div>
+                  </div>
+                  {canUndo && (
+                    <button
+                      onClick={() => {
+                        const r = undoVisit(v.id, staffOk);
+                        setFeedback(r.ok ? { kind: "ok", text: "Movimiento deshecho." } : { kind: "error", text: r.reason });
+                      }}
+                      className="h-10 px-3 rounded-full border border-linea text-sm font-semibold shrink-0"
+                    >
+                      Deshacer
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-sm text-pizarra mt-2">Se puede deshacer en los primeros {R.deshacerMinutos} minutos. Todo queda registrado.</p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+// Lector con la cámara usando BarcodeDetector (Chrome/Android y Safari reciente).
+function CameraScanner({ onResult, onClose }: { onResult: (v: string) => void; onClose: () => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const cb = useRef(onResult);
+  useEffect(() => {
+    cb.current = onResult;
+  }, [onResult]);
+
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    let raf = 0;
+    let stopped = false;
+    type BD = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
+    const W = window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => BD };
+
+    (async () => {
+      if (!W.BarcodeDetector) {
+        setError("Este navegador no puede leer códigos con la cámara. Busca al cliente por código o celular.");
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        if (!videoRef.current) return;
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+        const detector = new W.BarcodeDetector({ formats: ["qr_code"] });
+        const loop = async () => {
+          if (stopped || !videoRef.current) return;
+          try {
+            const codes = await detector.detect(videoRef.current);
+            if (codes[0]) return cb.current(codes[0].rawValue);
+          } catch {}
+          raf = requestAnimationFrame(loop);
+        };
+        loop();
+      } catch {
+        setError("No pudimos abrir la cámara. Revisa el permiso o busca al cliente por código.");
+      }
+    })();
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(raf);
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
+
+  return (
+    <div className="rounded-3xl overflow-hidden bg-noche text-white">
+      {error ? (
+        <p className="p-5 text-[15px]">{error}</p>
+      ) : (
+        <div className="relative aspect-square">
+          <video ref={videoRef} playsInline muted className="absolute inset-0 size-full object-cover" />
+          <div className="absolute inset-[18%] border-4 border-ambar rounded-3xl" aria-hidden />
+        </div>
+      )}
+      <button onClick={onClose} className="w-full h-12 font-semibold bg-noche-2">
+        Cerrar cámara
+      </button>
+    </div>
+  );
+}

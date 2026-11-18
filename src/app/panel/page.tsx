@@ -1,0 +1,239 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import { useStore } from "@/lib/store";
+import { panelMetrics, relDays, staffReport, todayView, type CustomerStats } from "@/lib/analytics";
+import { saldoTexto } from "@/lib/giros";
+import type { ContactReason } from "@/lib/types";
+import { Avatar, PageTitle, Section, SegmentBadge } from "@/components/panel/bits";
+import { ContactButton } from "@/components/panel/ContactButton";
+import { IconAlert, IconCake, IconCard, IconClock, IconGift, IconSprout, IconUsers } from "@/components/ui/icons";
+import { amountText } from "@/lib/loyalty";
+
+export default function HoyPage() {
+  const { db, resolveReview } = useStore();
+  const now = useMemo(() => new Date(), []);
+  const t = useMemo(() => todayView(db, now), [db, now]);
+  const m = useMemo(() => panelMetrics(db, now), [db, now]);
+  const flagged = useMemo(() => staffReport(db, now).filter((s) => s.flagged), [db, now]);
+
+  const fecha = now.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+  const pendientes =
+    t.birthdaysToday.length + t.nearReward.length + Math.min(t.missing.length, 5) + t.openComplaints.length + t.packageAlerts.length + t.expiring.length;
+
+  return (
+    <div>
+      <PageTitle
+        title="Hoy"
+        subtitle={`${fecha.charAt(0).toUpperCase() + fecha.slice(1)} · ${pendientes} ${pendientes === 1 ? "persona" : "personas"} a quien atender`}
+      />
+
+      {flagged.length > 0 && (
+        <Link href="/panel/analisis" className="mb-4 flex items-start gap-3 rounded-2xl bg-[#fbe3dc] text-alerta p-4">
+          <IconAlert size={20} className="shrink-0 mt-0.5" />
+          <span className="text-[15px]">
+            <b>Movimientos inusuales hoy:</b>{" "}
+            {flagged.map((s) => `${s.name} lleva ${s.today} (su promedio es ${s.avgDaily})`).join("; ")}. Revisa el detalle en Análisis.
+          </span>
+        </Link>
+      )}
+
+      {/* Pulso rápido */}
+      <div className="grid grid-cols-3 gap-3 mb-6">
+        <Pulse label="Visitas (30 días)" value={m.visits30} />
+        <Pulse label="Regresaron" value={m.returning30} />
+        <Pulse label="Volvieron por tu mensaje" value={m.returnedThanksToContact} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Section
+          title="Cumpleaños"
+          icon={<IconCake size={20} />}
+          count={t.birthdaysToday.length + t.birthdaysWeek.length}
+          empty="Nadie cumple años esta semana."
+        >
+          <ul className="divide-y divide-linea">
+            {t.birthdaysToday.map((s) => (
+              <Row key={s.customer.id} s={s} reason="cumpleanos" detail={<b className="text-ambar">¡Hoy!</b>} />
+            ))}
+            {t.birthdaysWeek.map((s) => (
+              <Row
+                key={s.customer.id}
+                s={s}
+                reason="cumpleanos"
+                detail={`En ${s.inDays} ${s.inDays === 1 ? "día" : "días"}`}
+              />
+            ))}
+          </ul>
+        </Section>
+
+        <Section
+          title="A una visita de su premio"
+          icon={<IconGift size={20} />}
+          count={t.nearReward.length}
+          empty="Nadie está a un sello del premio."
+        >
+          <ul className="divide-y divide-linea">
+            {t.nearReward.slice(0, 5).map((s) => (
+              <Row key={s.customer.id} s={s} reason="cerca-premio" detail={`${saldoTexto(db.business, s.customer.stamps, s.customer.saldoCentavos)} · ${relDays(s.lastVisit, now)}`} />
+            ))}
+          </ul>
+        </Section>
+
+        {db.business.loyalty.vence.activo && (
+          <Section
+            title="Saldos por vencer"
+            icon={<IconClock size={20} />}
+            count={t.expiring.length}
+            empty={`A nadie se le vence su saldo en los próximos ${db.business.loyalty.vence.avisoDias} días.`}
+            href={t.expiring.length > 5 ? "/panel/clientes?filtro=por-vencer" : undefined}
+          >
+            <ul className="divide-y divide-linea">
+              {t.expiring.slice(0, 5).map((s) => (
+                <Row
+                  key={s.customer.id}
+                  s={s}
+                  reason="saldo-vence"
+                  detail={
+                    <span className={s.expiry!.inDays <= 3 ? "text-alerta font-semibold" : ""}>
+                      Vencen {amountText(db.business.loyalty, s.expiry!.amount)}{" "}
+                      {s.expiry!.inDays === 0 ? "hoy" : s.expiry!.inDays === 1 ? "mañana" : `en ${s.expiry!.inDays} días`}
+                    </span>
+                  }
+                />
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        {db.business.packages.length > 0 && (
+          <Section
+            title="Paquetes por renovar"
+            icon={<IconCard size={20} />}
+            count={t.packageAlerts.length}
+            empty="Ningún paquete por terminarse ni por vencer."
+          >
+            <ul className="divide-y divide-linea">
+              {t.packageAlerts.slice(0, 5).map((a) => (
+                <Row
+                  key={a.pkg.id}
+                  s={a.stats}
+                  reason={a.reason}
+                  pkg={a.pkg}
+                  detail={
+                    a.reason === "paquete-vence" ? (
+                      <span className="text-alerta font-semibold">
+                        Vence {a.expiresIn <= 0 ? "hoy" : `en ${a.expiresIn} ${a.expiresIn === 1 ? "día" : "días"}`} · le quedan {a.pkg.remaining}
+                      </span>
+                    ) : (
+                      `${a.pkg.name} · le ${a.pkg.remaining === 1 ? "queda 1 sesión" : `quedan ${a.pkg.remaining}`}`
+                    )
+                  }
+                />
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        <Section
+          title="Frecuentes que no han vuelto"
+          icon={<IconUsers size={20} />}
+          count={t.missing.length}
+          empty="Todos tus frecuentes siguen viniendo. 👏"
+          href={t.missing.length > 5 ? "/panel/clientes?segmento=en-riesgo" : undefined}
+        >
+          <ul className="divide-y divide-linea">
+            {t.missing.slice(0, 5).map((s) => (
+              <Row
+                key={s.customer.id}
+                s={s}
+                reason="te-extranamos"
+                detail={`Venía cada ${s.avgFrequency} días · ${relDays(s.lastVisit, now)}`}
+              />
+            ))}
+          </ul>
+        </Section>
+
+        <Section
+          title="Nuevos esta semana"
+          icon={<IconSprout size={20} />}
+          count={t.newThisWeek.length}
+          empty="Aún no hay inscritos esta semana. ¿Los stands están a la vista?"
+        >
+          <ul className="divide-y divide-linea">
+            {t.newThisWeek.slice(0, 5).map((s) => (
+              <Row key={s.customer.id} s={s} reason="bienvenida" detail={`${s.totalVisits} ${s.totalVisits === 1 ? "visita" : "visitas"}`} />
+            ))}
+          </ul>
+        </Section>
+
+        <div className="lg:col-span-2">
+          <Section
+            title="Quejas sin atender"
+            icon={<IconAlert size={20} />}
+            count={t.openComplaints.length}
+            empty="No hay quejas pendientes."
+            href={t.openComplaints.length > 3 ? "/panel/opiniones" : undefined}
+          >
+            <ul className="divide-y divide-linea">
+              {t.openComplaints.slice(0, 3).map((r) => (
+                <li key={r.id} className="px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-ambar tracking-tight" aria-label={`${r.rating} estrellas`}>
+                        {"★".repeat(r.rating)}
+                        <span className="text-linea">{"★".repeat(5 - r.rating)}</span>
+                      </span>
+                      <span className="font-semibold truncate">{r.stats?.customer.name ?? "Anónimo"}</span>
+                      <span className="text-sm text-pizarra">· {relDays(new Date(r.at), now)}</span>
+                    </div>
+                    {r.comment && <p className="text-[15px] mt-1">“{r.comment}”</p>}
+                  </div>
+                  <div className="flex gap-2">
+                    {r.stats && <ContactButton stats={r.stats} reason="queja" compact />}
+                    <button
+                      onClick={() => resolveReview(r.id)}
+                      className="h-11 px-4 rounded-full border border-linea font-semibold text-sm"
+                    >
+                      Marcar atendida
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Pulse({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-2xl bg-white border border-linea p-3 sm:p-4">
+      <div className="text-2xl sm:text-3xl font-bold tabular">{value}</div>
+      <div className="text-xs sm:text-sm text-pizarra leading-tight mt-0.5">{label}</div>
+    </div>
+  );
+}
+
+function Row({ s, reason, detail, pkg }: { s: CustomerStats; reason: ContactReason; detail: React.ReactNode; pkg?: import("@/lib/types").CustomerPackage }) {
+  return (
+    <li className="px-5 py-3 flex items-center gap-3">
+      <Link href={`/panel/clientes/${s.customer.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+        <Avatar name={s.customer.name} />
+        <div className="min-w-0">
+          <div className="font-semibold truncate flex items-center gap-2">
+            {s.customer.name}
+            <span className="hidden sm:inline">
+              <SegmentBadge segment={s.segment} />
+            </span>
+          </div>
+          <div className="text-sm text-pizarra truncate">{detail}</div>
+        </div>
+      </Link>
+      <ContactButton stats={s} reason={reason} compact pkg={pkg} />
+    </li>
+  );
+}

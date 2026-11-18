@@ -1,0 +1,349 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { GIROS } from "@/lib/giros";
+import { mxn } from "@/lib/analytics";
+import { balanceText, expiryRuleText, programPromise } from "@/lib/loyalty";
+import type { Business, Customer, TapButton } from "@/lib/types";
+import { Sheet } from "@/components/ui/Sheet";
+import {
+  IconArrow, IconCalendar, IconCard, IconCheck, IconClock, IconCopy, IconInsta, IconMenu, IconPin, IconStar, IconWifi,
+} from "@/components/ui/icons";
+
+export function BizLogo({ b, size = 64, radius = 16 }: { b: Business; size?: number; radius?: number }) {
+  if (b.brand.logoDataUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={b.brand.logoDataUrl}
+        alt={`Logo de ${b.name}`}
+        className="object-cover bg-white shadow-lg shrink-0"
+        style={{ width: size, height: size, borderRadius: radius }}
+      />
+    );
+  }
+  return (
+    <div
+      className="grid place-items-center font-bold shadow-lg shrink-0"
+      style={{ width: size, height: size, borderRadius: radius, background: b.brand.onPrimary, color: b.brand.primary, fontSize: size * 0.32 }}
+    >
+      {b.brand.logoText}
+    </div>
+  );
+}
+
+// Página del local armada por bloques: el dueño activa solo lo que aplica a su giro.
+// Se usa en la página real y como vista previa en vivo dentro del asistente de alta.
+export function LocalView({
+  b,
+  me,
+  onTap,
+  preview,
+}: {
+  b: Business;
+  me?: Customer;
+  onTap?: (button: TapButton) => void;
+  preview?: boolean;
+}) {
+  const t = GIROS[b.giro];
+  const [wifiOpen, setWifiOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const tap = (x: TapButton) => onTap?.(x);
+  const base = `/l/${b.slug}`;
+
+  const copyPass = async () => {
+    try {
+      await navigator.clipboard.writeText(b.wifi?.password ?? "");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
+  const openFile = () => {
+    if (b.menu.kind !== "archivo") return;
+    if (b.menu.mime.startsWith("image/")) return setMenuOpen(true);
+    // PDF: se abre en pestaña nueva
+    try {
+      const [meta, data] = b.menu.dataUrl.split(",");
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: meta.slice(5).split(";")[0] }));
+      window.open(url, "_blank");
+    } catch {}
+  };
+
+  const promesa = `${programPromise(b.loyalty)}${b.loyalty.vence.activo ? ` ${expiryRuleText(b.loyalty)}` : ""}`;
+
+  const agendarHref = b.phoneWhatsApp
+    ? `https://wa.me/52${b.phoneWhatsApp}?text=${encodeURIComponent(`¡Hola ${b.name}! Quiero agendar una cita.`)}`
+    : undefined;
+
+  const showMenu = b.blocks.menu && b.menu.kind !== "ninguno";
+  const showServicios = b.blocks.servicios && b.services.length > 0;
+
+  return (
+    <div inert={preview || undefined}>
+      <header className="relative px-6 pt-10 pb-16 overflow-hidden" style={{ background: b.brand.primary, color: b.brand.onPrimary }}>
+        <div className="absolute -right-20 -top-24 size-64 rounded-full opacity-20" style={{ background: b.brand.accent }} aria-hidden />
+        <div className="absolute right-10 bottom-4 size-24 rounded-full opacity-10" style={{ background: b.brand.accent }} aria-hidden />
+        <div className="relative flex items-center gap-4">
+          <BizLogo b={b} />
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold leading-tight break-words">{b.name || "Tu negocio"}</h1>
+            {b.tagline && <p className="opacity-80 text-[15px]">{b.tagline}</p>}
+          </div>
+        </div>
+      </header>
+
+      <div className="px-5 -mt-10 relative space-y-4">
+        {/* La invitación a la tarjeta aparece antes que el menú */}
+        {me ? (
+          <Link
+            href={`${base}/tarjeta`}
+            className="flex items-center gap-4 rounded-3xl bg-white p-4 shadow-[0_12px_30px_-14px_rgba(22,35,58,.4)] border border-linea min-h-[72px]"
+          >
+            <div className="size-12 rounded-full bg-ambar-soft grid place-items-center text-noche">
+              <IconCard />
+            </div>
+            <div className="flex-1">
+              <div className="font-semibold">Hola, {me.name.split(" ")[0]}</div>
+              <div className="text-pizarra text-[15px]">
+                {b.loyalty.mecanica === "sellos" || b.loyalty.mecanica === "paquetes" ? "Llevas " : "Tienes "}
+                <b className="text-noche tabular">{balanceText(b, me)}</b>
+              </div>
+            </div>
+            <IconArrow className="text-pizarra" />
+          </Link>
+        ) : (
+          <Link
+            href={`${base}/unirme`}
+            onClick={() => tap("unirme")}
+            className="block rounded-3xl bg-noche text-white p-5 shadow-[0_16px_34px_-14px_rgba(22,35,58,.6)]"
+          >
+            <div className="flex items-start gap-4">
+              <div className="size-12 rounded-full bg-ambar grid place-items-center text-noche shrink-0">
+                <IconCard />
+              </div>
+              <div className="flex-1">
+                <div className="font-bold text-lg leading-snug">Únete a la tarjeta</div>
+                <div className="text-white/75 text-[15px] mt-0.5">{promesa} Sin descargar nada.</div>
+              </div>
+            </div>
+            <div className="mt-4 h-12 rounded-full bg-ambar text-noche font-semibold grid place-items-center">Unirme en 3 toques</div>
+          </Link>
+        )}
+        {!me && (
+          <Link href={`${base}/entrar`} className="-mt-1 flex h-11 items-center justify-center text-[15px] font-semibold underline underline-offset-2">
+            ¿Ya tienes tarjeta? Entra con tu celular
+          </Link>
+        )}
+
+        {showMenu &&
+          (b.menu.kind === "link" ? (
+            <a
+              href={b.menu.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => tap("menu")}
+              className="flex items-center gap-4 rounded-3xl p-5 min-h-[76px]"
+              style={{ background: b.brand.primary, color: b.brand.onPrimary }}
+            >
+              <IconMenu size={26} />
+              <span className="flex-1 text-lg font-semibold">{t.standLabel}</span>
+              <IconArrow />
+            </a>
+          ) : (
+            <button
+              onClick={() => {
+                tap("menu");
+                openFile();
+              }}
+              className="w-full flex items-center gap-4 rounded-3xl p-5 min-h-[76px] text-left"
+              style={{ background: b.brand.primary, color: b.brand.onPrimary }}
+            >
+              <IconMenu size={26} />
+              <span className="flex-1 text-lg font-semibold">{t.standLabel}</span>
+              <IconArrow />
+            </button>
+          ))}
+
+        {b.blocks.agendar && agendarHref && (
+          <a
+            href={agendarHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => tap("agendar")}
+            className="flex items-center gap-4 rounded-3xl p-5 min-h-[68px] border-2"
+            style={{ borderColor: b.brand.primary, color: b.brand.primary }}
+          >
+            <IconCalendar size={24} />
+            <span className="flex-1 text-lg font-semibold">{b.giro === "gimnasio" ? "Reservar clase" : "Agendar cita"}</span>
+            <IconArrow />
+          </a>
+        )}
+
+        {showServicios && (
+          <section className="rounded-3xl border border-linea overflow-hidden">
+            <h2 className="px-5 pt-4 pb-2 font-bold">{t.usaMenu ? "Destacados" : t.standLabel}</h2>
+            <ul className="divide-y divide-linea">
+              {b.services.map((s) => (
+                <li key={s.id} className="px-5 py-3 flex items-baseline gap-3">
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-semibold">{s.name}</span>
+                    {s.note && <span className="block text-sm text-pizarra">{s.note}</span>}
+                  </span>
+                  {s.price != null && <span className="font-semibold tabular">{mxn(s.price)}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {b.packages.length > 0 && (
+          <section className="rounded-3xl p-5" style={{ background: `${b.brand.accent}22` }}>
+            <h2 className="font-bold">Paquetes</h2>
+            <ul className="mt-2 space-y-2">
+              {b.packages.map((p) => (
+                <li key={p.id} className="flex items-baseline gap-3">
+                  <span className="flex-1">
+                    <span className="font-semibold">{p.name}</span>
+                    <span className="block text-sm text-pizarra">Vigencia {p.validDays} días · pregunta en recepción</span>
+                  </span>
+                  <span className="font-semibold tabular">{mxn(p.price)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          {b.blocks.wifi && b.wifi?.ssid && (
+            <ActionTile
+              icon={<IconWifi size={26} />}
+              label="Wi-Fi"
+              hint="Conéctate"
+              onClick={() => {
+                tap("wifi");
+                setWifiOpen(true);
+              }}
+            />
+          )}
+          <ActionTile icon={<IconStar size={26} />} label="Opinar" hint="¿Cómo te fue?" href={`${base}/opinar`} onClick={() => tap("opinar")} />
+          {b.blocks.ubicacion && b.address && (
+            <ActionTile
+              icon={<IconPin size={26} />}
+              label="Cómo llegar"
+              hint="Mapa"
+              href={b.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(`${b.address}, ${b.city}`)}`}
+              external
+              onClick={() => tap("ubicacion")}
+            />
+          )}
+          {b.blocks.redes && b.instagram && (
+            <ActionTile
+              icon={<IconInsta size={26} />}
+              label="Instagram"
+              hint={`@${b.instagram}`}
+              href={`https://instagram.com/${b.instagram}`}
+              external
+              onClick={() => tap("redes")}
+            />
+          )}
+        </div>
+
+        {(b.hours || b.address) && (
+          <div className="rounded-3xl bg-crema p-5 space-y-3 text-[15px]">
+            {b.hours && (
+              <div className="flex gap-3">
+                <IconClock className="text-pizarra shrink-0 mt-0.5" size={20} />
+                <span>{b.hours}</span>
+              </div>
+            )}
+            {b.address && (
+              <div className="flex gap-3">
+                <IconPin className="text-pizarra shrink-0 mt-0.5" size={20} />
+                <span>
+                  {b.address}, {b.city}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <Sheet open={wifiOpen} onClose={() => setWifiOpen(false)} title="Wi-Fi para clientes">
+        <dl className="rounded-2xl bg-crema p-4 space-y-3">
+          <div>
+            <dt className="text-sm text-pizarra">Red</dt>
+            <dd className="text-lg font-semibold break-all">{b.wifi?.ssid}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-pizarra">Contraseña</dt>
+            <dd className="text-lg font-semibold break-all tabular">{b.wifi?.password || "Sin contraseña"}</dd>
+          </div>
+        </dl>
+        {b.wifi?.password && (
+          <button onClick={copyPass} className="mt-4 w-full h-14 rounded-full bg-noche text-white font-semibold flex items-center justify-center gap-2">
+            {copied ? <IconCheck /> : <IconCopy />}
+            {copied ? "¡Copiada!" : "Copiar contraseña"}
+          </button>
+        )}
+        <p className="text-sm text-pizarra mt-3 text-center">Abre los ajustes de Wi-Fi de tu celular, elige la red y pega la contraseña.</p>
+      </Sheet>
+
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={t.standLabel}>
+        {b.menu.kind === "archivo" && b.menu.mime.startsWith("image/") && (
+          <div className="max-h-[70vh] overflow-auto rounded-2xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={b.menu.dataUrl} alt={t.standLabel} className="w-full" />
+          </div>
+        )}
+      </Sheet>
+    </div>
+  );
+}
+
+function ActionTile({
+  icon,
+  label,
+  hint,
+  href,
+  external,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  hint: string;
+  href?: string;
+  external?: boolean;
+  onClick?: () => void;
+}) {
+  const cls = "flex flex-col gap-3 rounded-3xl border border-linea bg-white p-4 min-h-[112px] text-left hover:border-noche/30 transition-colors";
+  const inner = (
+    <>
+      <span className="size-11 rounded-2xl bg-crema grid place-items-center text-noche">{icon}</span>
+      <span className="min-w-0">
+        <span className="block font-semibold">{label}</span>
+        <span className="block text-sm text-pizarra truncate">{hint}</span>
+      </span>
+    </>
+  );
+  if (href && external)
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" onClick={onClick} className={cls}>
+        {inner}
+      </a>
+    );
+  if (href)
+    return (
+      <Link href={href} onClick={onClick} className={cls}>
+        {inner}
+      </Link>
+    );
+  return (
+    <button onClick={onClick} className={cls}>
+      {inner}
+    </button>
+  );
+}

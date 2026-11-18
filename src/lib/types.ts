@@ -1,0 +1,252 @@
+// Modelo de datos de Cadencia (prototipo v1).
+// Está pensado para mapear 1:1 a tablas de Supabase más adelante.
+
+export type Giro =
+  | "cafeteria"
+  | "restaurante"
+  | "panaderia"
+  | "barberia"
+  | "estetica"
+  | "spa"
+  | "clinica"
+  | "gimnasio"
+  | "autolavado"
+  | "veterinaria"
+  | "tienda";
+
+// sellos: 1 por visita · puntos: según lo gastado · cashback: % del gasto en pesos
+// paquetes: sesiones prepagadas (además de sellos por visita)
+export type Mecanica = "sellos" | "puntos" | "cashback" | "paquetes";
+
+export interface LoyaltyConfig {
+  mecanica: Mecanica;
+  // Sellos (y paquetes)
+  goal: number; // sellos para el premio · en puntos con canje "premio": puntos para el premio
+  reward: string;
+  unidad: string; // "sello", "corte", "lavado"...
+  // Puntos: cada $pesosPorBloque gastados dan puntosPorBloque puntos
+  puntosPorBloque: number;
+  pesosPorBloque: number;
+  canje: "premio" | "descuento"; // premio fijo al llegar a la meta, o descuento en pesos
+  valorPuntoCentavos: number; // descuento: cuánto vale 1 punto, en centavos
+  minPuntosCanje: number; // descuento: mínimo de puntos para usar
+  // Cashback: porcentaje del gasto que se guarda como saldo
+  cashbackPct: number;
+  minSaldoUsoCentavos: number;
+  stampForPrivateReview: boolean;
+  vence: ExpiryConfig;
+}
+
+// Vencimiento del saldo (sellos, puntos o cashback). Los paquetes tienen su propia vigencia.
+export interface ExpiryConfig {
+  activo: boolean;
+  // inactividad: todo el saldo vence si no viene en `dias`
+  // por-ganancia: cada sello/punto/peso vence `dias` después de ganarlo
+  modo: "inactividad" | "por-ganancia";
+  dias: number;
+  avisoDias: number; // con cuántos días de anticipación se avisa
+}
+
+// Reglas contra trampas, todas configurables por el negocio.
+export interface AntiFraudRules {
+  maxVisitasDia: number; // visitas que suman por cliente por día
+  montoMinimo: number; // pesos; 0 = sin mínimo. Abajo de esto no suma.
+  montoMaximo: number; // pesos; 0 = sin tope. Arriba de esto se bloquea.
+  topeGananciaVisita: number; // puntos o centavos máximos por visita; 0 = sin tope
+  ticket: "no" | "opcional" | "obligatorio";
+  ticketUnico: boolean; // no se puede usar el mismo número de ticket dos veces
+  deshacerMinutos: number; // ventana para deshacer un movimiento
+  alertaFactor: number; // alerta si un empleado registra X veces su promedio diario
+}
+
+export type MenuSource =
+  | { kind: "link"; url: string }
+  | { kind: "archivo"; dataUrl: string; mime: string; name: string }
+  | { kind: "ninguno" };
+
+export interface ServiceItem {
+  id: string;
+  name: string;
+  price?: number;
+  note?: string; // "45 min", "Lun y mié 7:00"
+}
+
+export interface PackageDef {
+  id: string;
+  name: string; // "Paquete 5 masajes"
+  sessions: number;
+  price: number;
+  validDays: number;
+}
+
+export interface MessageTemplates {
+  // Variables: {nombre} {negocio} {premio} {faltan} {saldo} {dias}
+  teExtranamos: string;
+  cercaPremio: string;
+  cumpleanos: string;
+  bienvenida: string;
+  paqueteBajo: string;
+  paqueteVence: string;
+  saldoVence: string;
+}
+
+export type Tono = "cercano" | "formal" | "divertido";
+
+export interface Business {
+  id: string;
+  slug: string;
+  name: string;
+  giro: Giro;
+  tagline: string;
+  city: string;
+  address: string;
+  hours: string;
+  phoneWhatsApp: string; // 10 dígitos, sin +52
+  instagram?: string;
+  mapsUrl?: string;
+  googleReviewUrl: string;
+  wifi?: { ssid: string; password: string };
+  menu: MenuSource;
+  services: ServiceItem[];
+  brand: {
+    primary: string;
+    onPrimary: string;
+    accent: string;
+    logoText: string; // iniciales si no hay logo subido
+    logoDataUrl?: string;
+  };
+  loyalty: LoyaltyConfig;
+  rules: AntiFraudRules;
+  staff: string[];
+  packages: PackageDef[];
+  reviews: {
+    threshold: number;
+    askEveryoneForGoogle: boolean;
+  };
+  missDays: number;
+  tono: Tono;
+  messages: MessageTemplates;
+  blocks: {
+    menu: boolean;
+    servicios: boolean;
+    agendar: boolean;
+    wifi: boolean;
+    ubicacion: boolean;
+    redes: boolean;
+  };
+  createdAt: string;
+}
+
+export interface Visit {
+  id: string;
+  customerId: string;
+  at: string;
+  spent?: number;
+  stamps: number; // lo ganado: sellos, puntos o centavos de cashback
+  staff: string;
+  packageId?: string; // si se descontó una sesión de paquete
+  ticket?: string;
+  undoneAt?: string; // movimiento deshecho (queda para auditoría)
+  undoneBy?: string;
+}
+
+export interface Redemption {
+  id: string;
+  customerId: string;
+  at: string;
+  reward: string;
+  puntos?: number; // puntos usados (descuento o premio)
+  centavos?: number; // valor en pesos del descuento o saldo usado
+  staff?: string;
+  tipo?: "canje" | "vencimiento"; // vencimiento: el sistema quitó saldo vencido
+}
+
+export interface Customer {
+  id: string;
+  businessId: string;
+  code: string;
+  name: string;
+  phone: string;
+  birthday: string; // "MM-DD"
+  joinedAt: string;
+  acceptedPrivacy: boolean;
+  stamps: number; // sellos o puntos actuales
+  saldoCentavos: number; // cashback disponible
+}
+
+export interface CustomerPackage {
+  id: string;
+  customerId: string;
+  packageId: string;
+  name: string;
+  total: number;
+  remaining: number;
+  purchasedAt: string;
+  expiresAt: string;
+}
+
+export interface Review {
+  id: string;
+  businessId: string;
+  customerId?: string;
+  at: string;
+  rating: number;
+  comment?: string;
+  sentToGoogle: boolean;
+  resolvedAt?: string;
+}
+
+export type ContactReason =
+  | "cumpleanos"
+  | "te-extranamos"
+  | "cerca-premio"
+  | "bienvenida"
+  | "queja"
+  | "paquete-bajo"
+  | "paquete-vence"
+  | "saldo-vence"
+  | "otro";
+
+export interface ContactLog {
+  id: string;
+  customerId: string;
+  at: string;
+  channel: "whatsapp" | "tarjeta";
+  reason: ContactReason;
+  by: string;
+}
+
+export type TapButton = "menu" | "servicios" | "wifi" | "unirme" | "opinar" | "ubicacion" | "redes" | "agendar";
+
+export interface TapEvent {
+  businessId: string;
+  at: string;
+  button: TapButton;
+}
+
+// Base completa (todos los negocios).
+export interface FullDB {
+  version: number;
+  activeBusinessId: string;
+  businesses: Business[];
+  customers: Customer[];
+  visits: Visit[];
+  redemptions: Redemption[];
+  packages: CustomerPackage[];
+  reviews: Review[];
+  contacts: ContactLog[];
+  taps: TapEvent[];
+}
+
+// Vista de un solo negocio: lo que ven las pantallas.
+export interface DB {
+  business: Business;
+  customers: Customer[];
+  visits: Visit[]; // sin movimientos deshechos
+  allVisits: Visit[]; // incluye deshechos, para auditoría
+  redemptions: Redemption[];
+  packages: CustomerPackage[];
+  reviews: Review[];
+  contacts: ContactLog[];
+  taps: TapEvent[];
+}

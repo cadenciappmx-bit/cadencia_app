@@ -1,0 +1,332 @@
+import type { Business, ContactLog, Customer, CustomerPackage, DB, Review, Visit } from "./types";
+import { saldoTexto, unidadPlural } from "./giros";
+import { amountText, expiryInfo, goalFor, isNearReward, mxnC, type ExpiryInfo } from "./loyalty";
+
+export const DAY = 86_400_000;
+
+export type Segment = "frecuente" | "nuevo" | "en-riesgo" | "perdido" | "ocasional";
+
+export const SEGMENT_LABEL: Record<Segment, string> = {
+  frecuente: "Frecuente",
+  nuevo: "Nuevo",
+  "en-riesgo": "En riesgo",
+  perdido: "Perdido",
+  ocasional: "Ocasional",
+};
+
+export interface CustomerStats {
+  customer: Customer;
+  visits: Visit[];
+  totalVisits: number;
+  lastVisit?: Date;
+  daysSince: number;
+  avgFrequency?: number; // días entre visitas
+  totalSpent: number;
+  avgTicket?: number;
+  segment: Segment;
+  missAfter: number; // días tras los que se considera que "lo echamos de menos"
+  lastContact?: ContactLog;
+  returnedAfterContact?: number; // días entre contacto y regreso
+  reviews: Review[];
+  packages: CustomerPackage[]; // activos (con saldo y sin vencer)
+  expiry?: ExpiryInfo["next"]; // lo próximo en vencer de su saldo
+}
+
+export function daysBetween(a: Date, b: Date) {
+  return Math.floor((b.getTime() - a.getTime()) / DAY);
+}
+
+export function customerStats(db: DB, customer: Customer, now = new Date()): CustomerStats {
+  const visits = db.visits.filter((v) => v.customerId === customer.id).sort((a, b) => a.at.localeCompare(b.at));
+  const lastVisit = visits.length ? new Date(visits[visits.length - 1].at) : undefined;
+  const ref = lastVisit ?? new Date(customer.joinedAt);
+  const daysSince = Math.max(0, daysBetween(ref, now));
+
+  let avgFrequency: number | undefined;
+  if (visits.length >= 3) {
+    const first = new Date(visits[0].at).getTime();
+    const last = new Date(visits[visits.length - 1].at).getTime();
+    avgFrequency = Math.max(1, Math.round((last - first) / DAY / (visits.length - 1)));
+  }
+
+  const spentVisits = visits.filter((v) => typeof v.spent === "number");
+  const totalSpent = spentVisits.reduce((s, v) => s + (v.spent ?? 0), 0);
+  const avgTicket = spentVisits.length ? Math.round(totalSpent / spentVisits.length) : undefined;
+
+  // "Te echamos de menos" inteligente: el día de la plantilla es el arranque;
+  // con frecuencia real, el aviso sale cuando lleva el doble sin venir.
+  const missAfter = avgFrequency ? Math.max(avgFrequency * 2, 4) : db.business.missDays;
+  const ageDays = daysBetween(new Date(customer.joinedAt), now);
+
+  let segment: Segment;
+  if (ageDays <= 14 && visits.length <= 3) segment = "nuevo";
+  else if (daysSince > Math.max(missAfter * 2, 45)) segment = "perdido";
+  else if (daysSince > missAfter) segment = "en-riesgo";
+  else if (visits.length >= 4) segment = "frecuente";
+  else segment = "ocasional";
+
+  const contacts = db.contacts.filter((c) => c.customerId === customer.id).sort((a, b) => b.at.localeCompare(a.at));
+  const lastContact = contacts[0];
+  let returnedAfterContact: number | undefined;
+  if (lastContact) {
+    const back = visits.find((v) => v.at > lastContact.at);
+    if (back) returnedAfterContact = daysBetween(new Date(lastContact.at), new Date(back.at));
+  }
+
+  return {
+    customer,
+    visits,
+    totalVisits: visits.length,
+    lastVisit,
+    daysSince,
+    avgFrequency,
+    totalSpent,
+    avgTicket,
+    segment,
+    missAfter,
+    lastContact,
+    returnedAfterContact,
+    reviews: db.reviews.filter((r) => r.customerId === customer.id),
+    expiry: expiryInfo(db.business, customer, db.visits, now.getTime()).next,
+    packages: db.packages.filter(
+      (p) => p.customerId === customer.id && p.remaining > 0 && new Date(p.expiresAt).getTime() >= now.getTime(),
+    ),
+  };
+}
+
+export function allStats(db: DB, now = new Date()) {
+  return db.customers.map((c) => customerStats(db, c, now));
+}
+
+function birthdayInDays(birthday: string, now: Date) {
+  const [m, d] = birthday.split("-").map(Number);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let next = new Date(now.getFullYear(), m - 1, d);
+  if (next < today) next = new Date(now.getFullYear() + 1, m - 1, d);
+  return Math.round((next.getTime() - today.getTime()) / DAY);
+}
+
+export interface TodayView {
+  birthdaysToday: CustomerStats[];
+  birthdaysWeek: (CustomerStats & { inDays: number })[];
+  nearReward: CustomerStats[];
+  missing: CustomerStats[];
+  newThisWeek: CustomerStats[];
+  openComplaints: (Review & { stats?: CustomerStats })[];
+  packageAlerts: { stats: CustomerStats; pkg: CustomerPackage; reason: "paquete-bajo" | "paquete-vence"; expiresIn: number }[];
+  expiring: CustomerStats[]; // saldo por vencer dentro del aviso configurado
+}
+
+export function isExpiringSoon(b: Business, s: CustomerStats) {
+  return !!s.expiry && b.loyalty.vence.activo && s.expiry.inDays <= b.loyalty.vence.avisoDias;
+}
+
+export { isNearReward };
+
+export function todayView(db: DB, now = new Date()): TodayView {
+  const stats = allStats(db, now);
+  const byId = new Map(stats.map((s) => [s.customer.id, s]));
+  const withB = stats.map((s) => ({ ...s, inDays: birthdayInDays(s.customer.birthday, now) }));
+  return {
+    birthdaysToday: withB.filter((s) => s.inDays === 0),
+    birthdaysWeek: withB.filter((s) => s.inDays > 0 && s.inDays <= 7).sort((a, b) => a.inDays - b.inDays),
+    nearReward: stats.filter((s) => isNearReward(db.business, s.customer) && s.segment !== "perdido"),
+    missing: stats
+      .filter((s) => s.segment === "en-riesgo" && s.totalVisits >= 3)
+      .sort((a, b) => b.totalVisits - a.totalVisits),
+    newThisWeek: stats.filter((s) => daysBetween(new Date(s.customer.joinedAt), now) <= 7),
+    openComplaints: db.reviews
+      .filter((r) => r.rating < db.business.reviews.threshold && !r.resolvedAt)
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .map((r) => ({ ...r, stats: r.customerId ? byId.get(r.customerId) : undefined })),
+    expiring: stats
+      .filter((s) => isExpiringSoon(db.business, s))
+      .sort((a, b) => (a.expiry!.inDays - b.expiry!.inDays) || b.expiry!.amount - a.expiry!.amount),
+    packageAlerts: stats
+      .flatMap((s) =>
+        s.packages.map((pkg) => {
+          const expiresIn = Math.ceil((new Date(pkg.expiresAt).getTime() - now.getTime()) / DAY);
+          const reason: "paquete-vence" | "paquete-bajo" = expiresIn <= 7 ? "paquete-vence" : "paquete-bajo";
+          return { stats: s, pkg, reason, expiresIn };
+        }),
+      )
+      .filter((a) => a.expiresIn <= 7 || a.pkg.remaining <= 2)
+      .sort((a, b) => a.expiresIn - b.expiresIn),
+  };
+}
+
+export function contactedRecently(s: CustomerStats, now = new Date(), days = 7) {
+  return s.lastContact && daysBetween(new Date(s.lastContact.at), now) <= days;
+}
+
+export interface PanelMetrics {
+  members: number;
+  newMembers30: number;
+  visits30: number;
+  returning30: number; // clientes que volvieron (2+ visitas en 30 días)
+  redeemed30: number;
+  avgTicket?: number;
+  peakHour?: number;
+  peakDay?: number;
+  segments: Record<Segment, number>;
+  taps30: Record<string, number>;
+  byHour: number[];
+  byWeekday: number[];
+  returnedThanksToContact: number;
+  avgRating?: number;
+}
+
+export function panelMetrics(db: DB, now = new Date()): PanelMetrics {
+  const from = now.getTime() - 30 * DAY;
+  const v30 = db.visits.filter((v) => new Date(v.at).getTime() >= from);
+  const perCustomer = new Map<string, number>();
+  v30.forEach((v) => perCustomer.set(v.customerId, (perCustomer.get(v.customerId) ?? 0) + 1));
+  const spent = v30.filter((v) => v.spent != null);
+  const byHour = Array(24).fill(0);
+  const byWeekday = Array(7).fill(0);
+  v30.forEach((v) => {
+    const d = new Date(v.at);
+    byHour[d.getHours()]++;
+    byWeekday[d.getDay()]++;
+  });
+  const stats = allStats(db, now);
+  const segments: Record<Segment, number> = { frecuente: 0, nuevo: 0, "en-riesgo": 0, perdido: 0, ocasional: 0 };
+  stats.forEach((s) => segments[s.segment]++);
+  const taps30: Record<string, number> = {};
+  db.taps.filter((t) => new Date(t.at).getTime() >= from).forEach((t) => (taps30[t.button] = (taps30[t.button] ?? 0) + 1));
+  const ratings = db.reviews.filter((r) => new Date(r.at).getTime() >= from);
+
+  return {
+    members: db.customers.length,
+    newMembers30: db.customers.filter((c) => new Date(c.joinedAt).getTime() >= from).length,
+    visits30: v30.length,
+    returning30: [...perCustomer.values()].filter((n) => n >= 2).length,
+    redeemed30: db.redemptions.filter((r) => r.tipo !== "vencimiento" && new Date(r.at).getTime() >= from).length,
+    avgTicket: spent.length ? Math.round(spent.reduce((s, v) => s + (v.spent ?? 0), 0) / spent.length) : undefined,
+    peakHour: v30.length ? byHour.indexOf(Math.max(...byHour)) : undefined,
+    peakDay: v30.length ? byWeekday.indexOf(Math.max(...byWeekday)) : undefined,
+    segments,
+    taps30,
+    byHour,
+    byWeekday,
+    returnedThanksToContact: stats.filter(
+      (s) => s.returnedAfterContact != null && s.lastContact && new Date(s.lastContact.at).getTime() >= from,
+    ).length,
+    avgRating: ratings.length ? Math.round((ratings.reduce((s, r) => s + r.rating, 0) / ratings.length) * 10) / 10 : undefined,
+  };
+}
+
+export const WEEKDAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+export function fillTemplate(tpl: string, vars: Record<string, string | number>) {
+  return tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+}
+
+export function whatsappMessage(business: Business, s: CustomerStats, reason: string, pkg?: CustomerPackage) {
+  const L = business.loyalty;
+  const { mecanica, unidad } = L;
+  const reward =
+    mecanica === "cashback"
+      ? "usar tu saldo"
+      : mecanica === "puntos" && L.canje === "descuento"
+        ? "tu descuento"
+        : L.reward;
+  const g = goalFor(L);
+  const have = mecanica === "cashback" ? s.customer.saldoCentavos ?? 0 : s.customer.stamps;
+  const left = Math.max(0, g - have);
+  const faltan =
+    mecanica === "cashback"
+      ? `faltan ${mxnC(left)}`
+      : mecanica === "puntos"
+        ? `faltan ${left} puntos`
+        : left === 1
+          ? `falta 1 ${unidad}`
+          : `faltan ${left} ${unidadPlural(unidad)}`;
+  const p = pkg ?? s.packages[0];
+  const vars = {
+    nombre: s.customer.name.split(" ")[0],
+    negocio: business.name,
+    premio: reward,
+    faltan,
+    saldo:
+      reason === "saldo-vence" && s.expiry
+        ? amountText(L, s.expiry.amount)
+        : p && (reason === "paquete-bajo" || reason === "paquete-vence")
+          ? `${p.remaining} ${p.remaining === 1 ? "sesión" : "sesiones"}`
+          : saldoTexto(business, s.customer.stamps, s.customer.saldoCentavos),
+    dias:
+      reason === "saldo-vence" && s.expiry
+        ? s.expiry.inDays
+        : p
+          ? Math.max(0, Math.ceil((new Date(p.expiresAt).getTime() - Date.now()) / DAY))
+          : 0,
+  };
+  const m = business.messages;
+  const tpl =
+    reason === "cumpleanos" ? m.cumpleanos
+    : reason === "te-extranamos" ? m.teExtranamos
+    : reason === "cerca-premio" ? m.cercaPremio
+    : reason === "bienvenida" ? m.bienvenida
+    : reason === "paquete-bajo" ? m.paqueteBajo
+    : reason === "paquete-vence" ? m.paqueteVence
+    : reason === "saldo-vence" ? m.saldoVence ?? "¡Hola {nombre}! Tus {saldo} en {negocio} vencen en {dias} días."
+    : reason === "queja" ? "Hola {nombre}, soy de {negocio}. Leímos tu comentario y queremos compensarte. ¿Nos das otra oportunidad?"
+    : "¡Hola {nombre}! Te saludamos de {negocio}.";
+  return fillTemplate(tpl, vars);
+}
+
+export function waLink(phone: string, text: string) {
+  return `https://wa.me/52${phone}?text=${encodeURIComponent(text)}`;
+}
+
+export function relDays(d?: Date, now = new Date()) {
+  if (!d) return "sin visitas";
+  const n = daysBetween(d, now);
+  if (n <= 0) return "hoy";
+  if (n === 1) return "ayer";
+  return `hace ${n} días`;
+}
+
+export const mxn = (n: number) =>
+  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(n);
+
+// ---------- Auditoría por empleado ----------
+
+export interface StaffRow {
+  name: string;
+  today: number;
+  avgDaily: number; // promedio de días con actividad, últimos 30 días sin contar hoy
+  last30: number;
+  earned30: number; // sellos/puntos/centavos dados
+  undone30: number;
+  redemptions30: number;
+  flagged: boolean;
+}
+
+export function staffReport(db: DB, now = new Date()): StaffRow[] {
+  const from = now.getTime() - 30 * DAY;
+  const today = now.toDateString();
+  const names = new Set<string>(db.business.staff);
+  db.allVisits.forEach((v) => names.add(v.staff));
+  const factor = db.business.rules.alertaFactor;
+  return [...names]
+    .map((name) => {
+      const mine = db.allVisits.filter((v) => v.staff === name && new Date(v.at).getTime() >= from);
+      const valid = mine.filter((v) => !v.undoneAt);
+      const todayN = valid.filter((v) => new Date(v.at).toDateString() === today).length;
+      const past = valid.filter((v) => new Date(v.at).toDateString() !== today);
+      const days = new Set(past.map((v) => new Date(v.at).toDateString())).size;
+      const avgDaily = days ? past.length / days : 0;
+      return {
+        name,
+        today: todayN,
+        avgDaily: Math.round(avgDaily * 10) / 10,
+        last30: valid.length,
+        earned30: valid.filter((v) => !v.packageId).reduce((s, v) => s + v.stamps, 0),
+        undone30: mine.length - valid.length,
+        redemptions30: db.redemptions.filter((r) => r.staff === name && new Date(r.at).getTime() >= from).length,
+        flagged: todayN >= 5 && (avgDaily === 0 || todayN > avgDaily * factor),
+      };
+    })
+    .sort((a, b) => b.last30 - a.last30);
+}

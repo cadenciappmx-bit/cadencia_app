@@ -1,0 +1,262 @@
+"use client";
+
+// Ajustes del negocio: todo lo del alta se puede cambiar aquí, más las reglas
+// contra trampas, los mensajes y el personal. Los cambios se guardan juntos.
+
+import { useMemo, useState } from "react";
+import { useStore } from "@/lib/store";
+import { GIRO_ORDER, GIROS } from "@/lib/giros";
+import { allStats, mxn } from "@/lib/analytics";
+import { balanceText, convertBalance, expiryInfo, MECANICA_LABEL, sameEarning } from "@/lib/loyalty";
+import type { Business, Giro } from "@/lib/types";
+import { PageTitle } from "@/components/panel/bits";
+import {
+  LoyaltyEditor, MessagesEditor, NumField, RulesEditor, StaffEditor, StepDatos, StepMarca, StepMenu, StepWifi,
+} from "@/components/business/editors";
+import { IconCheck } from "@/components/ui/icons";
+
+const TABS = [
+  { id: "programa", label: "Programa" },
+  { id: "reglas", label: "Reglas" },
+  { id: "negocio", label: "Negocio" },
+  { id: "marca", label: "Marca" },
+  { id: "pagina", label: "Página" },
+  { id: "mensajes", label: "Mensajes" },
+  { id: "personal", label: "Personal" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
+export default function AjustesPage() {
+  const { db, updateBusiness, changeLoyalty } = useStore();
+  const saved = db.business;
+  const [tab, setTab] = useState<Tab>("programa");
+  const [draft, setDraft] = useState<Business>(saved);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [openedAt] = useState(() => Date.now());
+  const [confirming, setConfirming] = useState(false);
+  const [mode, setMode] = useState<"convertir" | "reiniciar">("convertir");
+
+  // Si cambian de negocio desde el selector, se reinicia el borrador.
+  const [draftFor, setDraftFor] = useState(saved.id);
+  if (draftFor !== saved.id) {
+    setDraftFor(saved.id);
+    setDraft(saved);
+  }
+
+  const up = (p: Partial<Business>) => setDraft((d) => ({ ...d, ...p }));
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const earningChanged = !sameEarning(saved.loyalty, draft.loyalty);
+
+  const stats = useMemo(() => allStats(db), [db]);
+  const avgTicket = useMemo(() => {
+    const s = db.visits.filter((v) => v.spent);
+    return s.length ? Math.round(s.reduce((a, v) => a + (v.spent ?? 0), 0) / s.length) : 150;
+  }, [db.visits]);
+  const [ticketRef, setTicketRef] = useState(avgTicket);
+  const expiryImpact = useMemo(() => {
+    if (!draft.loyalty.vence.activo || earningChanged) return 0;
+    return db.customers.filter((c) => expiryInfo(draft, c, db.visits, openedAt).expired > 0).length;
+  }, [draft, db.customers, db.visits, earningChanged, openedAt]);
+  const withBalance = stats.filter((s) => s.customer.stamps > 0 || (s.customer.saldoCentavos ?? 0) > 0);
+
+  const errors: Record<string, string> = {};
+  if (draft.name.trim().length < 2) errors.name = "Escribe el nombre del negocio";
+  if (draft.phoneWhatsApp && draft.phoneWhatsApp.length !== 10) errors.phone = "El WhatsApp debe tener 10 dígitos";
+  if (draft.blocks.menu && draft.menu.kind === "link" && !/^https?:\/\/.+\..+/.test(draft.menu.url)) errors.menu = "Pega el link completo, empieza con https://";
+  const hasErrors = Object.keys(errors).length > 0;
+
+  const save = () => {
+    if (hasErrors) return;
+    if (earningChanged && withBalance.length > 0 && !confirming) return setConfirming(true);
+    const { loyalty, ...rest } = draft;
+    updateBusiness({ ...rest, slug: saved.slug }); // la dirección de la página nunca cambia
+    changeLoyalty(
+      loyalty,
+      earningChanged ? (mode === "reiniciar" ? { mode: "reiniciar" } : { mode: "convertir", ticketRef }) : { mode: "mantener" },
+    );
+    setConfirming(false);
+    setSavedAt(Date.now());
+  };
+
+  return (
+    <div className="pb-24">
+      <PageTitle title="Ajustes" subtitle={`Todo lo de ${saved.name} se puede cambiar cuando quieras.`} />
+
+      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-6">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap border ${
+              tab === t.id ? "bg-noche text-white border-noche" : "bg-white border-linea"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "programa" && (
+        <>
+          <p className="text-pizarra mb-5 max-w-xl">
+            Cómo gana y canjea el cliente. Si cambias de mecánica, al guardar te preguntamos qué hacer con lo que ya llevan tus clientes.
+          </p>
+          <LoyaltyEditor b={draft} up={up} suggested={GIROS[draft.giro].mecanica} expiryImpact={expiryImpact} />
+        </>
+      )}
+      {tab === "reglas" && (
+        <>
+          <p className="text-pizarra mb-5 max-w-xl">
+            Reglas contra trampas. Se aplican en el escáner a todo el personal, y cada movimiento queda registrado con quién lo hizo.
+          </p>
+          <RulesEditor b={draft} up={up} />
+        </>
+      )}
+      {tab === "negocio" && (
+        <div className="space-y-5">
+          <div className="max-w-xl">
+            <label htmlFor="aj-giro" className="block font-semibold mb-1.5">
+              Giro
+            </label>
+            <select
+              id="aj-giro"
+              value={draft.giro}
+              onChange={(e) => up({ giro: e.target.value as Giro })}
+              className="input"
+            >
+              {GIRO_ORDER.map((g) => (
+                <option key={g} value={g}>
+                  {GIROS[g].label}
+                </option>
+              ))}
+            </select>
+            <p className="text-sm text-pizarra mt-1.5">Cambia los textos de la página; tu programa y tus servicios se quedan como están.</p>
+          </div>
+          <StepDatos b={draft} up={up} errors={errors} />
+          <p className="text-sm text-pizarra max-w-xl">
+            La dirección de tu página no cambia aunque cambies el nombre: <b className="text-noche">/l/{saved.slug}</b>. Así los stands impresos
+            siguen funcionando.
+          </p>
+        </div>
+      )}
+      {tab === "marca" && <StepMarca b={draft} up={up} />}
+      {tab === "pagina" && (
+        <div className="space-y-10">
+          <StepMenu b={draft} up={up} errors={errors} />
+          <div>
+            <h2 className="text-xl font-bold mb-4">Wi-Fi</h2>
+            <StepWifi b={draft} up={up} />
+          </div>
+        </div>
+      )}
+      {tab === "mensajes" && <MessagesEditor b={draft} up={up} />}
+      {tab === "personal" && <StaffEditor b={draft} up={up} />}
+
+      {/* Confirmación al cambiar de mecánica */}
+      {confirming && (
+        <div className="fixed inset-0 z-50 bg-noche/50 flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label="Cambiar mecánica">
+          <div className="bg-white w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] p-6 max-h-[90dvh] overflow-y-auto anim-sube">
+            <h2 className="text-xl font-bold">
+              Cambiar de {MECANICA_LABEL[saved.loyalty.mecanica].toLowerCase()} a {MECANICA_LABEL[draft.loyalty.mecanica].toLowerCase()}
+            </h2>
+            <p className="text-pizarra mt-1">{withBalance.length} clientes tienen saldo. ¿Qué hacemos con lo que llevan?</p>
+
+            <div className="mt-4 space-y-2">
+              <ChoiceRow
+                selected={mode === "convertir"}
+                onClick={() => setMode("convertir")}
+                title="Convertir lo que llevan (recomendado)"
+                hint="Cada visita acumulada vale lo mismo en la nueva mecánica, según un ticket de referencia."
+              />
+              <ChoiceRow
+                selected={mode === "reiniciar"}
+                onClick={() => setMode("reiniciar")}
+                title="Empezar todos desde cero"
+                hint="Avísales antes: pierden lo que llevaban."
+              />
+            </div>
+
+            {mode === "convertir" && (
+              <div className="mt-4">
+                <label htmlFor="aj-ref" className="block text-sm font-semibold mb-1.5">
+                  Ticket de referencia <span className="font-normal text-pizarra">(tu promedio es {mxn(avgTicket)})</span>
+                </label>
+                <NumField id="aj-ref" value={ticketRef} decimals prefix="$" min={1} onChange={setTicketRef} />
+                <ul className="mt-3 rounded-2xl bg-crema divide-y divide-linea text-[15px]">
+                  {withBalance.slice(0, 4).map((s) => {
+                    const after = convertBalance(saved.loyalty, draft.loyalty, s.customer, ticketRef);
+                    return (
+                      <li key={s.customer.id} className="px-4 py-2.5 flex flex-wrap gap-x-2">
+                        <span className="font-semibold">{s.customer.name.split(" ")[0]}:</span>
+                        <span className="text-pizarra">{balanceText(saved, s.customer)}</span>
+                        <span>→ {balanceText(draft, after)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            <div className="mt-6 flex gap-2">
+              <button onClick={() => setConfirming(false)} className="h-14 px-5 rounded-full border border-linea font-semibold">
+                Cancelar
+              </button>
+              <button onClick={save} className="flex-1 h-14 rounded-full bg-noche text-white font-semibold">
+                {mode === "convertir" ? "Convertir y guardar" : "Reiniciar y guardar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Barra de guardar */}
+      <div className="fixed bottom-16 lg:bottom-0 inset-x-0 lg:left-64 z-20 bg-white/95 backdrop-blur border-t border-linea">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center gap-3">
+          <span className="flex-1 text-sm text-pizarra">
+            {hasErrors ? (
+              <span className="text-alerta">Revisa: {Object.values(errors)[0]}</span>
+            ) : dirty ? (
+              "Tienes cambios sin guardar."
+            ) : savedAt ? (
+              <span className="text-exito font-semibold inline-flex items-center gap-1">
+                <IconCheck size={16} /> Guardado
+              </span>
+            ) : (
+              "Sin cambios."
+            )}
+          </span>
+          {dirty && (
+            <button onClick={() => setDraft(saved)} className="h-11 px-4 rounded-full border border-linea font-semibold text-sm">
+              Descartar
+            </button>
+          )}
+          <button
+            onClick={save}
+            disabled={!dirty || hasErrors}
+            className="h-11 px-6 rounded-full bg-noche text-white font-semibold text-sm disabled:opacity-40"
+          >
+            Guardar cambios
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChoiceRow({ selected, onClick, title, hint }: { selected: boolean; onClick: () => void; title: string; hint: string }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={selected}
+      className={`w-full text-left rounded-2xl border-2 p-4 flex gap-3 ${selected ? "border-noche" : "border-linea"}`}
+    >
+      <span className={`size-6 rounded-full border-2 grid place-items-center shrink-0 mt-0.5 ${selected ? "border-noche bg-noche text-white" : "border-linea"}`}>
+        {selected && <IconCheck size={14} />}
+      </span>
+      <span>
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-sm text-pizarra">{hint}</span>
+      </span>
+    </button>
+  );
+}
