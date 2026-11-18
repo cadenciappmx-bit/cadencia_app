@@ -22,6 +22,7 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
   const ready = canRedeem(business, customer);
   const cols = goal <= 8 ? (goal <= 5 ? goal : 4) : 5;
   const sello = selloDe(business);
+  const selloImg = business.brand.selloDataUrl;
 
   return (
     <div
@@ -81,6 +82,24 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
                     aria-label={isFilled ? "Premio desbloqueado" : "Premio"}
                   >
                     <IconGift size={22} />
+                  </div>
+                ) : selloImg ? (
+                  <div
+                    className={`rounded-full grid place-items-center overflow-hidden ${isNew ? "anim-estampa" : ""}`}
+                    style={{
+                      width: "78%",
+                      height: "78%",
+                      maxWidth: 52,
+                      maxHeight: 52,
+                      background: isFilled ? business.brand.onPrimary : "transparent",
+                      border: isFilled ? "none" : `2px solid ${business.brand.onPrimary}`,
+                      opacity: isFilled ? 1 : 0.35,
+                      transition: "all .3s",
+                    }}
+                    aria-label={isFilled ? "Sello" : "Sello pendiente"}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={selloImg} alt="" className="size-[72%] object-contain" />
                   </div>
                 ) : sello === "punto" ? (
                   <div

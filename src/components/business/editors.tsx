@@ -134,10 +134,54 @@ async function processLogo(file: File): Promise<{ dataUrl: string; color?: strin
   return { dataUrl: c.toDataURL("image/jpeg", 0.85), color };
 }
 
+// El sello va dentro de un círculo pequeño: 128 px bastan. A diferencia del
+// logo, aquí se conserva la transparencia (PNG), porque un fondo blanco
+// cuadrado se vería fatal encima del color del negocio.
+async function processSello(file: File): Promise<string> {
+  const src = await new Promise<string>((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+  const img = await new Promise<HTMLImageElement>((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = rej;
+    i.src = src;
+  });
+  const dibuja = (size: number) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const ctx = c.getContext("2d")!;
+    // Cabe entero, sin recortar: un logo recortado deja de ser el logo.
+    const escala = Math.min(size / img.width, size / img.height);
+    const w = img.width * escala;
+    const h = img.height * escala;
+    ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+    return c.toDataURL("image/png");
+  };
+  const grande = dibuja(128);
+  return grande.length > 120_000 ? dibuja(96) : grande;
+}
+
 export function StepMarca({ b, up }: StepProps) {
   const [suggested, setSuggested] = useState<string | undefined>();
   const [err, setErr] = useState("");
+  const [selloErr, setSelloErr] = useState("");
   const setPrimary = (hex: string) => up({ brand: { ...b.brand, primary: hex, onPrimary: onColor(hex) } });
+
+  const onSello = async (f?: File) => {
+    if (!f) return;
+    setSelloErr("");
+    if (!f.type.startsWith("image/")) return setSelloErr("Sube una imagen (PNG, JPG o WEBP).");
+    if (f.size > 4 * 1024 * 1024) return setSelloErr("Esa imagen pesa más de 4 MB. Prueba con una más ligera.");
+    try {
+      up({ brand: { ...b.brand, selloDataUrl: await processSello(f) } });
+    } catch {
+      setSelloErr("No pudimos leer esa imagen. Prueba con otra.");
+    }
+  };
 
   const onFile = async (f?: File) => {
     if (!f) return;
@@ -222,11 +266,11 @@ export function StepMarca({ b, up }: StepProps) {
         </p>
         <div className="flex flex-wrap gap-2.5">
           {SELLOS.map(({ id, label }) => {
-            const elegido = selloDe(b) === id;
+            const elegido = !b.brand.selloDataUrl && selloDe(b) === id;
             return (
               <button
                 key={id}
-                onClick={() => up({ brand: { ...b.brand, sello: id } })}
+                onClick={() => up({ brand: { ...b.brand, sello: id, selloDataUrl: undefined } })}
                 aria-label={label}
                 aria-pressed={elegido}
                 title={label}
@@ -237,7 +281,44 @@ export function StepMarca({ b, up }: StepProps) {
               </button>
             );
           })}
+
+          {/* La imagen propia del negocio */}
+          {b.brand.selloDataUrl && (
+            <button
+              aria-label="Tu imagen"
+              aria-pressed
+              title="Tu imagen"
+              className="size-12 rounded-full grid place-items-center ring-2 ring-noche ring-offset-2 ring-offset-crema overflow-hidden"
+              style={{ background: b.brand.primary }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={b.brand.selloDataUrl} alt="" className="size-9 object-contain" />
+            </button>
+          )}
+          <label
+            className="size-12 rounded-full border-2 border-dashed border-linea grid place-items-center cursor-pointer text-pizarra"
+            title={b.brand.selloDataUrl ? "Cambiar tu imagen" : "Subir una imagen"}
+          >
+            <IconUpload size={18} />
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              aria-label="Subir una imagen para el sello"
+              onChange={(e) => onSello(e.target.files?.[0])}
+            />
+          </label>
         </div>
+        {selloErr && <p className="text-alerta text-sm mt-2">{selloErr}</p>}
+        {b.brand.selloDataUrl && (
+          <p className="text-sm text-pizarra mt-2">
+            Estás usando tu propia imagen.{" "}
+            <button onClick={() => up({ brand: { ...b.brand, selloDataUrl: undefined } })} className="underline font-semibold">
+              Quitarla
+            </button>{" "}
+            para volver a los dibujos. Un PNG con fondo transparente se ve mejor.
+          </p>
+        )}
       </section>
 
       <section>

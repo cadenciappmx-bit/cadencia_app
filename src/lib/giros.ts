@@ -382,7 +382,7 @@ export function businessFromTemplate(giro: Giro, overrides: Partial<Business> = 
     name,
     giro,
     tagline: t.tagline,
-    city: "Hermosillo, Son.",
+    city: "",
     address: "",
     hours: "",
     phoneWhatsApp: "",

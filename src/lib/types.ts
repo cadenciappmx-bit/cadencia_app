@@ -115,6 +115,7 @@ export interface Business {
     logoText: string; // iniciales si no hay logo subido
     logoDataUrl?: string;
     sello?: string; // dibujo de cada sello de la tarjeta (ver lib/sellos.ts)
+    selloDataUrl?: string; // o una imagen propia, que gana sobre el dibujo
   };
   loyalty: LoyaltyConfig;
   rules: AntiFraudRules;
