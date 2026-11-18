@@ -596,8 +596,15 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
           <Field label={`${unidadPlural(L.unidad).replace(/^./, (c) => c.toUpperCase())} para el premio`} error={errors.goal} htmlFor="f-goal">
             <NumField id="f-goal" value={L.goal} min={2} onChange={(n) => setL({ goal: Math.round(n) })} />
           </Field>
-          <Field label="Cada visita suma 1…" hint="Cómo se llama en la tarjeta" htmlFor="f-uni">
-            <input id="f-uni" value={L.unidad} onChange={(e) => setL({ unidad: e.target.value.toLowerCase() || "sello" })} className="input" />
+          <Field label="Cada visita suma 1…" hint="Cómo se llama en la tarjeta: sello, corte, lavado…" error={errors.unidad} htmlFor="f-uni">
+            <input
+              id="f-uni"
+              value={L.unidad}
+              onChange={(e) => setL({ unidad: e.target.value.toLowerCase().replace(/^\s+/, "") })}
+              onBlur={() => setL({ unidad: L.unidad.trim() })}
+              placeholder="sello"
+              className="input"
+            />
           </Field>
           <div className="sm:col-span-2">
             <Field label="Premio" error={errors.reward} htmlFor="f-rew">

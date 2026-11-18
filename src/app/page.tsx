@@ -8,6 +8,7 @@ import { IconArrow, IconHome, IconPlus, IconScan } from "@/components/ui/icons";
 import { BizLogo } from "@/components/local/LocalView";
 import { GIRO_ORDER, GIROS } from "@/lib/giros";
 import { supabaseConfigured } from "@/lib/supabase/client";
+import { altaHref } from "@/lib/links";
 import { useEffect, useState } from "react";
 
 // Inicio del prototipo: acceso a las tres experiencias (cliente, personal, dueño).
@@ -94,7 +95,7 @@ export default function Home() {
 
         <section className="mt-6 grid md:grid-cols-[1.1fr_1fr] gap-4">
           <Link
-            href="/alta"
+            href={altaHref(session)}
             className="group rounded-3xl bg-ambar text-noche p-6 flex flex-col justify-between min-h-[180px]"
           >
             <span className="size-12 rounded-2xl bg-noche text-white grid place-items-center">

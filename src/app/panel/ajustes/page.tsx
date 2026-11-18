@@ -70,6 +70,8 @@ export default function AjustesPage() {
   if (draft.name.trim().length < 2) errors.name = "Escribe el nombre del negocio";
   if (draft.phoneWhatsApp && draft.phoneWhatsApp.length !== 10) errors.phone = "El WhatsApp debe tener 10 dígitos";
   if (draft.blocks.menu && draft.menu.kind === "link" && !/^https?:\/\/.+\..+/.test(draft.menu.url)) errors.menu = "Pega el link completo, empieza con https://";
+  if ((draft.loyalty.mecanica === "sellos" || draft.loyalty.mecanica === "paquetes") && !draft.loyalty.unidad.trim())
+    errors.unidad = "Escribe cómo se llama cada visita (ej. sello).";
   const hasErrors = Object.keys(errors).length > 0;
 
   const save = async () => {
@@ -117,7 +119,7 @@ export default function AjustesPage() {
           <p className="text-pizarra mb-5 max-w-xl">
             Cómo gana y canjea el cliente. Si cambias de mecánica, al guardar te preguntamos qué hacer con lo que ya llevan tus clientes.
           </p>
-          <LoyaltyEditor b={draft} up={up} suggested={GIROS[draft.giro].mecanica} expiryImpact={expiryImpact} />
+          <LoyaltyEditor b={draft} up={up} errors={errors} suggested={GIROS[draft.giro].mecanica} expiryImpact={expiryImpact} />
         </>
       )}
       {tab === "reglas" && (

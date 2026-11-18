@@ -15,6 +15,7 @@ import { LocalView } from "@/components/local/LocalView";
 import { QR } from "@/components/ui/QR";
 import { IconArrow, IconBack, IconCheck, IconList } from "@/components/ui/icons";
 import { supabaseConfigured } from "@/lib/supabase/client";
+import { ALTA_SIN_CUENTA } from "@/lib/links";
 import { LoyaltyEditor, StepDatos, StepMarca, StepMenu, StepWifi } from "@/components/business/editors";
 
 const STEPS = [
@@ -77,6 +78,7 @@ export default function AltaPage() {
       const usesReward = L.mecanica === "sellos" || L.mecanica === "paquetes" || (L.mecanica === "puntos" && L.canje === "premio");
       if (usesReward && !L.reward.trim()) e.reward = "Escribe el premio";
       if (usesReward && L.goal < 2) e.goal = "La meta debe ser de al menos 2";
+      if ((L.mecanica === "sellos" || L.mecanica === "paquetes") && !L.unidad.trim()) e.unidad = "Escribe cómo se llama cada visita (ej. sello).";
     }
     return e;
   }, [b, step]);
@@ -110,7 +112,28 @@ export default function AltaPage() {
   const remaining = STEPS.slice(step).reduce((n, s) => n + s.min, 0);
   const current = STEPS[step];
 
-  if (!ready) return <div className="flex-1" aria-busy="true" />;
+  if (!ready || (supabaseConfigured && !authChecked)) return <div className="flex-1" aria-busy="true" />;
+
+  if (supabaseConfigured && !session) {
+    return (
+      <div className="flex-1 bg-crema grid place-items-center p-6">
+        <div className="max-w-md w-full rounded-3xl bg-white border border-linea p-8 text-center">
+          <Logo size={28} className="text-noche justify-center" />
+          <h1 className="text-2xl font-bold mt-6">Primero crea tu cuenta</h1>
+          <p className="text-pizarra mt-2">Así tu negocio queda guardado y solo tú (y quien autorices) puede administrarlo.</p>
+          <Link href={ALTA_SIN_CUENTA} className="mt-6 flex h-14 items-center justify-center rounded-full bg-noche text-white font-semibold">
+            Crear mi cuenta
+          </Link>
+          <Link href="/cuenta?siguiente=/alta" className="mt-2 flex h-12 items-center justify-center font-semibold underline">
+            Ya tengo cuenta, entrar
+          </Link>
+          <Link href="/demo" className="mt-1 flex h-11 items-center justify-center text-pizarra text-sm underline">
+            Solo quiero ver la demo
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 flex flex-col bg-crema">

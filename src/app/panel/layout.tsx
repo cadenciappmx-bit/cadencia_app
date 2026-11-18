@@ -9,6 +9,7 @@ import { IconChart, IconChat, IconHome, IconPlus, IconScan, IconSettings, IconUs
 import { BizLogo } from "@/components/local/LocalView";
 import { GIROS } from "@/lib/giros";
 import { supabaseConfigured } from "@/lib/supabase/client";
+import { altaHref } from "@/lib/links";
 
 const NAV = [
   { href: "/panel", label: "Hoy", icon: IconHome },
@@ -71,7 +72,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
           )}
         </div>
         <Link
-          href="/alta"
+          href={altaHref(session)}
           className="mt-3 flex items-center gap-2 h-11 px-3 rounded-xl border border-dashed border-white/25 text-white/85 hover:bg-noche-2 text-sm font-semibold"
         >
           <IconPlus size={18} /> Dar de alta un negocio

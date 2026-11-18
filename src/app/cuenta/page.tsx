@@ -16,7 +16,10 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
   const sp = use(searchParams);
   const router = useRouter();
   const { session, authChecked, signIn, signUp, resetPassword, updatePassword, signOut } = useStore();
-  const [vista, setVista] = useState<Vista>(sp.nueva === "1" ? "nueva" : "entrar");
+  const [vista, setVista] = useState<Vista>(sp.nueva === "1" ? "nueva" : sp.vista === "registro" ? "registro" : "entrar");
+  // A dónde ir después de entrar (solo rutas internas).
+  const raw = typeof sp.siguiente === "string" ? sp.siguiente : "";
+  const siguiente = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/panel";
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,8 +28,8 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
 
   // Con sesión iniciada (y sin estar cambiando contraseña) va directo al panel.
   useEffect(() => {
-    if (authChecked && session && vista !== "nueva") router.replace("/panel");
-  }, [authChecked, session, vista, router]);
+    if (authChecked && session && vista !== "nueva") router.replace(siguiente);
+  }, [authChecked, session, vista, router, siguiente]);
 
   if (!supabaseConfigured) {
     return (
@@ -51,7 +54,7 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
       const r = await signIn(mail, pass);
       if (!r.ok) setError(r.reason);
     } else if (vista === "registro") {
-      const r = await signUp(mail, pass);
+      const r = await signUp(mail, pass, siguiente);
       if (!r.ok) setError(r.reason);
       else if (r.needsConfirm) setAviso(`Te enviamos un correo a ${mail}. Abre el enlace para confirmar tu cuenta y luego entra aquí.`);
     } else if (vista === "olvide") {
@@ -61,7 +64,7 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
     } else {
       const r = await updatePassword(pass);
       if (!r.ok) setError(r.reason);
-      else router.replace("/panel");
+      else router.replace(siguiente);
     }
     setBusy(false);
   };
@@ -84,7 +87,9 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
       <h1 className="text-[28px] font-bold leading-tight">{titulos[vista]}</h1>
       <p className="text-pizarra mt-1">
         {vista === "registro"
-          ? "Para dueños y gerentes. Tu personal usará un PIN en el escáner."
+          ? siguiente === "/alta"
+            ? "Primero tu cuenta; enseguida das de alta tu negocio. Tu personal usará un PIN en el escáner."
+            : "Para dueños y gerentes. Tu personal usará un PIN en el escáner."
           : vista === "entrar"
             ? "Con el correo y la contraseña de tu negocio."
             : ""}

@@ -616,11 +616,11 @@ const api = {
     setRemote({ session: { email: data.user.email ?? email, userId: data.user.id } });
     return { ok: true };
   },
-  async signUp(email: string, password: string): Promise<Result<{ needsConfirm: boolean }>> {
+  async signUp(email: string, password: string, next = "/panel"): Promise<Result<{ needsConfirm: boolean }>> {
     const { data, error } = await supabase().auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${location.origin}/cuenta?confirmado=1` },
+      options: { emailRedirectTo: `${location.origin}/cuenta?confirmado=1&siguiente=${encodeURIComponent(next)}` },
     });
     if (error) return { ok: false, reason: authError(error.message) };
     if (data.session) setRemote({ session: { email, userId: data.session.user.id } });
