@@ -4,11 +4,15 @@
 
 import { rpcServidor } from "@/lib/supabase/servidor";
 import { rowToBusiness, type Fila } from "@/lib/fila";
-import { enlaceGuardar, walletListo } from "@/lib/wallet/google";
+import { enlaceGuardar, revisarCuenta, walletListo } from "@/lib/wallet/google";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+export async function GET(req: Request) {
+  // ?revisar=1 pregunta a Google si nos reconoce; sin eso solo dice si hay cuenta.
+  if (new URL(req.url).searchParams.get("revisar") === "1") {
+    return Response.json(await revisarCuenta());
+  }
   return Response.json({ listo: walletListo() });
 }
 

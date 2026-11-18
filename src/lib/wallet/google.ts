@@ -208,6 +208,18 @@ export async function asegurarObjeto(b: Business, c: Tarjeta, origin: string): P
 
 // --- Actualizar el saldo de una tarjeta ya guardada ---
 
+/** Revisión rápida: ¿Google nos reconoce y nos deja trabajar con este emisor?
+ *  Sirve para saber si faltó invitar a la cuenta de servicio en la consola.
+ *  No devuelve nada secreto, solo si cada paso pasó. */
+export async function revisarCuenta(): Promise<{ configurado: boolean; entra: boolean; permiso: boolean; estado: number | null }> {
+  const cfg = config();
+  if (!cfg) return { configurado: false, entra: false, permiso: false, estado: null };
+  const token = await accessToken();
+  if (!token) return { configurado: true, entra: false, permiso: false, estado: null };
+  const r = await llamar("GET", `loyaltyClass?issuerId=${encodeURIComponent(cfg.emisor)}`);
+  return { configurado: true, entra: true, permiso: !!r?.ok, estado: r?.status ?? null };
+}
+
 export type ResultadoWallet = "actualizada" | "sin-tarjeta" | "apagado" | "error";
 
 /** Pone al día el saldo de la tarjeta guardada. Si el cliente no la ha
