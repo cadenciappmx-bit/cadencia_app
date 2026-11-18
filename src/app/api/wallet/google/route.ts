@@ -46,8 +46,11 @@ export async function POST(req: Request) {
     saldoCentavos: Number(c.saldo_centavos ?? 0),
   };
   const origin = new URL(req.url).origin;
-  const url = await enlaceGuardar(b, cliente, origin);
-  if (!url) return Response.json({ ok: false, motivo: "apagado" }, { status: 503 });
-
-  return Response.json({ ok: true, url });
+  const r = await enlaceGuardar(b, cliente, origin);
+  if (!r.ok) {
+    // `paso` dice dónde se cayó y `estado` qué contestó Google: 403 suele ser
+    // permiso de la cuenta de servicio, 400 algo mal en el pase.
+    return Response.json({ ok: false, motivo: "google", paso: r.paso, estado: r.estado }, { status: 502 });
+  }
+  return Response.json({ ok: true, url: r.url });
 }

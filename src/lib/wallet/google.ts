@@ -113,11 +113,13 @@ export function objeto(b: Business, c: Tarjeta, origin: string) {
  *  La clase y el objeto se crean por la API y el enlace solo lleva firmado el
  *  identificador: meter todo el pase dentro del enlace lo deja en más de 2 000
  *  caracteres y los navegadores lo cortan (Google pide menos de 1 800). */
-export async function enlaceGuardar(b: Business, c: Tarjeta, origin: string): Promise<string | null> {
+export async function enlaceGuardar(b: Business, c: Tarjeta, origin: string): Promise<ResultadoEnlace> {
   const cfg = config();
-  if (!cfg) return null;
-  if (!(await asegurarClase(b, origin))) return null;
-  if (!(await asegurarObjeto(b, c, origin))) return null;
+  if (!cfg) return { ok: false, paso: "apagado", estado: null };
+  const clasePaso = await asegurarClase(b, origin);
+  if (!clasePaso.ok) return { ok: false, paso: "programa", estado: clasePaso.estado };
+  const objetoPaso = await asegurarObjeto(b, c, origin);
+  if (!objetoPaso.ok) return { ok: false, paso: "tarjeta", estado: objetoPaso.estado };
   const token = firmar(
     {
       iss: cfg.correo,
@@ -129,7 +131,7 @@ export async function enlaceGuardar(b: Business, c: Tarjeta, origin: string): Pr
     },
     cfg.llave,
   );
-  return GUARDAR + token;
+  return { ok: true, url: GUARDAR + token };
 }
 
 // --- Llamadas a la API de Google ---
@@ -175,35 +177,35 @@ async function llamar(metodo: string, ruta: string, cuerpo?: unknown): Promise<R
 
 /** Crea el programa del negocio en Google si no existe; si ya existe, lo deja
  *  al día (nombre, color y logo pueden haber cambiado en Ajustes). */
-export async function asegurarClase(b: Business, origin: string): Promise<boolean> {
+export async function asegurarClase(b: Business, origin: string): Promise<Paso> {
   const cfg = config();
-  if (!cfg) return false;
+  if (!cfg) return { ok: false, estado: null };
   const id = idClase(cfg.emisor, b);
   const existe = await llamar("GET", `loyaltyClass/${encodeURIComponent(id)}`);
-  if (!existe) return false;
+  if (!existe) return { ok: false, estado: null };
   if (existe.status === 404) {
     const r = await llamar("POST", "loyaltyClass", clase(b, origin, true));
-    return !!r?.ok;
+    return { ok: !!r?.ok, estado: r?.status ?? null };
   }
-  if (!existe.ok) return false;
+  if (!existe.ok) return { ok: false, estado: existe.status };
   const r = await llamar("PATCH", `loyaltyClass/${encodeURIComponent(id)}`, clase(b, origin));
-  return !!r?.ok;
+  return { ok: !!r?.ok, estado: r?.status ?? null };
 }
 
 /** Crea la tarjeta de este cliente si no existe; si ya existe, actualiza su saldo. */
-export async function asegurarObjeto(b: Business, c: Tarjeta, origin: string): Promise<boolean> {
+export async function asegurarObjeto(b: Business, c: Tarjeta, origin: string): Promise<Paso> {
   const cfg = config();
-  if (!cfg) return false;
+  if (!cfg) return { ok: false, estado: null };
   const id = idObjeto(cfg.emisor, b, c);
   const existe = await llamar("GET", `loyaltyObject/${encodeURIComponent(id)}`);
-  if (!existe) return false;
+  if (!existe) return { ok: false, estado: null };
   if (existe.status === 404) {
     const r = await llamar("POST", "loyaltyObject", objeto(b, c, origin));
-    return !!r?.ok;
+    return { ok: !!r?.ok, estado: r?.status ?? null };
   }
-  if (!existe.ok) return false;
+  if (!existe.ok) return { ok: false, estado: existe.status };
   const r = await llamar("PATCH", `loyaltyObject/${encodeURIComponent(id)}`, puntos(b, c));
-  return !!r?.ok;
+  return { ok: !!r?.ok, estado: r?.status ?? null };
 }
 
 // --- Actualizar el saldo de una tarjeta ya guardada ---
@@ -219,6 +221,9 @@ export async function revisarCuenta(): Promise<{ configurado: boolean; entra: bo
   const r = await llamar("GET", `loyaltyClass?issuerId=${encodeURIComponent(cfg.emisor)}`);
   return { configurado: true, entra: true, permiso: !!r?.ok, estado: r?.status ?? null };
 }
+
+type Paso = { ok: boolean; estado: number | null };
+export type ResultadoEnlace = { ok: true; url: string } | { ok: false; paso: "apagado" | "programa" | "tarjeta"; estado: number | null };
 
 export type ResultadoWallet = "actualizada" | "sin-tarjeta" | "apagado" | "error";
 
