@@ -6,65 +6,17 @@
 // sigue las mismas reglas (mismos colores, mismo sello, mismo acomodo), para
 // que lo que el dueño ve aquí al configurar sea lo que su cliente va a ver.
 
-import { useEffect, useState } from "react";
 import type { Business } from "@/lib/types";
 import { canRedeem, goalFor, mxnC, unidadPlural } from "@/lib/loyalty";
 import { selloDe } from "@/lib/sellos";
+import { useClaridad } from "@/components/loyalty/useClaridad";
+import { conAlfa, marcaPreferida, placaDeLogo } from "@/lib/color";
+import { columnasSello, pintaSello } from "@/lib/sello-estilo";
 import { SelloIcon } from "@/components/loyalty/SelloIcon";
 
 /** Qué tan clara es la tinta del logo. Se mide en el navegador, igual que lo
  *  hace el servidor al armar el pase: un logo blanco sobre un círculo blanco
  *  desaparece, y hay que saberlo antes de pintarlo. */
-function useClaridad(src?: string): number | null {
-  const [medidas, setMedidas] = useState<Record<string, number | null>>({});
-  useEffect(() => {
-    if (!src || src in medidas) return;
-    let vivo = true;
-    const img = new Image();
-    img.onload = () => {
-      let valor: number | null = null;
-      try {
-        const lado = 32;
-        const c = document.createElement("canvas");
-        c.width = c.height = lado;
-        const ctx = c.getContext("2d")!;
-        ctx.drawImage(img, 0, 0, lado, lado);
-        const d = ctx.getImageData(0, 0, lado, lado).data;
-        let suma = 0;
-        let n = 0;
-        for (let i = 0; i < d.length; i += 4) {
-          if (d[i + 3] < 140) continue;
-          suma += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
-          n++;
-        }
-        valor = n > 20 ? suma / n : null;
-      } catch {}
-      if (vivo) setMedidas((m) => ({ ...m, [src]: valor }));
-    };
-    img.onerror = () => vivo && setMedidas((m) => ({ ...m, [src]: null }));
-    img.src = src;
-    return () => {
-      vivo = false;
-    };
-  }, [src, medidas]);
-  return src ? medidas[src] ?? null : null;
-}
-
-const claridadColor = (hex: string) => {
-  const n = parseInt((hex || "#000000").slice(1), 16);
-  return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
-};
-const mezcla = (a: string, b: string, t: number) => {
-  const x = parseInt(a.slice(1), 16);
-  const y = parseInt(b.slice(1), 16);
-  const c = (d: number) => Math.round(((x >> d) & 255) * (1 - t) + ((y >> d) & 255) * t).toString(16).padStart(2, "0");
-  return `#${c(16)}${c(8)}${c(0)}`;
-};
-const conAlfa = (hex: string, a: number) => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
-};
-
 export function PasePreview({ b, saldo }: { b: Business; saldo?: number }) {
   const L = b.loyalty;
   const marca = b.brand.primary;
@@ -78,19 +30,13 @@ export function PasePreview({ b, saldo }: { b: Business; saldo?: number }) {
   const faltan = Math.max(0, meta - valor);
 
   const propia = b.brand.selloDataUrl || b.brand.logoDataUrl || "";
-  const claridad = useClaridad(propia || undefined);
-  const tintaClara = (claridad ?? 0.3) > 0.6;
+  const pinta = pintaSello({ marca, tinta, acento, conImagen: Boolean(propia), claridad: useClaridad(propia || undefined) });
   const conSellos = !esCash && !esPuntos && meta > 0 && meta <= 10;
-  const filas = meta <= 8 ? 1 : 2;
+  const columnas = columnasSello(meta, true); // la franja del pase: de un renglón
+  const filas = Math.ceil(meta / columnas);
 
-  const logo = b.brand.logoDataUrl || b.brand.selloDataUrl || "";
-  const claridadLogo = useClaridad(logo || undefined);
-  const placa =
-    logo && claridadLogo != null && Math.abs(claridadLogo - claridadColor(marca)) < 0.3
-      ? claridadLogo > 0.55
-        ? mezcla(marca, "#000000", 0.55)
-        : "#FFFFFF"
-      : "";
+  const logo = marcaPreferida(b.brand.logoDataUrl, b.brand.selloDataUrl);
+  const placa = placaDeLogo(useClaridad(logo || undefined), marca);
 
   const unidad = esCash ? "Saldo" : esPuntos ? "Puntos" : unidadPlural(L.unidad);
   const contador = esCash ? mxnC(valor) : `${Math.min(valor, meta)}/${meta}`;
@@ -125,7 +71,7 @@ export function PasePreview({ b, saldo }: { b: Business; saldo?: number }) {
             {Array.from({ length: filas }, (_, f) => (
               <div key={f} className="flex gap-2 justify-center">
                 {Array.from({ length: meta }, (_, i) => i)
-                  .slice(f * Math.ceil(meta / filas), (f + 1) * Math.ceil(meta / filas))
+                  .slice(f * columnas, (f + 1) * columnas)
                   .map((i) => {
                     const puesto = i < Math.min(valor, meta);
                     const lado = meta > 6 ? 34 : 42;
@@ -136,20 +82,14 @@ export function PasePreview({ b, saldo }: { b: Business; saldo?: number }) {
                           style={{
                             width: lado,
                             height: lado,
-                            background: puesto
-                              ? propia && tintaClara
-                                ? mezcla(marca, "#000000", 0.22)
-                                : tinta
-                              : propia && tintaClara
-                                ? "transparent"
-                                : conAlfa(tinta, 0.2),
+                            background: puesto ? pinta.fondoPuesto : pinta.fondoPendiente,
                             border: puesto
-                              ? propia && tintaClara
-                                ? `2px solid ${acento}`
-                                : "none"
-                              : `2px solid ${conAlfa(tinta, 0.34)}`,
-                            opacity: puesto ? 1 : 0.5,
-                            color: marca,
+                              ? pinta.aroPuesto === "none"
+                                ? "none"
+                                : `2px solid ${pinta.aroPuesto}`
+                              : `2px solid ${pinta.aroPendiente}`,
+                            opacity: puesto ? 1 : pinta.opacidadPendiente,
+                            color: puesto ? pinta.dibujoPuesto : pinta.dibujoPendiente,
                           }}
                         >
                           {propia ? (
@@ -162,9 +102,9 @@ export function PasePreview({ b, saldo }: { b: Business; saldo?: number }) {
                         {puesto && (
                           <span
                             className="absolute right-0 bottom-0 grid place-items-center rounded-full"
-                            style={{ width: lado * 0.3, height: lado * 0.3, background: acento }}
+                            style={{ width: lado * 0.3, height: lado * 0.3, background: pinta.insignia }}
                           >
-                            <svg viewBox="0 0 24 24" width={lado * 0.19} height={lado * 0.19} fill="none" stroke={claridadColor(acento) > 0.55 ? marca : "#fff"} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                            <svg viewBox="0 0 24 24" width={lado * 0.19} height={lado * 0.19} fill="none" stroke={pinta.insigniaTinta} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M5 12.5 10 17.5 19 7" />
                             </svg>
                           </span>

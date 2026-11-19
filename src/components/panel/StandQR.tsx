@@ -57,7 +57,7 @@ export function StandQR() {
         {/* Cartelito imprimible */}
         <div className="print-cartel mx-auto w-[320px] rounded-3xl border border-linea bg-white p-6 text-center">
           <div className="flex justify-center">
-            <BizLogo b={b} size={56} radius={14} />
+            <BizLogo b={b} size={56} radius={14} fondo="#FFFFFF" />
           </div>
           <h3 className="mt-3 text-[22px] font-bold leading-tight">{b.name}</h3>
           <p className="mt-1 text-[15px] text-pizarra leading-snug">{programPromise(b.loyalty)}</p>

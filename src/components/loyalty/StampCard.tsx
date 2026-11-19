@@ -4,12 +4,14 @@ import { useState } from "react";
 import type { Business, Customer, CustomerPackage } from "@/lib/types";
 import { canRedeem, goalFor, mxnC, progressFor, unidadPlural } from "@/lib/loyalty";
 import { BizLogo } from "@/components/local/LocalView";
-import { IconGift } from "@/components/ui/icons";
 import { SelloIcon } from "@/components/loyalty/SelloIcon";
+import { useClaridad } from "@/components/loyalty/useClaridad";
 import { selloDe } from "@/lib/sellos";
+import { columnasSello, pintaSello } from "@/lib/sello-estilo";
 
-// Tarjeta con la marca del negocio. Los sellos repiten el motivo de puntos
-// de cadencia; el premio es un aro ámbar. Con puntos, una barra que se llena.
+// Tarjeta con la marca del negocio. Los sellos son su propia imagen si subió
+// una, y si no el dibujo que eligió; los mismos que verá en la cartera del
+// celular. Con puntos o cashback, una barra que se llena.
 export function StampCard({ business, customer, justStamped }: { business: Business; customer: Customer; justStamped?: boolean }) {
   const L = business.loyalty;
   const { goal, reward, mecanica, unidad } = L;
@@ -20,16 +22,26 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
   const left = goal - customer.stamps;
   const barGoal = goalFor(L);
   const ready = canRedeem(business, customer);
-  const cols = goal <= 8 ? (goal <= 5 ? goal : 4) : 5;
+  const cols = columnasSello(goal);
   const sello = selloDe(business);
-  const selloImg = business.brand.selloDataUrl;
+  // La marca propia manda: su imagen del sello, si no su logo, si no el dibujo.
+  const selloImg = business.brand.selloDataUrl || business.brand.logoDataUrl || "";
+  const pinta = pintaSello({
+    marca: business.brand.primary,
+    tinta: business.brand.onPrimary,
+    acento: business.brand.accent,
+    conImagen: Boolean(selloImg),
+    claridad: useClaridad(selloImg || undefined),
+  });
 
   return (
     <div
       className="rounded-[28px] p-5 shadow-[0_18px_40px_-18px_rgba(22,35,58,.45)] relative overflow-hidden"
       style={{ background: business.brand.primary, color: business.brand.onPrimary }}
     >
-      <div className="absolute -right-16 -top-16 size-48 rounded-full opacity-15" style={{ background: business.brand.accent }} aria-hidden />
+      {/* El adorno de antes cruzaba el nombre y los sellos; ahora se queda en
+          la esquina, detrás de todo, como en el pase de la cartera. */}
+      <div className="absolute -right-10 -top-12 size-28 rounded-full opacity-10" style={{ background: business.brand.accent }} aria-hidden />
       <div className="flex items-center justify-between relative">
         <div className="flex items-center gap-3 min-w-0">
           <BizLogo b={business} size={44} radius={999} />
@@ -67,75 +79,44 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
         <div className="grid gap-3 mt-6 relative" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
           {Array.from({ length: goal }, (_, i) => {
             const isFilled = i < filled;
-            const isLast = i === goal - 1;
             const isNew = justStamped && i === filled - 1;
             return (
               <div key={i} className="aspect-square grid place-items-center max-h-16">
-                {isLast ? (
+                <div className="relative" style={{ width: "78%", height: "78%", maxWidth: 52, maxHeight: 52 }}>
                   <div
-                    className={`size-full max-w-16 max-h-16 rounded-full grid place-items-center border-[3px] ${isFilled ? "anim-desbloquea" : ""}`}
+                    className={`size-full rounded-full grid place-items-center overflow-hidden ${isNew ? "anim-estampa" : ""}`}
                     style={{
-                      borderColor: "var(--ambar)",
-                      background: isFilled ? "var(--ambar)" : "transparent",
-                      color: isFilled ? "var(--noche)" : "var(--ambar)",
-                    }}
-                    aria-label={isFilled ? "Premio desbloqueado" : "Premio"}
-                  >
-                    <IconGift size={22} />
-                  </div>
-                ) : selloImg ? (
-                  <div
-                    className={`rounded-full grid place-items-center overflow-hidden ${isNew ? "anim-estampa" : ""}`}
-                    style={{
-                      width: "78%",
-                      height: "78%",
-                      maxWidth: 52,
-                      maxHeight: 52,
-                      background: isFilled ? business.brand.onPrimary : "transparent",
-                      border: isFilled ? "none" : `2px solid ${business.brand.onPrimary}`,
-                      opacity: isFilled ? 1 : 0.35,
+                      background: isFilled ? pinta.fondoPuesto : pinta.fondoPendiente,
+                      border: isFilled
+                        ? pinta.aroPuesto === "none"
+                          ? "none"
+                          : `2px solid ${pinta.aroPuesto}`
+                        : `2px solid ${pinta.aroPendiente}`,
+                      color: isFilled ? pinta.dibujoPuesto : pinta.dibujoPendiente,
+                      opacity: isFilled ? 1 : pinta.opacidadPendiente,
                       transition: "all .3s",
                     }}
                     aria-label={isFilled ? "Sello" : "Sello pendiente"}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={selloImg} alt="" className="size-[72%] object-contain" />
+                    {selloImg ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={selloImg} alt="" className="size-[68%] object-contain" />
+                    ) : (
+                      <SelloIcon id={sello} size={22} />
+                    )}
                   </div>
-                ) : sello === "punto" ? (
-                  <div
-                    className={`rounded-full ${isNew ? "anim-estampa" : ""}`}
-                    style={{
-                      width: isFilled ? "78%" : "34%",
-                      height: isFilled ? "78%" : "34%",
-                      maxWidth: 52,
-                      maxHeight: 52,
-                      background: isFilled ? business.brand.onPrimary : "transparent",
-                      border: isFilled ? "none" : `2px solid ${business.brand.onPrimary}`,
-                      opacity: isFilled ? 1 : 0.4,
-                      transition: "all .3s",
-                    }}
-                  />
-                ) : (
-                  // Sellado: el dibujo del negocio dentro del círculo.
-                  // Vacío: el mismo dibujo tenue, para que se vea qué falta.
-                  <div
-                    className={`rounded-full grid place-items-center ${isNew ? "anim-estampa" : ""}`}
-                    style={{
-                      width: "78%",
-                      height: "78%",
-                      maxWidth: 52,
-                      maxHeight: 52,
-                      background: isFilled ? business.brand.onPrimary : "transparent",
-                      border: isFilled ? "none" : `2px solid ${business.brand.onPrimary}`,
-                      color: isFilled ? business.brand.primary : business.brand.onPrimary,
-                      opacity: isFilled ? 1 : 0.4,
-                      transition: "all .3s",
-                    }}
-                    aria-label={isFilled ? "Sello" : "Sello pendiente"}
-                  >
-                    <SelloIcon id={sello} size={22} />
-                  </div>
-                )}
+                  {isFilled && (
+                    <span
+                      className="absolute right-0 bottom-0 grid place-items-center rounded-full size-[30%]"
+                      style={{ background: pinta.insignia }}
+                      aria-hidden
+                    >
+                      <svg viewBox="0 0 24 24" className="size-[62%]" fill="none" stroke={pinta.insigniaTinta} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 12.5 10 17.5 19 7" />
+                      </svg>
+                    </span>
+                  )}
+                </div>
               </div>
             );
           })}

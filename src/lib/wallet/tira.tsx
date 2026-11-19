@@ -19,7 +19,9 @@ import { ImageResponse } from "next/og";
 import { fuentes } from "./fuentes";
 import { selloDe } from "@/lib/sellos";
 import { palomaDataUri, selloDataUri } from "@/lib/sellos-figuras";
-import { claridadColor, claridadMarca, mezclaColor, tieneAlfa } from "./imagen";
+import { claridadMarca, tieneAlfa } from "./imagen";
+import { conAlfa, hexValido } from "@/lib/color";
+import { columnasSello, pintaSello } from "@/lib/sello-estilo";
 import { canRedeem, goalFor, mxnC, unidadPlural } from "@/lib/loyalty";
 import type { Business, Customer } from "@/lib/types";
 
@@ -31,15 +33,6 @@ const AMBAR = "#E39B2E";
  *  la imagen de Google: sin eso, Google y la CDN se quedan con la de antes
  *  (la guardamos un día, a propósito, porque casi nunca cambia). */
 export const VERSION_TIRA = 3;
-
-const hex = (c: string | undefined, porOmision: string) =>
-  /^#[0-9a-fA-F]{6}$/.test(c ?? "") ? (c as string) : porOmision;
-
-/** El mismo color con transparencia, para los sellos que faltan. */
-function conAlfa(color: string, a: number): string {
-  const n = parseInt(color.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
-}
 
 /** Cuántos sellos lleva, cuántos faltan y qué decir debajo. */
 export function progreso(b: Business, c: Tarjeta) {
@@ -75,10 +68,9 @@ export function progreso(b: Business, c: Tarjeta) {
 
 /** El dibujo de la tira. `alto` manda: todo se mide a partir de él. */
 export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
-  const marca = hex(b.brand?.primary, "#16233A");
-  const tinta = hex(b.brand?.onPrimary, "#FFFFFF");
-  const acento = hex(b.brand?.accent, AMBAR);
-  const claridadColorAcento = claridadColor(acento);
+  const marca = hexValido(b.brand?.primary, "#16233A");
+  const tinta = hexValido(b.brand?.onPrimary, "#FFFFFF");
+  const acento = hexValido(b.brand?.accent, AMBAR);
   const p = progreso(b, c);
   const esc = alto / 144;
 
@@ -91,8 +83,8 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
   const respiro = Math.round(8 * esc);
   const libre = alto - margenY * 2 - pieTam - respiro;
 
-  const filas = p.meta <= 8 ? 1 : 2;
-  const columnas = Math.ceil(p.meta / filas);
+  const columnas = columnasSello(p.meta, true);
+  const filas = Math.ceil(p.meta / columnas);
   const claro = Math.round(11 * esc);
   const diam = Math.max(
     Math.round(18 * esc),
@@ -106,19 +98,16 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
   // el dibujo que eligió. Lo mismo en todos los lugares, puestos y pendientes.
   const propia = b.brand?.selloDataUrl || b.brand?.logoDataUrl || "";
   const conFondo = propia ? !tieneAlfa(propia) : false; // un JPEG trae su fondo
-  // De qué color es la tinta del logo: un logo blanco sobre un círculo blanco
-  // desaparece, y eso es justo lo que pasaba.
-  const claridad = propia ? claridadMarca(propia) ?? 0.3 : 0.3;
-  const tintaClara = claridad > 0.6;
-  const fondoPuesto = propia
-    ? tintaClara
-      ? mezclaColor(marca, "#000000", 0.22) // logo claro: moneda oscura
-      : tinta //                               logo oscuro: moneda clara
-    : tinta;
-  const fondoPendiente = propia && tintaClara ? "transparent" : conAlfa(tinta, 0.2);
+  // Las mismas reglas que la tarjeta de la página y la vista previa: el fondo
+  // del sello depende de qué tan clara sea la tinta del logo.
+  const pinta = pintaSello({
+    marca, tinta, acento,
+    conImagen: Boolean(propia),
+    claridad: propia ? claridadMarca(propia) : null,
+  });
   const dibujo = selloDataUri(selloDe(b), marca);
-  const dibujoTenue = selloDataUri(selloDe(b), conAlfa(tinta, 0.55));
-  const paloma = palomaDataUri(claridadColorAcento > 0.55 ? marca : "#FFFFFF");
+  const dibujoTenue = selloDataUri(selloDe(b), pinta.dibujoPendiente);
+  const paloma = palomaDataUri(pinta.insigniaTinta);
 
   const lugar = (i: number) => {
     const puesto = i < Math.min(p.valor, p.meta);
@@ -133,13 +122,13 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
             // Puesto: moneda sólida, con aro del color de acento si el logo es
             // claro. Pendiente: hueco, con un aro discreto. La imagen es la
             // misma en los dos; cambia cuánto se ve.
-            background: puesto ? fondoPuesto : fondoPendiente,
+            background: puesto ? pinta.fondoPuesto : pinta.fondoPendiente,
             border: puesto
-              ? tintaClara && propia
-                ? `${aro}px solid ${acento}`
-                : "none"
-              : `${aro}px solid ${conAlfa(tinta, 0.34)}`,
-            opacity: puesto ? 1 : 0.5,
+              ? pinta.aroPuesto === "none"
+                ? "none"
+                : `${aro}px solid ${pinta.aroPuesto}`
+              : `${aro}px solid ${pinta.aroPendiente}`,
+            opacity: puesto ? 1 : pinta.opacidadPendiente,
           }}
         >
           {propia ? (
@@ -162,7 +151,7 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
               position: "absolute", right: 0, bottom: 0,
               width: insignia, height: insignia, borderRadius: insignia,
               display: "flex", alignItems: "center", justifyContent: "center",
-              background: acento,
+              background: pinta.insignia,
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

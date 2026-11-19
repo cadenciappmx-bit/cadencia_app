@@ -54,7 +54,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
         </Link>
         <div className="mt-8 rounded-2xl bg-noche-2 p-3">
           <div className="flex items-center gap-3">
-            {suyo ? <BizLogo b={db.business} size={40} radius={12} /> : <div className="size-10 rounded-xl bg-noche border border-white/15" aria-hidden />}
+            {suyo ? <BizLogo b={db.business} size={40} radius={12} fondo="#16233A" /> : <div className="size-10 rounded-xl bg-noche border border-white/15" aria-hidden />}
             <div className="min-w-0 flex-1">
               <div className="font-semibold truncate">{titulo}</div>
               {suyo && <div className="text-xs text-white/60">{GIROS[db.business.giro].label}</div>}

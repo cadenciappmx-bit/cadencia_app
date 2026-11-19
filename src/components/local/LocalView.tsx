@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useClaridad } from "@/components/loyalty/useClaridad";
+import { marcaPreferida, placaDeLogo } from "@/lib/color";
 import { useState } from "react";
 import { GIROS } from "@/lib/giros";
 import { mxn } from "@/lib/analytics";
@@ -20,16 +22,39 @@ function conCiudad(address: string, city: string): string {
   return `${address}, ${city}`;
 }
 
-export function BizLogo({ b, size = 64, radius = 16 }: { b: Business; size?: number; radius?: number }) {
-  if (b.brand.logoDataUrl) {
+export function BizLogo({
+  b,
+  size = 64,
+  radius = 16,
+  fondo,
+}: {
+  b: Business;
+  size?: number;
+  radius?: number;
+  /** El color sobre el que va. Sirve para saber si el logo se perdería ahí. */
+  fondo?: string;
+}) {
+  // El logo entra entero (nunca recortado) y, si se confundiera con el fondo,
+  // se le pone una placa detrás. Es la misma regla del pase de la cartera.
+  const logo = marcaPreferida(b.brand.logoDataUrl, b.brand.selloDataUrl);
+  const claridad = useClaridad(logo || undefined);
+  const placa = logo ? placaDeLogo(claridad, fondo ?? b.brand.primary) : "";
+
+  if (logo) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={b.brand.logoDataUrl}
-        alt={`Logo de ${b.name}`}
-        className="object-cover bg-white shadow-lg shrink-0"
-        style={{ width: size, height: size, borderRadius: radius }}
-      />
+      <span
+        className="grid place-items-center overflow-hidden shrink-0"
+        style={{
+          width: size,
+          height: size,
+          borderRadius: radius,
+          background: placa || "transparent",
+          padding: placa ? size * 0.08 : 0,
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logo} alt={`Logo de ${b.name}`} className="size-full object-contain" />
+      </span>
     );
   }
   return (
