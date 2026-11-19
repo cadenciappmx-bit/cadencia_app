@@ -138,9 +138,9 @@ Todas pasaron; no hay errores conocidos pendientes.
 
 1. En `developer.apple.com/account` → **Identifiers**, crear un **Pass Type ID**
    (`pass.com.appcadencia.lealtad`) y anotar el **Team ID**.
-2. En el Mac: pedir el certificado desde Acceso a Llaveros, subirlo al portal, bajar el `.cer`,
-   exportarlo como `.p12` y convertirlo a `certificado.pem` y `llave.pem` con las dos órdenes de
-   `openssl` que están en el documento.
+2. Crear la llave y la solicitud con una orden de `openssl` (sirve en Mac, en Windows con Git Bash
+   o en Linux; no hace falta la Mac), subir la solicitud al portal, bajar el `.cer` y pasarlo a
+   texto con otra orden. También está el camino largo por Acceso a Llaveros, para la Mac.
 3. Pegar `APPLE_PASS_TYPE_ID`, `APPLE_TEAM_ID`, `APPLE_PASS_CERT` y `APPLE_PASS_KEY` en Vercel y
    volver a publicar.
 

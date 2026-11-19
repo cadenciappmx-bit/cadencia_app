@@ -17,9 +17,36 @@ En https://developer.apple.com/account, sección **Identifiers**:
 3. **Register**.
 4. Anota también tu **Team ID**: aparece en **Membership details**, 10 caracteres.
 
-## 2. El certificado (en tu Mac)
+## 2. El certificado
 
-La llave privada nace y se queda en tu máquina. Nunca la mandes por chat.
+Son dos archivos de texto: el **certificado** (público, lo firma Apple) y la
+**llave** (secreta, nace y se queda contigo). Hay dos caminos; el primero
+funciona en cualquier computadora, Mac incluida, y es más corto.
+
+### Camino corto: con `openssl` (sin Mac, sin llavero, sin `.p12`)
+
+Sirve en Mac (Terminal), en Windows (la **Git Bash** que viene con Git, o WSL) y
+en Linux. En el iPhone no: ahí no hay dónde correr esto.
+
+1. Crea la llave y la solicitud, las dos de un jalón. Cambia el correo por el tuyo:
+
+```bash
+openssl req -new -newkey rsa:2048 -nodes -keyout llave.pem -out solicitud.certSigningRequest -subj "/emailAddress=TUCORREO@ejemplo.com/CN=cadencia lealtad/C=MX"
+```
+
+2. En el portal, entra a tu Pass Type ID → **Create Certificate** → sube
+   `solicitud.certSigningRequest` → **Continue** → **Download**. Baja un
+   `pass.cer`.
+
+3. Pasa ese `.cer` a texto:
+
+```bash
+openssl x509 -inform DER -in pass.cer -out certificado.pem
+```
+
+Listo: `certificado.pem` y `llave.pem` son lo que va en Vercel.
+
+### Camino del llavero (solo Mac)
 
 1. Abre **Acceso a Llaveros** → menú *Acceso a Llaveros → Asistente de
    certificados → Solicitar un certificado a una autoridad de certificación*.
@@ -32,8 +59,7 @@ La llave privada nace y se queda en tu máquina. Nunca la mandes por chat.
    **Exportar** como `.p12`. Te pide una contraseña: guárdala, sin ella el
    archivo no sirve.
 4. En la Terminal, conviértelo a texto (dos órdenes; piden la contraseña del
-   `.p12`, y la segunda pide además inventar una "PEM pass phrase" —puedes poner
-   la misma— y luego quitarla):
+   `.p12`):
 
 ```bash
 openssl pkcs12 -in Certificados.p12 -clcerts -nokeys -out certificado.pem
@@ -46,7 +72,10 @@ openssl pkcs12 -in Certificados.p12 -nocerts -nodes -out llave.pem
 Si tu `openssl` es de la versión 3 y se queja del formato, agrégale `-legacy` a
 las dos órdenes.
 
-Para comprobar que salió bien, esto debe decir tu Pass Type ID y tu Team ID:
+### Comprobar antes de pegar
+
+Esto debe decir tu Pass Type ID y tu Team ID, y una fecha de vencimiento como de
+un año:
 
 ```bash
 openssl x509 -in certificado.pem -noout -subject -enddate
@@ -65,6 +94,9 @@ En *Settings → Environment variables* (Production y Preview):
 
 Opcionales, para casos raros: `APPLE_PASS_KEY_PASS` si dejaste la llave con
 contraseña, y `APPLE_PASS_DIGEST=sha1` si algún iPhone viejo rechazara la firma.
+
+Las dos rutas de arriba dan lo mismo y las dos quedaron probadas: la llave puede
+venir en cualquiera de los dos formatos y el código la entiende igual.
 
 **La llave es secreta**, igual que la de Google: va solo en Vercel, nunca en el
 repositorio ni en el chat.
