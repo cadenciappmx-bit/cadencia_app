@@ -28,6 +28,7 @@ const toCustomer = (r: Row): Customer => ({
   acceptedPrivacy: r.acepta_privacidad ?? true,
   stamps: r.saldo ?? 0,
   saldoCentavos: r.saldo_centavos ?? 0,
+  premiosUsados: (r.premios_usados as number[]) ?? [],
 });
 
 const toVisit = (r: Row): Visit => ({

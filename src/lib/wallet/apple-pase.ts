@@ -46,6 +46,7 @@ const tarjetaDeFila = (c: Fila): Tarjeta => ({
   name: String(c.nombre ?? ""),
   stamps: Number(c.saldo ?? 0),
   saldoCentavos: Number(c.saldo_centavos ?? 0),
+  premiosUsados: (c.premios_usados as number[]) ?? [],
 });
 
 async function armar(fila: Fila, c: Fila, token: string, origin: string, actualizado: string | null): Promise<Pase | null> {

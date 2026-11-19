@@ -803,6 +803,75 @@ const MECANICAS: { id: Mecanica; hint: string }[] = [
   { id: "paquetes", hint: "Sesiones prepagadas con saldo y vencimiento, más sellos por visita." },
 ];
 
+/** Premios antes de la meta: "a la 3, un descuento; a la 5, un pan". No gastan
+ *  sellos, así que el cliente sigue avanzando hacia el premio grande. */
+function PremiosEnElCamino({ L, setL }: { L: LoyaltyConfig; setL: (p: Partial<LoyaltyConfig>) => void }) {
+  const premios = L.premios ?? [];
+  const cambiar = (i: number, patch: Partial<{ en: number; que: string }>) =>
+    setL({ premios: premios.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
+
+  // La siguiente visita libre, para que el premio nuevo no choque con otro.
+  const siguienteLibre = () => {
+    for (let n = 2; n < L.goal; n++) if (!premios.some((p) => p.en === n)) return n;
+    return 2;
+  };
+
+  return (
+    <div>
+      <div className="font-semibold">Premios en el camino</div>
+      <p className="text-sm text-pizarra mb-3">
+        Opcional. Algo chico antes de la meta, para que no se le haga larga. No le gasta{" "}
+        {unidadPlural(L.unidad)}: su tarjeta sigue avanzando igual.
+      </p>
+
+      {premios.length > 0 && (
+        <ul className="space-y-2 mb-3">
+          {premios.map((p, i) => (
+            <li key={i} className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
+              <span className="flex items-center gap-1.5 text-sm text-pizarra whitespace-nowrap">
+                A la
+                <NumField
+                  ariaLabel={`Visita del premio ${i + 1}`}
+                  value={p.en}
+                  min={1}
+                  onChange={(n) => cambiar(i, { en: Math.min(Math.max(1, Math.round(n)), L.goal - 1) })}
+                />
+              </span>
+              <input
+                value={p.que}
+                onChange={(e) => cambiar(i, { que: e.target.value })}
+                placeholder="20% de descuento"
+                aria-label={`Qué se gana en el premio ${i + 1}`}
+                className="input"
+              />
+              <button
+                onClick={() => setL({ premios: premios.filter((_, j) => j !== i) })}
+                className="h-11 px-3 text-sm font-semibold underline text-pizarra"
+              >
+                Quitar
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {premios.length < 4 && L.goal > 2 && (
+        <button
+          onClick={() => setL({ premios: [...premios, { en: siguienteLibre(), que: "" }] })}
+          className="h-11 px-4 rounded-full border border-linea bg-white font-semibold text-sm"
+        >
+          + Agregar un premio en el camino
+        </button>
+      )}
+      {premios.some((p) => p.en >= L.goal) && (
+        <p className="text-alerta text-sm mt-2">
+          Un premio del camino tiene que caer antes de la meta ({L.goal}); los que no, no se muestran.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: StepProps & { suggested?: Mecanica; expiryImpact?: number }) {
   const L = b.loyalty;
   const setL = (p: Partial<LoyaltyConfig>) => up({ loyalty: { ...L, ...p } });
@@ -868,6 +937,9 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
             <Field label="Premio" error={errors.reward} htmlFor="f-rew">
               <input id="f-rew" value={L.reward} onChange={(e) => setL({ reward: e.target.value })} className="input" />
             </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <PremiosEnElCamino L={L} setL={setL} />
           </div>
         </section>
       )}

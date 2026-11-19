@@ -20,6 +20,7 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261118000012_deshacer_canje.sql` | Deshacer un canje dentro de la ventana de minutos, con PIN |
 | `20261119000013_pases_apple.sql` | Los pases de Apple Wallet guardados en cada iPhone, y la marca de "esta tarjeta cambió" |
 | `20261119000014_avisos.sql` | Avisos por la cartera (promos), con su freno de frecuencia y su registro |
+| `20261119000015_premios_por_tramo.sql` | Varias recompensas en la misma tarjeta: premios en el camino que no gastan sellos |
 
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).
@@ -46,6 +47,10 @@ reconoce.
 `enviar_aviso` (la promo que viaja en la tarjeta, con tope de uno al día y seis al mes) y `anotar_aviso`.
 
 **Personal (requieren PIN):** `registrar_visita`, `deshacer_visita`, `canjear`, `vender_paquete`, `descontar_sesion`, `entregar_codigo`, `cambiar_telefono`, `deshacer_canje`.
+
+`canjear` lleva un parámetro más, `p_premio`: con él entrega un **premio del camino** (el de "a la
+tercera visita, un descuento"), que no gasta sellos y solo se puede dar una vez por tarjeta. Sin él,
+canjea el premio de la meta como siempre.
 
 ## Pendiente
 

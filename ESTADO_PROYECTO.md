@@ -11,7 +11,7 @@ en su panel a quién atender hoy.
 - **Repositorio:** `cadenciappmx-bit/cadencia_app`
 - **Sitio:** https://www.appcadencia.com — dominio propio (Hostinger lleva el DNS) servido por Vercel,
   plan gratis durante el piloto ($20 al mes cuando empiece a cobrar). Publica solo con cada push.
-- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 14 migraciones aplicadas
+- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 15 migraciones aplicadas
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
 **Las dos carteras ya quedaron.**
@@ -34,6 +34,10 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - **Personal con PIN** de 4 dígitos por turno; 5 intentos fallidos bloquean 10 minutos.
 - **Motor de lealtad configurable:** sellos, puntos por gasto, cashback en pesos y paquetes de
   sesiones, con conversión de saldos al cambiar de mecánica.
+- **Varias recompensas en la misma tarjeta:** "a la tercera, un descuento; a la quinta, un pan".
+  Los premios del camino no gastan sellos —si los gastaran, nadie llegaría a la meta— y se reinician
+  cuando la tarjeta se cierra. Se marcan con un regalo en su lugar, en la tarjeta de la página y en
+  las dos carteras; el que ya se ganó y no le han dado lleva aro del color de acento.
 - **Reglas contra trampas** en el servidor: visitas por día, monto mínimo y máximo, tope por visita,
   ticket único y alerta por empleado. **Visitas y canjes se deshacen** dentro de la ventana de minutos
   del negocio, con PIN y dejando registro de quién lo hizo.
@@ -95,6 +99,8 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - **El botón oficial de una cartera solo se muestra cuando de verdad guarda el pase.**
 - **Al regenerar funciones de Postgres, partir de la versión vigente**, no de la migración original:
   así se perdieron una vez el freno por IP y la redacción de los intentos.
+- **Un premio del camino no gasta sellos.** Si los gastara, el cliente nunca llegaría al premio
+  grande y la tarjeta dejaría de tener sentido.
 - **Los avisos por la cartera tienen freno: uno al día, seis al mes.** No es un capricho: una lista
   que recibe promos a diario se apaga sola, y las carteras marcan al emisor que abusa.
 - **Las imágenes del pase van a sangre y sin bordes.** Cada cartera las encaja en su franja
@@ -115,7 +121,7 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - `src/lib/wallet/apple.tsx` · `apple-firma.ts` · `apple-pase.ts` · `apple-push.ts` · `apple-wwdr.ts`
   — el pase de Apple: contenido, firma, armado y aviso. `src/app/api/wallet/` — las rutas de ambas.
 - `src/app/panel/escaner/page.tsx` — el mostrador: sumar, canjear, deshacer y reconectar.
-- `supabase/migrations/*.sql` (14) · `supabase/tests/*.sql` (9) · `supabase/README.md`
+- `supabase/migrations/*.sql` (15) · `supabase/tests/*.sql` (10) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 - `.env.production` — datos públicos de Supabase y el ID de emisor de Google.
 
@@ -126,13 +132,14 @@ tener la tarjeta en las dos carteras y que todo sea real.
 
 Todas pasaron; no hay errores conocidos pendientes.
 
-- **SQL (9 archivos), en un Postgres local y en la base real, dentro de transacciones que se
+- **SQL (10 archivos), en un Postgres local y en la base real, dentro de transacciones que se
   revierten:** reglas contra trampas, canjes, vencimientos, aislamiento entre negocios, bloqueo del
   PIN, freno de solicitudes, teléfonos de varios países, el código del mostrador, deshacer canjes y
   los pases de Apple (25 revisiones: quién puede registrar un pase, qué ve cada aparato, qué ve cada
   dueño y cuándo se considera que la tarjeta cambió) y los avisos por la cartera (15 revisiones:
   permiso, el freno de uno al día y seis al mes, el registro, y que el pase de Apple se entere aunque
-  el saldo no haya cambiado). No dejan datos: la base real sigue con 3
+  el saldo no haya cambiado) y los premios del camino (18 revisiones: que no gasten sellos, que no se
+  den dos veces, que se reinicien al cerrar la tarjeta y que todo eso se deshaga bien). No dejan datos: la base real sigue con 3
   clientes, 1 visita y 0 canjes.
 - **Google Wallet, contra una imitación de su API:** enlace firmado y verificable de 736 caracteres
   (Google pide menos de 1 800), crea el programa y la tarjeta la primera vez y después solo los

@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { customerStats, mxn, relDays } from "@/lib/analytics";
 import {
-  amountText, balanceText, canRedeem, checkVisit, earnLabel, earnRuleText, goalFor, mxnC, needsAmount, progressFor, unidadPlural,
+  amountText, balanceText, canRedeem, checkVisit, earnLabel, earnRuleText, goalFor, mxnC, needsAmount, premioPendiente,
+  progressFor, unidadPlural,
 } from "@/lib/loyalty";
 import { PackageCard } from "@/components/loyalty/StampCard";
 import { Avatar, PageTitle, SegmentBadge } from "@/components/panel/bits";
@@ -79,6 +80,8 @@ export default function EscanerPage() {
   const stats = useMemo(() => (selected ? customerStats(db, selected) : null), [db, selected]);
   const isCash = L.mecanica === "cashback";
   const isDiscount = L.mecanica === "puntos" && L.canje === "descuento";
+  // El premio del camino que ya se ganó y todavía no le entregan.
+  const pendiente = selected ? premioPendiente(b, selected) : null;
   const amountRequired = needsAmount(b);
 
   const matches = useMemo(() => {
@@ -143,6 +146,15 @@ export default function EscanerPage() {
     if (!r.ok) return setFeedback({ kind: "error", text: r.reason });
     setFeedback({ kind: "premio", text: `Listo: ${r.redemption.reward}` });
     setUseAmount(null);
+  };
+
+  // Un premio del camino ("a la tercera, un descuento"): se entrega y se marca,
+  // pero no le quita sellos, así que su tarjeta sigue avanzando.
+  const darPremio = async (en: number) => {
+    if (!selected) return;
+    const r = await redeem(selected.id, { premio: en, staff: staffOk });
+    if (!r.ok) return setFeedback({ kind: "error", text: r.reason });
+    setFeedback({ kind: "premio", text: `Listo: ${r.redemption.reward}. Sus ${unidadPlural(L.unidad)} se quedan.` });
   };
 
   const session = async (cpId: string, name: string) => {
@@ -325,6 +337,27 @@ export default function EscanerPage() {
               }`}
             >
               {feedback.kind === "premio" ? <IconGift /> : feedback.kind === "ok" ? <IconCheck /> : null} {feedback.text}
+            </div>
+          )}
+
+          {/* Premio del camino: va antes del canje porque es lo que se le debe
+              en esta visita, aunque todavía no complete su tarjeta. */}
+          {pendiente && (
+            <div className="mt-5 rounded-2xl bg-ambar-soft p-4 space-y-3">
+              <div className="font-semibold">
+                Se ganó un premio en el camino: {pendiente.que}
+              </div>
+              <div className="text-[15px] text-pizarra">
+                Es por llegar a {pendiente.en} {pendiente.en === 1 ? L.unidad : unidadPlural(L.unidad)}. No gasta sus{" "}
+                {unidadPlural(L.unidad)}: su tarjeta sigue igual.
+              </div>
+              <button
+                onClick={() => darPremio(pendiente.en)}
+                disabled={!staffOk}
+                className="w-full h-12 rounded-full bg-noche text-white font-semibold disabled:opacity-40"
+              >
+                Entregar {pendiente.que}
+              </button>
             </div>
           )}
 

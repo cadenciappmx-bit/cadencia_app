@@ -18,14 +18,14 @@
 import { ImageResponse } from "next/og";
 import { fuentes } from "./fuentes";
 import { selloDe } from "@/lib/sellos";
-import { palomaDataUri, selloDataUri } from "@/lib/sellos-figuras";
+import { palomaDataUri, regaloDataUri, selloDataUri } from "@/lib/sellos-figuras";
 import { claridadMarca, tieneAlfa } from "./imagen";
 import { conAlfa, hexValido } from "@/lib/color";
 import { columnasSello, pintaSello } from "@/lib/sello-estilo";
-import { canRedeem, goalFor, mxnC, unidadPlural } from "@/lib/loyalty";
+import { canRedeem, goalFor, mxnC, premioPendiente, premiosDe, siguientePremio, unidadPlural } from "@/lib/loyalty";
 import type { Business, Customer } from "@/lib/types";
 
-export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos">;
+export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados">;
 
 const AMBAR = "#E39B2E";
 
@@ -56,15 +56,23 @@ export function progreso(b: Business, c: Tarjeta) {
   const cruda = esCash ? "Saldo" : esPuntos ? "Puntos" : unidadPlural(L.unidad);
   const etiqueta = cruda.charAt(0).toUpperCase() + cruda.slice(1);
 
-  const pie = listo
-    ? "Recompensa disponible"
-    : esCash
-      ? `Te faltan ${mxnC(faltan)} para usarlo`
-      : esPuntos
-        ? `Te faltan ${faltan} ${faltan === 1 ? "punto" : "puntos"}`
-        : `Te falta${faltan === 1 ? "" : "n"} ${faltan} ${faltan === 1 ? L.unidad : unidadPlural(L.unidad)} para tu recompensa`;
+  // Qué decir abajo. Con premios en el camino, lo que importa es el más
+  // cercano: el que ya se ganó y no le han dado, o el que sigue.
+  const debido = premioPendiente(b, c);
+  const proximo = siguientePremio(b, c);
+  const pie = debido
+    ? `Te ganaste: ${debido.que}`
+    : listo
+      ? "Recompensa disponible"
+      : esCash
+        ? `Te faltan ${mxnC(faltan)} para usarlo`
+        : esPuntos
+          ? `Te faltan ${faltan} ${faltan === 1 ? "punto" : "puntos"}`
+          : proximo
+            ? `Te falta${proximo.faltan === 1 ? "" : "n"} ${proximo.faltan} ${proximo.faltan === 1 ? L.unidad : unidadPlural(L.unidad)} para ${proximo.que}`
+            : `Te falta${faltan === 1 ? "" : "n"} ${faltan} ${faltan === 1 ? L.unidad : unidadPlural(L.unidad)} para tu recompensa`;
 
-  return { meta, listo, valor, faltan, contador, etiqueta, pie, conSellos: !esCash && !esPuntos && meta > 0 && meta <= 10 };
+  return { meta, listo: listo || Boolean(debido), valor, faltan, contador, etiqueta, pie, conSellos: !esCash && !esPuntos && meta > 0 && meta <= 10 };
 }
 
 /** El dibujo de la tira. `alto` manda: todo se mide a partir de él. */
@@ -110,8 +118,15 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
   const dibujoTenue = selloDataUri(selloDe(b), pinta.dibujoPendiente);
   const paloma = palomaDataUri(pinta.insigniaTinta);
 
+  // Los premios del camino se marcan con un regalo en su lugar: ahí sabe el
+  // cliente que al llegar a esa visita le toca algo.
+  const premios = premiosDe(b.loyalty);
+  const dados = c.premiosUsados ?? [];
+
   const lugar = (i: number) => {
     const puesto = i < Math.min(p.valor, p.meta);
+    const premio = premios.find((x) => x.en === i + 1);
+    const debido = Boolean(premio) && puesto && !dados.includes(i + 1);
     const insignia = Math.round(diam * 0.3);
     const aro = Math.max(1, Math.round(2 * esc));
     return (
@@ -124,15 +139,27 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
             // claro. Pendiente: hueco, con un aro discreto. La imagen es la
             // misma en los dos; cambia cuánto se ve.
             background: puesto ? pinta.fondoPuesto : pinta.fondoPendiente,
-            border: puesto
-              ? pinta.aroPuesto === "none"
-                ? "none"
-                : `${aro}px solid ${pinta.aroPuesto}`
-              : `${aro}px solid ${pinta.aroPendiente}`,
+            // Un premio ganado y no entregado lleva aro del color de acento:
+            // es lo que el negocio le debe.
+            border: debido
+              ? `${Math.max(2, aro + 1)}px solid ${acento}`
+              : puesto
+                ? pinta.aroPuesto === "none"
+                  ? "none"
+                  : `${aro}px solid ${pinta.aroPuesto}`
+                : `${aro}px solid ${pinta.aroPendiente}`,
             opacity: puesto ? 1 : pinta.opacidadPendiente,
           }}
         >
-          {propia ? (
+          {premio ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={regaloDataUri(puesto ? pinta.dibujoPuesto : acento)}
+              width={Math.round(diam * 0.56)}
+              height={Math.round(diam * 0.56)}
+              alt=""
+            />
+          ) : propia ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={propia}

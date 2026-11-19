@@ -19,7 +19,7 @@ import { progreso, tiraNodo } from "./tira";
 import { claridadColor, claridadMarca, marcaDelNegocio, mezclaColor, proporcion, tieneAlfa } from "./imagen";
 import { fuentes } from "./fuentes";
 
-export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos">;
+export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados">;
 
 export interface DatosEmisor {
   passTypeId: string; // pass.com.appcadencia.lealtad

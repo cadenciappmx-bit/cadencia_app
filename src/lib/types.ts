@@ -33,6 +33,9 @@ export interface LoyaltyConfig {
   // Cashback: porcentaje del gasto que se guarda como saldo
   cashbackPct: number;
   minSaldoUsoCentavos: number;
+  // Premios en el camino: "a la 3, un descuento; a la 5, un pan". No gastan
+  // sellos; el de la meta (goal/reward) sigue siendo el que cierra la tarjeta.
+  premios?: { en: number; que: string }[];
   stampForPrivateReview: boolean;
   vence: ExpiryConfig;
 }
@@ -201,6 +204,9 @@ export interface Customer {
   acceptedPrivacy: boolean;
   stamps: number; // sellos o puntos actuales
   saldoCentavos: number; // cashback disponible
+  // Premios de tramo ya entregados en esta tarjeta (las visitas en que caen).
+  // Se reinician cuando la tarjeta se cierra.
+  premiosUsados?: number[];
 }
 
 export interface CustomerPackage {

@@ -12,7 +12,7 @@ import crypto from "node:crypto";
 import type { Business, Customer } from "@/lib/types";
 
 // De la tarjeta solo hace falta esto.
-export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos">;
+export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados">;
 import { programPromise } from "@/lib/loyalty";
 import { progreso, VERSION_TIRA } from "./tira";
 import { nombreCorto } from "./apple";

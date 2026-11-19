@@ -51,6 +51,7 @@ export async function POST(req: Request) {
     name: String(c.nombre ?? ""),
     stamps: Number(c.saldo ?? 0),
     saldoCentavos: Number(c.saldo_centavos ?? 0),
+    premiosUsados: (c.premios_usados as number[]) ?? [],
   };
   const origin = new URL(req.url).origin;
   const r = await enlaceGuardar(b, cliente, origin, token);

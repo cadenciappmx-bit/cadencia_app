@@ -7,13 +7,14 @@
 // que lo que el dueño ve aquí al configurar sea lo que su cliente va a ver.
 
 import type { Business } from "@/lib/types";
-import { canRedeem, goalFor, mxnC, unidadPlural } from "@/lib/loyalty";
+import { canRedeem, goalFor, mxnC, premiosDe, unidadPlural } from "@/lib/loyalty";
 import { avisoVigente } from "@/lib/aviso";
 import { selloDe } from "@/lib/sellos";
 import { useClaridad } from "@/components/loyalty/useClaridad";
 import { conAlfa, marcaPreferida, placaDeLogo } from "@/lib/color";
 import { columnasSello, pintaSello } from "@/lib/sello-estilo";
 import { SelloIcon } from "@/components/loyalty/SelloIcon";
+import { IconGift } from "@/components/ui/icons";
 
 /** Qué tan clara es la tinta del logo. Se mide en el navegador, igual que lo
  *  hace el servidor al armar el pase: un logo blanco sobre un círculo blanco
@@ -75,6 +76,8 @@ export function PasePreview({ b, saldo }: { b: Business; saldo?: number }) {
                   .slice(f * columnas, (f + 1) * columnas)
                   .map((i) => {
                     const puesto = i < Math.min(valor, meta);
+                    const premio = premiosDe(L).find((x) => x.en === i + 1);
+                    const debido = Boolean(premio) && puesto;
                     const lado = meta > 6 ? 34 : 42;
                     return (
                       <span key={i} className="relative inline-flex" style={{ width: lado, height: lado }}>
@@ -84,16 +87,20 @@ export function PasePreview({ b, saldo }: { b: Business; saldo?: number }) {
                             width: lado,
                             height: lado,
                             background: puesto ? pinta.fondoPuesto : pinta.fondoPendiente,
-                            border: puesto
-                              ? pinta.aroPuesto === "none"
-                                ? "none"
-                                : `2px solid ${pinta.aroPuesto}`
-                              : `2px solid ${pinta.aroPendiente}`,
+                            border: debido
+                              ? `3px solid ${acento}`
+                              : puesto
+                                ? pinta.aroPuesto === "none"
+                                  ? "none"
+                                  : `2px solid ${pinta.aroPuesto}`
+                                : `2px solid ${pinta.aroPendiente}`,
                             opacity: puesto ? 1 : pinta.opacidadPendiente,
-                            color: puesto ? pinta.dibujoPuesto : pinta.dibujoPendiente,
+                            color: premio && !puesto ? acento : puesto ? pinta.dibujoPuesto : pinta.dibujoPendiente,
                           }}
                         >
-                          {propia ? (
+                          {premio ? (
+                            <IconGift size={Math.round(lado * 0.52)} />
+                          ) : propia ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={propia} alt="" className="object-contain" style={{ width: lado * 0.68, height: lado * 0.68 }} />
                           ) : (

@@ -16,7 +16,7 @@ import { newId } from "./giros";
 import type {
   Aviso, Business, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, Redemption, Review, TapEvent, Visit,
 } from "./types";
-import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC } from "./loyalty";
+import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC, premiosDe } from "./loyalty";
 import { supabase, supabaseConfigured } from "./supabase/client";
 import { businessToRow, loadOwnerData, loadPublicData } from "./remote";
 
@@ -371,11 +371,27 @@ const local = {
 
   // Canje: premio fijo, descuento con puntos o uso de saldo de cashback.
   // `amount` = puntos a usar (descuento) o centavos a usar (cashback); sin él usa todo lo disponible.
-  redeem(customerId: string, opts: { amount?: number; staff?: string } = {}): RedeemResult {
+  redeem(customerId: string, opts: { amount?: number; staff?: string; premio?: number } = {}): RedeemResult {
     const { customers, business } = active();
     const L = business.loyalty;
     const c = customers.find((x) => x.id === customerId);
     if (!c) return { ok: false, reason: "Cliente no encontrado." };
+
+    // Un premio del camino no gasta sellos: solo se marca como entregado.
+    if (opts.premio != null) {
+      const p = premiosDe(L).find((x) => x.en === opts.premio);
+      if (!p) return { ok: false, reason: "Ese premio no está en tu programa." };
+      if (c.stamps < p.en) return { ok: false, reason: "Todavía no llega a esa visita." };
+      if ((c.premiosUsados ?? []).includes(p.en)) return { ok: false, reason: "Ese premio ya se lo diste en esta tarjeta." };
+      const rp: Redemption = { id: newId("r"), customerId, at: new Date().toISOString(), staff: opts.staff, reward: p.que, puntos: 0 };
+      setFull((f) => ({
+        ...f,
+        customers: f.customers.map((x) => (x.id === customerId ? { ...x, premiosUsados: [...(x.premiosUsados ?? []), p.en] } : x)),
+        redemptions: [...f.redemptions, rp],
+      }));
+      return { ok: true, redemption: rp };
+    }
+
     if (!canRedeem(business, c)) return { ok: false, reason: "Todavía no le alcanza para canjear." };
     let patchC: Partial<Customer>;
     let r: Redemption;
@@ -389,7 +405,8 @@ const local = {
       patchC = { stamps: c.stamps - use };
       r = { ...base, reward: `Descuento de ${mxnC(use * L.valorPuntoCentavos)}`, puntos: use, centavos: use * L.valorPuntoCentavos };
     } else {
-      patchC = { stamps: c.stamps - L.goal };
+      // Al cerrar la tarjeta, los premios del camino empiezan de nuevo.
+      patchC = { stamps: c.stamps - L.goal, premiosUsados: [] };
       r = { ...base, reward: L.reward, puntos: L.goal };
     }
     setFull((f) => ({
@@ -1123,12 +1140,13 @@ const api = {
     }
   },
 
-  async redeem(customerId: string, opts: { amount?: number; staff?: string } = {}): Promise<RedeemResult> {
+  async redeem(customerId: string, opts: { amount?: number; staff?: string; premio?: number } = {}): Promise<RedeemResult> {
     if (remote.mode !== "dueno") return local.redeem(customerId, opts);
     if (!remote.pin) return { ok: false, reason: "Elige quién atiende y escribe su PIN." };
     try {
       const r = await rpc<Record<string, any>>("canjear", {
         p_cliente: customerId, p_cantidad: opts.amount ?? null, p_personal: remote.pin.personalId, p_pin: remote.pin.pin,
+        p_premio: opts.premio ?? null,
       });
       if (!r.ok) return { ok: false, reason: r.motivo };
       await reloadOwner();

@@ -126,6 +126,48 @@ export function canRedeem(b: Business, c: Pick<Customer, "stamps" | "saldoCentav
   return c.stamps >= L.goal;
 }
 
+// --- Premios en el camino ---------------------------------------------------
+// "A la tercera visita, un descuento; a la quinta, un pan". No gastan sellos:
+// se entregan una vez por tarjeta y vuelven a empezar cuando la tarjeta cierra.
+
+export interface PremioTramo {
+  en: number;
+  que: string;
+}
+
+/** Los premios del programa, ordenados y sin los que no tienen sentido. */
+export function premiosDe(L: LoyaltyConfig): PremioTramo[] {
+  if (L.mecanica !== "sellos" && L.mecanica !== "paquetes") return [];
+  return (L.premios ?? [])
+    .filter((p) => Number.isFinite(p.en) && p.en > 0 && p.en < L.goal && (p.que ?? "").trim())
+    .map((p) => ({ en: Math.round(p.en), que: p.que.trim() }))
+    .sort((a, b) => a.en - b.en)
+    .filter((p, i, todos) => todos.findIndex((x) => x.en === p.en) === i);
+}
+
+/** El premio de tramo que ya se ganó y todavía no le dan. */
+export function premioPendiente(
+  b: Business,
+  c: Pick<Customer, "stamps" | "premiosUsados">,
+): PremioTramo | null {
+  const dados = c.premiosUsados ?? [];
+  return premiosDe(b.loyalty).find((p) => c.stamps >= p.en && !dados.includes(p.en)) ?? null;
+}
+
+/** Lo siguiente que va a ganar: el próximo premio del camino o el de la meta. */
+export function siguientePremio(
+  b: Business,
+  c: Pick<Customer, "stamps" | "premiosUsados">,
+): { en: number; que: string; faltan: number } | null {
+  const L = b.loyalty;
+  if (L.mecanica !== "sellos" && L.mecanica !== "paquetes") return null;
+  const dados = c.premiosUsados ?? [];
+  const tramo = premiosDe(L).find((p) => p.en > c.stamps || (!dados.includes(p.en) && c.stamps < L.goal));
+  if (tramo && tramo.en > c.stamps) return { ...tramo, faltan: tramo.en - c.stamps };
+  if (c.stamps < L.goal) return { en: L.goal, que: L.reward, faltan: L.goal - c.stamps };
+  return null;
+}
+
 // "A una visita del premio": un sello, el 80% de la meta, o casi listo para canjear.
 export function isNearReward(b: Business, c: Pick<Customer, "stamps" | "saldoCentavos">) {
   const L = b.loyalty;

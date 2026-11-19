@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   }
 
   const filas = await tablaServidor<Fila>(
-    `clientes?id=eq.${clienteId}&select=codigo,nombre,saldo,saldo_centavos,negocio_id`,
+    `clientes?id=eq.${clienteId}&select=codigo,nombre,saldo,saldo_centavos,premios_usados,negocio_id`,
     token,
   );
   const c = filas?.[0];
@@ -52,6 +52,7 @@ export async function POST(req: Request) {
     name: String(c.nombre ?? ""),
     stamps: Number(c.saldo ?? 0),
     saldoCentavos: Number(c.saldo_centavos ?? 0),
+    premiosUsados: (c.premios_usados as number[]) ?? [],
   };
 
   const estado = google ? await actualizarSaldo(b, tarjeta, origenDe(req)) : "apagado";

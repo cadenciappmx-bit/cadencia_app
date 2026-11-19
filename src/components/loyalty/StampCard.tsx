@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import type { Business, Customer, CustomerPackage } from "@/lib/types";
-import { canRedeem, goalFor, mxnC, progressFor, unidadPlural } from "@/lib/loyalty";
+import {
+  canRedeem, goalFor, mxnC, premioPendiente, premiosDe, progressFor, siguientePremio, unidadPlural,
+} from "@/lib/loyalty";
 import { BizLogo } from "@/components/local/LocalView";
 import { SelloIcon } from "@/components/loyalty/SelloIcon";
+import { IconGift } from "@/components/ui/icons";
 import { useClaridad } from "@/components/loyalty/useClaridad";
 import { selloDe } from "@/lib/sellos";
 import { columnasSello, pintaSello } from "@/lib/sello-estilo";
@@ -26,6 +29,13 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
   const sello = selloDe(business);
   // La marca propia manda: su imagen del sello, si no su logo, si no el dibujo.
   const selloImg = business.brand.selloDataUrl || business.brand.logoDataUrl || "";
+  // Los premios del camino: en su lugar va un regalo, y si ya se lo ganó y no
+  // se lo han dado, el aro se pinta del color de acento.
+  const premios = premiosDe(L);
+  const dados = customer.premiosUsados ?? [];
+  // El premio más cercano: el que ya se ganó y no le han dado, o el siguiente.
+  const debido = premioPendiente(business, customer);
+  const proximo = siguientePremio(business, customer);
   const pinta = pintaSello({
     marca: business.brand.primary,
     tinta: business.brand.onPrimary,
@@ -80,6 +90,8 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
           {Array.from({ length: goal }, (_, i) => {
             const isFilled = i < filled;
             const isNew = justStamped && i === filled - 1;
+            const premio = premios.find((x) => x.en === i + 1);
+            const debido = Boolean(premio) && isFilled && !dados.includes(i + 1);
             return (
               <div key={i} className="aspect-square grid place-items-center max-h-16">
                 <div className="relative" style={{ width: "78%", height: "78%", maxWidth: 52, maxHeight: 52 }}>
@@ -87,18 +99,22 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
                     className={`size-full rounded-full grid place-items-center overflow-hidden ${isNew ? "anim-estampa" : ""}`}
                     style={{
                       background: isFilled ? pinta.fondoPuesto : pinta.fondoPendiente,
-                      border: isFilled
-                        ? pinta.aroPuesto === "none"
-                          ? "none"
-                          : `2px solid ${pinta.aroPuesto}`
-                        : `2px solid ${pinta.aroPendiente}`,
-                      color: isFilled ? pinta.dibujoPuesto : pinta.dibujoPendiente,
+                      border: debido
+                        ? `3px solid ${business.brand.accent}`
+                        : isFilled
+                          ? pinta.aroPuesto === "none"
+                            ? "none"
+                            : `2px solid ${pinta.aroPuesto}`
+                          : `2px solid ${pinta.aroPendiente}`,
+                      color: premio && !isFilled ? business.brand.accent : isFilled ? pinta.dibujoPuesto : pinta.dibujoPendiente,
                       opacity: isFilled ? 1 : pinta.opacidadPendiente,
                       transition: "all .3s",
                     }}
                     aria-label={isFilled ? "Sello" : "Sello pendiente"}
                   >
-                    {selloImg ? (
+                    {premio ? (
+                      <IconGift size={22} className={isFilled ? "" : "opacity-90"} />
+                    ) : selloImg ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={selloImg} alt="" className="size-[68%] object-contain" />
                     ) : (
@@ -136,6 +152,8 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
           ) : (
             <>Cada punto vale {mxnC(L.valorPuntoCentavos)}. Te faltan {Math.max(0, barGoal - customer.stamps)} puntos para usarlos.</>
           )
+        ) : debido ? (
+          <span className="font-semibold">¡Te ganaste {debido.que}! Pídelo al pagar.</span>
         ) : left <= 0 ? (
           <span className="font-semibold">¡Tu premio está listo! Muéstralo al pagar: {reward}.</span>
         ) : isPoints ? (
@@ -144,7 +162,10 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
           </>
         ) : (
           <>
-            {left === 1 ? `Te falta 1 ${unidad}` : `Te faltan ${left} ${unidadPlural(unidad)}`} para <span className="font-semibold">{reward}</span>
+            {proximo && proximo.faltan === 1
+              ? `Te falta 1 ${unidad}`
+              : `Te faltan ${proximo?.faltan ?? left} ${unidadPlural(unidad)}`}{" "}
+            para <span className="font-semibold">{proximo?.que ?? reward}</span>
           </>
         )}
       </div>
