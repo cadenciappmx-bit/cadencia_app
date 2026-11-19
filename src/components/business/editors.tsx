@@ -8,6 +8,7 @@ import { fillTemplate } from "@/lib/analytics";
 import { balanceText, earnFor, earnLabel, expiryRuleText, MECANICA_LABEL, mxnC, unidadPlural } from "@/lib/loyalty";
 import type { AntiFraudRules, Business, Customer, Giro, LoyaltyConfig, Mecanica, MessageTemplates, Tono } from "@/lib/types";
 import { SELLOS, selloDe } from "@/lib/sellos";
+import { enlaceDeMapa, esEnlaceCorto, leerPunto, puntoComoTexto } from "@/lib/ubicacion";
 import { TelefonoInput } from "@/components/ui/TelefonoInput";
 import { LADA_POR_OMISION } from "@/lib/telefono";
 import { SelloIcon } from "@/components/loyalty/SelloIcon";
@@ -29,6 +30,66 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
       {children}
       {error ? <p className="text-alerta text-sm mt-1.5">{error}</p> : hint ? <p className="text-pizarra text-sm mt-1.5">{hint}</p> : null}
     </div>
+  );
+}
+
+/** El punto del local, que es lo que hace que la tarjeta guardada aparezca
+ *  cuando el cliente pasa cerca. Nadie se sabe sus coordenadas, así que se
+ *  acepta pegar el enlace de Google Maps y de ahí se sacan. */
+function UbicacionField({ b, up }: StepProps) {
+  const [texto, setTexto] = useState("");
+  const [error, setError] = useState("");
+  const punto = b.coords;
+
+  const poner = (valor: string) => {
+    setTexto(valor);
+    setError("");
+    if (!valor.trim()) return;
+    const p = leerPunto(valor);
+    if (p) {
+      up({ coords: p });
+      setTexto("");
+    } else if (esEnlaceCorto(valor)) {
+      setError("Ese enlace es de los cortos. Ábrelo en el navegador y copia la dirección larga que queda arriba.");
+    } else {
+      setError("No encontré el punto ahí. Pega el enlace de Google Maps o las coordenadas, así: 29.0729, -110.9559");
+    }
+  };
+
+  return (
+    <Field
+      label="Ubicación del local"
+      hint="Opcional. Con ella, la tarjeta guardada le aparece al cliente cuando pasa cerca."
+      htmlFor="f-coords"
+    >
+      {punto ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="rounded-full bg-crema border border-linea px-3 h-11 inline-flex items-center font-medium tabular">
+            {puntoComoTexto(punto)}
+          </span>
+          <a href={enlaceDeMapa(punto)} target="_blank" rel="noreferrer" className="underline font-semibold text-sm">
+            Ver en el mapa
+          </a>
+          <button onClick={() => up({ coords: undefined })} className="underline text-sm text-pizarra">
+            Quitar
+          </button>
+        </div>
+      ) : (
+        <>
+          <input
+            id="f-coords"
+            value={texto}
+            onChange={(e) => poner(e.target.value)}
+            placeholder="Pega aquí el enlace de Google Maps"
+            className="input"
+          />
+          {error && <p className="text-alerta text-sm mt-1.5">{error}</p>}
+          <p className="text-sm text-pizarra mt-1.5">
+            En Google Maps, busca tu local, toca <b>Compartir</b> y pega el enlace. O pega las coordenadas tal cual.
+          </p>
+        </>
+      )}
+    </Field>
   );
 }
 
@@ -84,6 +145,7 @@ export function StepDatos({ b, up, errors = {} }: StepProps) {
           <input id="f-ciudad" value={b.city} onChange={(e) => up({ city: e.target.value })} placeholder="Ej. Hermosillo, Son." className="input" />
         </Field>
       </div>
+      <UbicacionField b={b} up={up} />
       <Field label="Horario" htmlFor="f-hor">
         <input id="f-hor" value={b.hours} onChange={(e) => up({ hours: e.target.value })} placeholder="Lun a sáb 9:00–20:00" className="input" />
       </Field>

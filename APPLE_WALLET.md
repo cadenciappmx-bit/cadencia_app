@@ -152,12 +152,27 @@ saldo y el mismo QR que lee el escáner.
   nueva. Las tres cosas se identifican con el token de la sesión del cliente,
   que el pase lleva adentro.
 - `src/lib/wallet/apple-push.ts` — el aviso a Apple (APNs) cuando el saldo
-  cambia, con el mismo certificado. Lo dispara `/api/wallet/sync` desde el
+  cambia o cuando el negocio manda una promo, con el mismo certificado. Lo dispara `/api/wallet/sync` desde el
   escáner, igual que el de Google.
 - `supabase/migrations/…_pases_apple.sql` — dónde se guardan los registros de
   cada iPhone, y la marca de "esta tarjeta cambió".
 - El QR del pase es el mismo que ya lee tu escáner (`cadencia:<local>:<código>`),
   así que no hay nada nuevo que aprender en caja.
+
+## Avisos y ubicación
+
+Apple no tiene "mandar una notificación" suelta. Lo que hay es esto, y es lo
+que usamos:
+
+- **Al pasar cerca:** el pase lleva `locations` (hasta 10 puntos), `maxDistance`
+  y `relevantText`. iOS enseña la tarjeta en la pantalla de bloqueo con ese
+  texto cuando el cliente anda cerca. Sale de la ubicación que el negocio pone
+  en Ajustes → Negocio; sin ella, no se activa.
+- **Una promo:** el pase lleva un campo con `changeMessage: "%@"`. Cuando el
+  pase se actualiza y ese campo **cambia de valor**, iOS muestra el aviso con
+  el texto nuevo. Por eso el aviso vive en el negocio (`config.aviso`) y el
+  pase lo recoge al rearmarse. Si no cambia el valor, no hay aviso: así lo
+  define Apple.
 
 ## Pendiente
 

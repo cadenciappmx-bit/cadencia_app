@@ -14,7 +14,7 @@ import { useSyncExternalStore } from "react";
 import { createSeed, DB_VERSION, demoBusinesses } from "./seed";
 import { newId } from "./giros";
 import type {
-  Business, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, Redemption, Review, TapEvent, Visit,
+  Aviso, Business, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, Redemption, Review, TapEvent, Visit,
 } from "./types";
 import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC } from "./loyalty";
 import { supabase, supabaseConfigured } from "./supabase/client";
@@ -510,6 +510,19 @@ const local = {
     });
   },
 
+  async enviarAviso(texto: string, dias = 7): Promise<{ ok: true; google: string; apple: number } | { ok: false; reason: string }> {
+    const t = texto.trim();
+    if (t.length < 3) return { ok: false, reason: "Escribe el aviso." };
+    const hasta = new Date(Date.now() + Math.max(1, dias) * 86_400_000).toISOString();
+    local.updateBusiness({ aviso: { texto: t, hasta, enviado: new Date().toISOString() } });
+    return { ok: true, google: "demo", apple: 0 };
+  },
+
+  avisos(): Aviso[] {
+    const b = active().business;
+    return b.aviso ? [{ id: "demo", texto: b.aviso.texto, hasta: b.aviso.hasta, enviadoEn: b.aviso.enviado }] : [];
+  },
+
   tap(button: TapEvent["button"]) {
     const businessId = active().business.id;
     setFull((f) => ({ ...f, taps: [...f.taps, { businessId, at: new Date().toISOString(), button }] }));
@@ -960,6 +973,49 @@ const api = {
     } catch {
       return null;
     }
+  },
+
+  /** Avisar por la tarjeta: una promo a quien ya la guardó. El freno (uno al
+   *  día, seis al mes) lo aplica el servidor, no esta pantalla. */
+  async enviarAviso(texto: string, dias = 7): Promise<{ ok: true; google: string; apple: number } | { ok: false; reason: string }> {
+    if (remote.mode !== "dueno") return local.enviarAviso(texto, dias);
+    const slug = R().business.slug;
+    try {
+      const { data } = await supabase().auth.getSession();
+      const t = data.session?.access_token;
+      if (!t) return { ok: false, reason: "Vuelve a entrar a tu cuenta." };
+      const r = await fetch("/api/wallet/aviso", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+        body: JSON.stringify({ slug, texto, dias }),
+      });
+      const d = (await r.json()) as { ok?: boolean; motivo?: string; google?: string; apple?: number };
+      if (!d.ok) return { ok: false, reason: d.motivo ?? "No pudimos mandar el aviso." };
+      await reloadOwner();
+      return { ok: true, google: d.google ?? "", apple: d.apple ?? 0 };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  /** Los avisos que ya se mandaron, para no repetirse. */
+  async listarAvisos(): Promise<Aviso[]> {
+    if (remote.mode !== "dueno") return local.avisos();
+    const { data } = await supabase()
+      .from("avisos")
+      .select("id, texto, hasta, enviado_en, enviado_por, google, apple")
+      .eq("negocio_id", R().business.id)
+      .order("enviado_en", { ascending: false })
+      .limit(12);
+    return (data ?? []).map((a: Record<string, unknown>) => ({
+      id: String(a.id),
+      texto: String(a.texto),
+      hasta: String(a.hasta),
+      enviadoEn: String(a.enviado_en),
+      enviadoPor: (a.enviado_por as string) ?? "",
+      google: (a.google as string) ?? "",
+      apple: Number(a.apple ?? 0),
+    }));
   },
 
   /** Dirección del archivo .pkpass de quien pide su tarjeta, ya revisada.

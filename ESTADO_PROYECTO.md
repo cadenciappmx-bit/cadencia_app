@@ -11,7 +11,7 @@ en su panel a quién atender hoy.
 - **Repositorio:** `cadenciappmx-bit/cadencia_app`
 - **Sitio:** https://www.appcadencia.com — dominio propio (Hostinger lleva el DNS) servido por Vercel,
   plan gratis durante el piloto ($20 al mes cuando empiece a cobrar). Publica solo con cada push.
-- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 13 migraciones aplicadas
+- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 14 migraciones aplicadas
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
 **Las dos carteras ya quedaron.**
@@ -53,6 +53,12 @@ tener la tarjeta en las dos carteras y que todo sea real.
   cartera, no una imagen nuestra), contador compacto (`2/6`), una tira de sellos que se vuelve a
   dibujar con cada visita con el color y el dibujo de cada local, el regalo en el último lugar,
   recompensa, titular y el QR con el código debajo. Sigue el documento de producto del pase.
+- **Avisos por la cartera:** el negocio manda una promo desde el panel y le llega al teléfono de quien
+  ya guardó su tarjeta, sin apps y sin pedirle su WhatsApp. En Google es un mensaje con notificación;
+  en Apple, un campo del pase que al cambiar hace que iOS muestre el aviso. Tope de uno al día y seis
+  al mes, con registro de qué se mandó y qué contestó cada cartera.
+- **La tarjeta aparece al pasar cerca:** con la ubicación del local (Ajustes → Negocio), el pase de
+  Apple la enseña en la pantalla de bloqueo y Google manda su aviso de cercanía.
 - **Quien trae el pase no vuelve a escribir nada:** el enlace del reverso abre su tarjeta en línea ya
   identificada, con su sesión adentro, y la dirección se limpia sola.
 - **Tarjeta en Apple Wallet, en vivo:** el pase se arma, se firma (PKCS#7 con el certificado del
@@ -89,6 +95,8 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - **El botón oficial de una cartera solo se muestra cuando de verdad guarda el pase.**
 - **Al regenerar funciones de Postgres, partir de la versión vigente**, no de la migración original:
   así se perdieron una vez el freno por IP y la redacción de los intentos.
+- **Los avisos por la cartera tienen freno: uno al día, seis al mes.** No es un capricho: una lista
+  que recibe promos a diario se apaga sola, y las carteras marcan al emisor que abusa.
 - **Las imágenes del pase van a sangre y sin bordes.** Cada cartera las encaja en su franja
   estirando y recortando; un panel con esquinas sale mordido en el teléfono aunque aquí se vea bien.
 - **La demo debe seguir funcionando siempre**, es la herramienta de venta en persona.
@@ -107,7 +115,7 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - `src/lib/wallet/apple.tsx` · `apple-firma.ts` · `apple-pase.ts` · `apple-push.ts` · `apple-wwdr.ts`
   — el pase de Apple: contenido, firma, armado y aviso. `src/app/api/wallet/` — las rutas de ambas.
 - `src/app/panel/escaner/page.tsx` — el mostrador: sumar, canjear, deshacer y reconectar.
-- `supabase/migrations/*.sql` (13) · `supabase/tests/*.sql` (8) · `supabase/README.md`
+- `supabase/migrations/*.sql` (14) · `supabase/tests/*.sql` (9) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 - `.env.production` — datos públicos de Supabase y el ID de emisor de Google.
 
@@ -118,11 +126,13 @@ tener la tarjeta en las dos carteras y que todo sea real.
 
 Todas pasaron; no hay errores conocidos pendientes.
 
-- **SQL (8 archivos), en un Postgres local y en la base real, dentro de transacciones que se
+- **SQL (9 archivos), en un Postgres local y en la base real, dentro de transacciones que se
   revierten:** reglas contra trampas, canjes, vencimientos, aislamiento entre negocios, bloqueo del
   PIN, freno de solicitudes, teléfonos de varios países, el código del mostrador, deshacer canjes y
   los pases de Apple (25 revisiones: quién puede registrar un pase, qué ve cada aparato, qué ve cada
-  dueño y cuándo se considera que la tarjeta cambió). No dejan datos: la base real sigue con 3
+  dueño y cuándo se considera que la tarjeta cambió) y los avisos por la cartera (15 revisiones:
+  permiso, el freno de uno al día y seis al mes, el registro, y que el pase de Apple se entere aunque
+  el saldo no haya cambiado). No dejan datos: la base real sigue con 3
   clientes, 1 visita y 0 canjes.
 - **Google Wallet, contra una imitación de su API:** enlace firmado y verificable de 736 caracteres
   (Google pide menos de 1 800), crea el programa y la tarjeta la primera vez y después solo los

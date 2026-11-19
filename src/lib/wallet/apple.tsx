@@ -13,6 +13,7 @@ import JSZip from "jszip";
 import { ImageResponse } from "next/og";
 import type { Business, Customer } from "@/lib/types";
 import { expiryRuleText, programPromise } from "@/lib/loyalty";
+import { avisoVigente } from "@/lib/aviso";
 import { telMostrar } from "@/lib/telefono";
 import { progreso, tiraNodo } from "./tira";
 import { claridadColor, claridadMarca, marcaDelNegocio, mezclaColor, proporcion, tieneAlfa } from "./imagen";
@@ -65,6 +66,11 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
     ? `${origin}/l/${b.slug}/tarjeta?t=${token}`
     : `${origin}/l/${b.slug}`;
 
+  // El aviso vigente del negocio (una promo). Va en un campo con
+  // `changeMessage`: iOS enseña ese texto cuando el pase se actualiza, que es
+  // la única forma de avisar sin tener una app.
+  const promo = avisoVigente(b);
+
   const contacto = [b.address, b.phoneWhatsApp ? `WhatsApp ${telMostrar(b.phoneWhatsApp)}` : "", b.hours]
     .filter(Boolean)
     .join("\n");
@@ -82,6 +88,20 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
     backgroundColor: rgb(b.brand?.primary),
     foregroundColor: rgb(b.brand?.onPrimary),
     labelColor: rgb(b.brand?.onPrimary),
+    // Que la tarjeta aparezca en la pantalla de bloqueo al pasar cerca del
+    // local. Sin coordenadas, esto no se activa y el pase funciona igual.
+    ...(b.coords
+      ? {
+          locations: [
+            {
+              latitude: b.coords.lat,
+              longitude: b.coords.lng,
+              relevantText: promo || `Tu tarjeta de ${nombreCorto(b)}`,
+            },
+          ],
+          maxDistance: 150,
+        }
+      : {}),
     barcodes: [
       {
         format: "PKBarcodeFormatQR",
@@ -99,7 +119,9 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
         campo("premio", "Recompensa", recorta(L.reward || "Tu premio", 30)),
         campo("titular", "Titular", c.name.split(" ")[0]),
       ],
-      auxiliaryFields: [],
+      auxiliaryFields: promo
+        ? [{ key: "aviso", label: "Promoción", value: promo, changeMessage: "%@" }]
+        : [],
       backFields: [
         campo("programa", "Cómo funciona", programPromise(L)),
         campo("usar", "Para usarla", "Muestra el código de esta tarjeta al pagar y te suman tu visita."),

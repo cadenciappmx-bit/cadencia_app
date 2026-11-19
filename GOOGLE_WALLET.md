@@ -80,6 +80,17 @@ programa, el contador compacto (`2/6`), la recompensa y la tira de sellos como
 imagen (`heroImage`), que sale de `/api/tira/<local>`. El saldo viaja en la
 dirección de esa imagen, así que cuando cambia, Google trae la nueva.
 
+## Avisos y ubicación
+
+- **Al pasar cerca:** el programa lleva `merchantLocations` (hasta 10 puntos).
+  Google avisa cuando el cliente se queda un rato dentro de un radio que fija
+  Google, y quita el aviso cuando se va. **Ojo:** el campo viejo `locations`
+  está deprecado y la propia documentación dice que ya no dispara nada.
+- **Una promo:** `POST loyaltyClass/{id}/addMessage` con
+  `messageType: TEXT_AND_NOTIFY`, que lo deja escrito en la tarjeta y manda la
+  notificación. Va a nivel de programa, o sea a todos los clientes de ese
+  negocio, y lleva `displayInterval` para que se quite solo.
+
 ## Cómo está hecho
 
 - `src/lib/wallet/google.ts` — crea el programa y la tarjeta por la API de

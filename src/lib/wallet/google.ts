@@ -81,6 +81,10 @@ export function clase(b: Business, origin: string, nueva = false) {
     },
     hexBackgroundColor: color(b.brand.primary),
     countryCode: "MX",
+    // Google avisa cuando el cliente se queda un rato dentro de un radio que
+    // fija Google. El campo viejo (`locations`) quedó deprecado y ya no
+    // dispara nada; este es el que sirve.
+    ...(b.coords ? { merchantLocations: [{ latitude: b.coords.lat, longitude: b.coords.lng }] } : {}),
     ...(nueva ? { reviewStatus: "UNDER_REVIEW" } : {}),
     linksModuleData: {
       uris: [{ uri: `${origin}/l/${b.slug}`, description: "Ver el local", id: "local" }],
@@ -288,4 +292,30 @@ export async function actualizarSaldo(b: Business, c: Tarjeta, origin: string): 
   if (!r) return "error";
   if (r.status === 404) return "sin-tarjeta";
   return r.ok ? "actualizada" : "error";
+}
+
+
+// --- Avisos (promos) --------------------------------------------------------
+
+/**
+ * Manda un mensaje a todos los que guardaron la tarjeta de este negocio.
+ *
+ * `TEXT_AND_NOTIFY` es lo que lo convierte en notificación del teléfono además
+ * de dejarlo escrito en la tarjeta. Va a nivel de programa (la clase), que es
+ * justo "todos los clientes de este negocio".
+ */
+export async function mandarAviso(b: Business, texto: string, hasta: Date): Promise<{ ok: boolean; estado: number | null }> {
+  const cfg = config();
+  if (!cfg) return { ok: false, estado: null };
+  const id = idClase(cfg.emisor, b);
+  const r = await llamar("POST", `loyaltyClass/${encodeURIComponent(id)}/addMessage`, {
+    message: {
+      header: recorta(b.name, 50),
+      body: recorta(texto, 180),
+      id: `aviso-${Date.now()}`,
+      messageType: "TEXT_AND_NOTIFY",
+      displayInterval: { start: { date: new Date().toISOString() }, end: { date: hasta.toISOString() } },
+    },
+  });
+  return { ok: !!r?.ok, estado: r?.status ?? null };
 }

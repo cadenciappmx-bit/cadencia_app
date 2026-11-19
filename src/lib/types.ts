@@ -106,6 +106,12 @@ export interface Business {
   instagram?: string;
   mapsUrl?: string;
   googleReviewUrl: string;
+  // El punto del local. Con él, la tarjeta guardada aparece cuando el cliente
+  // pasa cerca; sin él, esa parte simplemente no se activa.
+  coords?: { lat: number; lng: number };
+  // El aviso que hoy viaja en la tarjeta de todos sus clientes (una promo).
+  // Se apaga solo al llegar su fecha.
+  aviso?: { texto: string; hasta: string; enviado: string };
   wifi?: { ssid: string; password: string };
   menu: MenuSource;
   services: ServiceItem[];
@@ -145,6 +151,17 @@ export interface Business {
     redes: boolean;
   };
   createdAt: string;
+}
+
+/** Un aviso ya mandado por la cartera. */
+export interface Aviso {
+  id: string;
+  texto: string;
+  hasta: string;
+  enviadoEn: string;
+  enviadoPor?: string;
+  google?: string;
+  apple?: number;
 }
 
 export interface Visit {

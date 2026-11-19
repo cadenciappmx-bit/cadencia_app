@@ -19,6 +19,7 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261118000011_lada.sql` | Teléfonos de cualquier país: se guarda el número completo con su lada |
 | `20261118000012_deshacer_canje.sql` | Deshacer un canje dentro de la ventana de minutos, con PIN |
 | `20261119000013_pases_apple.sql` | Los pases de Apple Wallet guardados en cada iPhone, y la marca de "esta tarjeta cambió" |
+| `20261119000014_avisos.sql` | Avisos por la cartera (promos), con su freno de frecuencia y su registro |
 
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).
@@ -41,7 +42,8 @@ sesión del cliente que el pase lleva adentro): `apple_registrar`, `apple_borrar
 `apple_tarjeta`. `apple_depurar` la usa el negocio para olvidar los aparatos que Apple ya no
 reconoce.
 
-**Dueño:** `crear_negocio`, `guardar_personal`, `desactivar_personal`, `cambiar_programa`, `aplicar_vencimientos`.
+**Dueño:** `crear_negocio`, `guardar_personal`, `desactivar_personal`, `cambiar_programa`, `aplicar_vencimientos`,
+`enviar_aviso` (la promo que viaja en la tarjeta, con tope de uno al día y seis al mes) y `anotar_aviso`.
 
 **Personal (requieren PIN):** `registrar_visita`, `deshacer_visita`, `canjear`, `vender_paquete`, `descontar_sesion`, `entregar_codigo`, `cambiar_telefono`, `deshacer_canje`.
 

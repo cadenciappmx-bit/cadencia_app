@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { panelMetrics, relDays, staffReport, todayView, type CustomerStats } from "@/lib/analytics";
 import { saldoTexto } from "@/lib/giros";
@@ -13,6 +13,8 @@ import { amountText } from "@/lib/loyalty";
 
 export default function HoyPage() {
   const { db, resolveReview } = useStore();
+  // Una sola marca de tiempo por pintada, para saber si la promo sigue viva.
+  const [ahora] = useState(() => Date.now());
   const now = useMemo(() => new Date(), []);
   const t = useMemo(() => todayView(db, now), [db, now]);
   const m = useMemo(() => panelMetrics(db, now), [db, now]);
@@ -21,6 +23,9 @@ export default function HoyPage() {
   const fecha = now.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
   const pendientes =
     t.birthdaysToday.length + t.nearReward.length + Math.min(t.missing.length, 5) + t.openComplaints.length + t.packageAlerts.length + t.expiring.length;
+
+  const promo =
+    db.business.aviso && new Date(db.business.aviso.hasta).getTime() > ahora ? db.business.aviso.texto : "";
 
   return (
     <div>
@@ -45,6 +50,19 @@ export default function HoyPage() {
         <Pulse label="Regresaron" value={m.returning30} />
         <Pulse label="Volvieron por tu mensaje" value={m.returnedThanksToContact} />
       </div>
+
+      {/* Un aviso por la tarjeta llega al teléfono de todos los que la
+          guardaron, sin pedirles nada. Es el canal más barato del negocio. */}
+      <Link
+        href="/panel/avisos"
+        className="flex items-center gap-3 rounded-3xl bg-noche text-white p-4 min-h-[64px] mb-4"
+      >
+        <IconCard size={22} />
+        <span className="flex-1">
+          <span className="font-semibold block leading-tight">{promo ? "Tu promoción está en sus tarjetas" : "Avisar por la tarjeta"}</span>
+          <span className="text-white/70 text-sm">{promo || "Una promo al teléfono de quien ya la guardó"}</span>
+        </span>
+      </Link>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section
