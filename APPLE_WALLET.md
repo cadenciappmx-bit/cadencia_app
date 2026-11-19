@@ -31,8 +31,21 @@ en Linux. En el iPhone no: ahí no hay dónde correr esto.
 1. Crea la llave y la solicitud, las dos de un jalón. Cambia el correo por el tuyo:
 
 ```bash
-openssl req -new -newkey rsa:2048 -nodes -keyout llave.pem -out solicitud.certSigningRequest -subj "/emailAddress=TUCORREO@ejemplo.com/CN=cadencia lealtad/C=MX"
+MSYS_NO_PATHCONV=1 openssl req -new -newkey rsa:2048 -nodes -keyout llave.pem -out solicitud.certSigningRequest -subj "/emailAddress=TUCORREO@ejemplo.com/CN=cadencia lealtad/C=MX"
 ```
+
+`MSYS_NO_PATHCONV=1` es para Git Bash en Windows: sin eso cree que `/emailAddress=…`
+es una carpeta y le pega `C:/Program Files/Git/` enfrente. En Mac y en Linux no
+estorba. Si de todos modos se queja, quítale el `-subj` y deja que te pregunte
+los datos (Common Name: `cadencia lealtad`; el resto da igual, Apple los
+reescribe al emitir el certificado):
+
+```bash
+openssl req -new -newkey rsa:2048 -nodes -keyout llave.pem -out solicitud.certSigningRequest
+```
+
+**`llave.pem` es la pieza que no se puede perder:** el certificado que Apple
+emita solo sirve con ella.
 
 2. En el portal, entra a tu Pass Type ID → **Create Certificate** → sube
    `solicitud.certSigningRequest` → **Continue** → **Download**. Baja un
