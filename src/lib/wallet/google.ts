@@ -74,7 +74,9 @@ export function clase(b: Business, origin: string, nueva = false) {
     issuerName: recorta(b.name, 60),
     programName: nombreCorto(b),
     programLogo: {
-      sourceUri: { uri: `${origin}/api/logo/${b.slug}` },
+      // La versión va en la dirección: si cambia el logo o cómo se arma,
+      // Google trae la imagen nueva en vez de quedarse con la de antes.
+      sourceUri: { uri: `${origin}/api/logo/${b.slug}?v=${VERSION_TIRA}` },
       contentDescription: { defaultValue: { language: "es-MX", value: `Logo de ${b.name}` } },
     },
     hexBackgroundColor: color(b.brand.primary),

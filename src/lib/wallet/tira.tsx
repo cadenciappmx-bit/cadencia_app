@@ -29,10 +29,11 @@ export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos
 
 const AMBAR = "#E39B2E";
 
-/** Sube de número cuando cambia el dibujo de la tira. Viaja en la dirección de
- *  la imagen de Google: sin eso, Google y la CDN se quedan con la de antes
- *  (la guardamos un día, a propósito, porque casi nunca cambia). */
-export const VERSION_TIRA = 3;
+/** Sube de número cuando cambia alguna imagen del pase (la tira o el logo).
+ *  Viaja en la dirección de las imágenes de Google: sin eso, Google y la CDN
+ *  se quedan con las de antes (las guardamos un día, a propósito, porque casi
+ *  nunca cambian). */
+export const VERSION_TIRA = 4;
 
 /** Cuántos sellos lleva, cuántos faltan y qué decir debajo. */
 export function progreso(b: Business, c: Tarjeta) {

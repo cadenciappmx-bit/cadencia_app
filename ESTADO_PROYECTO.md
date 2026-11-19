@@ -19,9 +19,9 @@ en su panel a quién atender hoy.
 - **Apple Wallet, terminado y probado en un iPhone de verdad:** certificado puesto en Vercel, el pase
   se guarda y **se actualiza solo**. Quedó comprobado de los dos lados: el iPhone se registró con
   nosotros y volvió a preguntar en el mismo minuto en que una visita cambió el saldo.
-- **Google Wallet:** credenciales puestas, Google nos acepta, el programa de CENPOD está creado y
-  aprobado, y existe una tarjeta emitida. Falta guardarla desde un teléfono con una cuenta de prueba
-  de la consola: hasta que Google apruebe la publicación, solo esas cuentas pueden.
+- **Google Wallet, con permiso de publicación:** Google ya nos acepta para emitir pases de verdad,
+  así que cualquier teléfono puede guardar su tarjeta, no solo las cuentas de prueba. El programa de
+  CENPOD está creado y aprobado.
 
 **Módulo en curso:** arrancar el **piloto en CENPOD**, que era la condición para salir a vender:
 tener la tarjeta en las dos carteras y que todo sea real.
@@ -66,7 +66,7 @@ tener la tarjeta en las dos carteras y que todo sea real.
 | Pendiente | Nota |
 | --- | --- |
 | Insignia oficial de Apple | Hoy el botón es nuestro. Falta bajar la de Apple, como se hizo con la de Google. |
-| Ver el diseño nuevo en Google | En Apple ya está. En Google entra con el próximo movimiento de una tarjeta guardada. |
+| Ver el diseño nuevo en Google | En Apple ya está. En Google entra con el próximo movimiento de una tarjeta ya guardada, o al volver a guardarla. |
 | Guardar un pase de Google en un teléfono | Nadie lo ha hecho con una cuenta de prueba de la consola. |
 | Aprobación de publicación de Google | Pedida o por pedir; tarda días. |
 | Envío del código por SMS o WhatsApp | Ya no bloquea: el personal lo entrega en el mostrador. |
@@ -152,8 +152,8 @@ Todas pasaron; no hay errores conocidos pendientes.
 1. Imprimir el cartel de **Ajustes → Tu stand** y ponerlo en el mostrador.
 2. Enseñarle a quien atiende las tres cosas del escáner: sumar, canjear y deshacer, cada una con su
    PIN.
-3. Cerrar Google: guardar un pase desde un teléfono con una cuenta de prueba de la consola y pedir
-   el acceso de publicación (tarda días, y hasta entonces el botón solo sirve para esas cuentas).
+3. Guardar la tarjeta en un Android cualquiera para verla con el diseño nuevo (Google ya nos dio
+   permiso de publicación, así que ya no hace falta cuenta de prueba).
 
 **Cómo verificar que quedó bien:** que en una semana el panel muestre clientes nuevos, visitas de
 varios días y al menos un canje, sin que nadie tenga que explicar nada en la caja.
