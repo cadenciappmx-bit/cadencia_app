@@ -169,6 +169,8 @@ export interface Redemption {
   centavos?: number; // valor en pesos del descuento o saldo usado
   staff?: string;
   tipo?: "canje" | "vencimiento"; // vencimiento: el sistema quitó saldo vencido
+  undoneAt?: string;
+  undoneBy?: string;
 }
 
 export interface Customer {

@@ -23,7 +23,7 @@ const parseMoney = (s: string) => {
 // Escáner web para el personal: escanea el QR de la tarjeta con la cámara
 // o busca por código / celular. Aplica las reglas del negocio en cada movimiento.
 export default function EscanerPage() {
-  const { db, addVisit, redeem, undoVisit, consumeSession: descontar, sellPackage, deliverCode, changePhone, mode, pin } = useStore();
+  const { db, addVisit, redeem, undoVisit, undoRedeem, consumeSession: descontar, sellPackage, deliverCode, changePhone, mode, pin } = useStore();
   const b = db.business;
   const L = b.loyalty;
   const R = b.rules;
@@ -162,15 +162,31 @@ export default function EscanerPage() {
     setSelling(false);
   };
 
-  // Movimientos de hoy en este negocio (para deshacer errores).
+  // Movimientos de hoy en este negocio (para deshacer errores): visitas y canjes
+  // en una sola lista, porque en el mostrador son lo mismo, un movimiento.
   const recent = useMemo(() => {
-    const today = new Date().toDateString();
-    return db.allVisits
-      .filter((v) => new Date(v.at).toDateString() === today)
+    const hoy = new Date().toDateString();
+    const visitas = db.allVisits
+      .filter((v) => new Date(v.at).toDateString() === hoy)
+      .map((v) => ({
+        clase: "visita" as const, id: v.id, at: v.at, customerId: v.customerId, staff: v.staff,
+        undoneAt: v.undoneAt, undoneBy: v.undoneBy,
+        que: v.packageId ? "sesión de paquete" : isCash ? `+${mxnC(v.stamps)}` : `+${earnLabel(L, v.stamps)}`,
+        detalle: [v.spent ? mxn(v.spent) : "", v.ticket ? `ticket ${v.ticket}` : ""].filter(Boolean).join(" · "),
+      }));
+    const canjes = db.redemptions
+      .filter((r) => r.tipo !== "vencimiento" && new Date(r.at).toDateString() === hoy)
+      .map((r) => ({
+        clase: "canje" as const, id: r.id, at: r.at, customerId: r.customerId, staff: r.staff ?? "",
+        undoneAt: r.undoneAt, undoneBy: r.undoneBy,
+        que: `canjeó ${r.reward}`,
+        detalle: "",
+      }));
+    return [...visitas, ...canjes]
       .sort((x, y) => y.at.localeCompare(x.at))
       .slice(0, 8)
-      .map((v) => ({ v, c: db.customers.find((c) => c.id === v.customerId) }));
-  }, [db.allVisits, db.customers]);
+      .map((m) => ({ m, c: db.customers.find((c) => c.id === m.customerId) }));
+  }, [db.allVisits, db.redemptions, db.customers, isCash, L]);
 
   const actionLabel = isCash ? "Guardar cashback" : L.mecanica === "puntos" ? "Sumar puntos" : L.unidad === "sello" ? "Sumar sello" : `Sumar ${L.unidad}`;
   const maxUse = selected ? (isCash ? selected.saldoCentavos : selected.stamps) : 0;
@@ -500,30 +516,31 @@ export default function EscanerPage() {
         <section className="mt-8">
           <h2 className="font-semibold mb-2">Movimientos de hoy</h2>
           <ul className="rounded-3xl bg-white border border-linea divide-y divide-linea overflow-hidden">
-            {recent.map(({ v, c }) => {
-              const mins = (now - new Date(v.at).getTime()) / 60000;
-              const canUndo = !v.undoneAt && mins <= R.deshacerMinutos;
+            {recent.map(({ m, c }) => {
+              const mins = (now - new Date(m.at).getTime()) / 60000;
+              const canUndo = !m.undoneAt && mins <= R.deshacerMinutos;
               return (
-                <li key={v.id} className={`px-4 py-3 flex items-center gap-3 ${v.undoneAt ? "opacity-50" : ""}`}>
+                <li key={m.id} className={`px-4 py-3 flex items-center gap-3 ${m.undoneAt ? "opacity-50" : ""}`}>
                   <div className="flex-1 min-w-0 text-[15px]">
                     <div className="font-semibold truncate">
-                      {c?.name ?? "Cliente"}{" "}
-                      <span className="font-normal text-pizarra">
-                        · {v.packageId ? "sesión de paquete" : isCash ? `+${mxnC(v.stamps)}` : `+${earnLabel(L, v.stamps)}`}
-                      </span>
+                      {c?.name ?? "Cliente"} <span className="font-normal text-pizarra">· {m.que}</span>
                     </div>
                     <div className="text-sm text-pizarra">
-                      {new Date(v.at).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })} · {v.staff}
-                      {v.spent ? ` · ${mxn(v.spent)}` : ""}
-                      {v.ticket ? ` · ticket ${v.ticket}` : ""}
-                      {v.undoneAt && ` · deshecho por ${v.undoneBy}`}
+                      {new Date(m.at).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}
+                      {m.staff ? ` · ${m.staff}` : ""}
+                      {m.detalle ? ` · ${m.detalle}` : ""}
+                      {m.undoneAt && ` · deshecho por ${m.undoneBy}`}
                     </div>
                   </div>
                   {canUndo && (
                     <button
                       onClick={async () => {
-                        const r = await undoVisit(v.id, staffOk);
-                        setFeedback(r.ok ? { kind: "ok", text: "Movimiento deshecho." } : { kind: "error", text: r.reason });
+                        const r = m.clase === "canje" ? await undoRedeem(m.id, staffOk) : await undoVisit(m.id, staffOk);
+                        setFeedback(
+                          r.ok
+                            ? { kind: "ok", text: m.clase === "canje" ? "Canje deshecho, le devolvimos su saldo." : "Movimiento deshecho." }
+                            : { kind: "error", text: r.reason },
+                        );
                       }}
                       className="h-10 px-3 rounded-full border border-linea text-sm font-semibold shrink-0"
                     >

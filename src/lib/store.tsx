@@ -390,7 +390,7 @@ const local = {
       r = { ...base, reward: `Descuento de ${mxnC(use * L.valorPuntoCentavos)}`, puntos: use, centavos: use * L.valorPuntoCentavos };
     } else {
       patchC = { stamps: c.stamps - L.goal };
-      r = { ...base, reward: L.reward, puntos: L.mecanica === "puntos" ? L.goal : undefined };
+      r = { ...base, reward: L.reward, puntos: L.goal };
     }
     setFull((f) => ({
       ...f,
@@ -398,6 +398,30 @@ const local = {
       redemptions: [...f.redemptions, r],
     }));
     return { ok: true, redemption: r };
+  },
+
+  undoRedeem(id: string, by = "Personal"): { ok: true } | { ok: false; reason: string } {
+    const { business, redemptions } = active();
+    const r = redemptions.find((x) => x.id === id);
+    if (!r || r.undoneAt) return { ok: false, reason: "Ese movimiento ya no existe." };
+    if (r.tipo === "vencimiento") return { ok: false, reason: "Los vencimientos no se deshacen desde aquí." };
+    const mins = (Date.now() - new Date(r.at).getTime()) / 60000;
+    if (mins > business.rules.deshacerMinutos)
+      return { ok: false, reason: `Solo se puede deshacer en los primeros ${business.rules.deshacerMinutos} minutos.` };
+    const esCash = business.loyalty.mecanica === "cashback";
+    const devuelto = (esCash ? r.centavos : r.puntos) ?? 0;
+    setFull((f) => ({
+      ...f,
+      redemptions: f.redemptions.map((x) => (x.id === id ? { ...x, undoneAt: new Date().toISOString(), undoneBy: by } : x)),
+      customers: f.customers.map((x) =>
+        x.id === r.customerId
+          ? esCash
+            ? { ...x, saldoCentavos: (x.saldoCentavos ?? 0) + devuelto }
+            : { ...x, stamps: x.stamps + devuelto }
+          : x,
+      ),
+    }));
+    return { ok: true };
   },
 
   // Cambia la configuración del programa. Si cambia la forma de ganar,
@@ -981,6 +1005,23 @@ const api = {
       if (!r.ok) return { ok: false, reason: r.motivo };
       await reloadOwner();
       if (cliente) avisarWallet(cliente);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async undoRedeem(id: string, by = "Personal"): Promise<{ ok: true } | { ok: false; reason: string }> {
+    if (remote.mode !== "dueno") return local.undoRedeem(id, by);
+    if (!remote.pin) return { ok: false, reason: "Elige quién atiende y escribe su PIN." };
+    try {
+      const canje = R().redemptions.find((x) => x.id === id);
+      const r = await rpc<Record<string, any>>("deshacer_canje", {
+        p_canje: id, p_personal: remote.pin.personalId, p_pin: remote.pin.pin,
+      });
+      if (!r.ok) return { ok: false, reason: r.motivo };
+      await reloadOwner();
+      if (canje) avisarWallet(canje.customerId);
       return { ok: true };
     } catch (e) {
       return { ok: false, reason: msg(e) };

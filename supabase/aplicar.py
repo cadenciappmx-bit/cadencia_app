@@ -13,7 +13,7 @@ req = urllib.request.Request(
 )
 try:
     with urllib.request.urlopen(req) as r:
-        print("OK", r.status, r.read().decode()[:2000])
+        print("OK", r.status, r.read().decode()[:60000])
 except urllib.error.HTTPError as e:
     msg = json.loads(e.read().decode()).get("message", "")
     i = msg.find("RESULTADO ")

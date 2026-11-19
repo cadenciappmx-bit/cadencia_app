@@ -39,7 +39,8 @@ página real abre bien en celular.
 - **Motor de lealtad configurable:** sellos, puntos por gasto, cashback en pesos y paquetes de
   sesiones. Se cambia de mecánica convirtiendo los saldos de los clientes.
 - **Reglas contra trampas** en el servidor: visitas por día, monto mínimo y máximo, tope por visita,
-  ticket único, deshacer con registro y alerta por empleado.
+  ticket único y alerta por empleado. **Visitas y canjes se deshacen** dentro de la ventana de
+  minutos que elija el negocio, con PIN y dejando registro de quién lo hizo.
 - **Vencimiento de saldos** por inactividad o por antigüedad de lo ganado, con aviso configurable y
   corrida diaria con `pg_cron`.
 - **Alta de negocio en 15 minutos** (`/alta`) y **Ajustes** (`/panel/ajustes`) con todo editable,
@@ -73,7 +74,6 @@ página real abre bien en celular.
 | Aprobación de publicación de Google | Pedida o por pedir; tarda días. Hasta entonces, solo guardan el pase las cuentas con acceso en la consola. |
 | Apple Wallet | Necesita cuenta de Apple Developer, US$99 al año. Es la mitad iPhone del asunto. |
 | App de iOS con App Clip y NFC | Fase v2 del documento; no existe código todavía. |
-| Deshacer canjes | Solo se pueden deshacer visitas. |
 | Precios de los planes | Se definen después del piloto; la landing dice "precio en tu visita". |
 
 ## Decisiones que hay que respetar

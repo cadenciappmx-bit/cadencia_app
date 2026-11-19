@@ -52,6 +52,8 @@ const toRedemption = (r: Row): Redemption => ({
   centavos: r.centavos ?? undefined,
   staff: r.personal_nombre ?? undefined,
   tipo: r.tipo,
+  undoneAt: r.deshecha_en ?? undefined,
+  undoneBy: r.deshecha_por ?? undefined,
 });
 
 const toPackage = (r: Row): CustomerPackage => ({

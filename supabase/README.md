@@ -17,6 +17,7 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261118000009_redaccion_intentos.sql` | "Te queda 1 intento" en vez de "Te quedan 1 intentos" |
 | `20261118000010_ayudar_cliente.sql` | El personal entrega el código de acceso y puede corregir el número de un cliente |
 | `20261118000011_lada.sql` | Teléfonos de cualquier país: se guarda el número completo con su lada |
+| `20261118000012_deshacer_canje.sql` | Deshacer un canje dentro de la ventana de minutos, con PIN |
 
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).
@@ -36,13 +37,12 @@ Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 
 **Dueño:** `crear_negocio`, `guardar_personal`, `desactivar_personal`, `cambiar_programa`, `aplicar_vencimientos`.
 
-**Personal (requieren PIN):** `registrar_visita`, `deshacer_visita`, `canjear`, `vender_paquete`, `descontar_sesion`, `entregar_codigo`, `cambiar_telefono`.
+**Personal (requieren PIN):** `registrar_visita`, `deshacer_visita`, `canjear`, `vender_paquete`, `descontar_sesion`, `entregar_codigo`, `cambiar_telefono`, `deshacer_canje`.
 
 ## Pendiente
 
 - Envío real del código por SMS/WhatsApp. Mientras tanto, el personal lo entrega en el mostrador
   con su PIN (`entregar_codigo`).
-- Deshacer canjes (hoy solo se deshacen visitas).
 
 ## Pruebas
 
