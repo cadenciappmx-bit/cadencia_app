@@ -30,7 +30,7 @@ const AMBAR = "#E39B2E";
 /** Sube de número cuando cambia el dibujo de la tira. Viaja en la dirección de
  *  la imagen de Google: sin eso, Google y la CDN se quedan con la de antes
  *  (la guardamos un día, a propósito, porque casi nunca cambia). */
-export const VERSION_TIRA = 2;
+export const VERSION_TIRA = 3;
 
 const hex = (c: string | undefined, porOmision: string) =>
   /^#[0-9a-fA-F]{6}$/.test(c ?? "") ? (c as string) : porOmision;
