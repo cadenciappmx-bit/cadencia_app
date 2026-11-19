@@ -14,7 +14,7 @@ import type { Business, Customer } from "@/lib/types";
 // De la tarjeta solo hace falta esto.
 export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos">;
 import { programPromise } from "@/lib/loyalty";
-import { progreso } from "./tira";
+import { progreso, VERSION_TIRA } from "./tira";
 import { nombreCorto } from "./apple";
 
 const API = "https://walletobjects.googleapis.com/walletobjects/v1";
@@ -61,7 +61,7 @@ function estado(b: Business, c: Tarjeta, origin: string) {
     secondaryLoyaltyPoints: { label: "Recompensa", balance: { string: recorta(b.loyalty.reward || "Tu premio", 30) } },
     heroImage: {
       // El saldo va en la dirección: si cambia, Google trae la imagen nueva.
-      sourceUri: { uri: `${origin}/api/tira/${b.slug}?n=${c.stamps}&c=${saldo}` },
+      sourceUri: { uri: `${origin}/api/tira/${b.slug}?n=${c.stamps}&c=${saldo}&v=${VERSION_TIRA}` },
       contentDescription: { defaultValue: { language: "es-MX", value: p.pie } },
     },
   };
