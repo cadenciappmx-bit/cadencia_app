@@ -26,7 +26,8 @@ export default function EntrarPage() {
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    const r = await requestCode(digits);
+    // Con lada: el servidor necesita el número completo, igual que al unirse.
+    const r = await requestCode(completo);
     if (!r.ok) return setError(r.reason);
     setError("");
     setSent(r);
@@ -79,7 +80,7 @@ export default function EntrarPage() {
                 </p>
               )
             )}
-            <button type="submit" disabled={digits.length !== 10} className="w-full h-14 rounded-full bg-noche text-white text-lg font-semibold disabled:opacity-40">
+            <button type="submit" disabled={lada === "52" ? digits.length !== 10 : digits.length < 6} className="w-full h-14 rounded-full bg-noche text-white text-lg font-semibold disabled:opacity-40">
               Enviarme un código
             </button>
             <p className="text-sm text-pizarra text-center">
