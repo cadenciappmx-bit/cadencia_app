@@ -1,12 +1,13 @@
 # Tarjeta en Apple Wallet
 
 La versión para iPhone de lo que ya funciona en Google. A diferencia de Google,
-Apple cobra (**cuenta de desarrollador, US$99 al año**, ya pagada y aprobada) y
-el pase hay que firmarlo con un certificado propio.
+Apple cobra (**cuenta de desarrollador, US$99 al año**) y el pase hay que
+firmarlo con un certificado propio.
 
-**Del lado del código ya está todo:** el pase se arma, se firma, se entrega en
-`/api/wallet/apple` y el iPhone lo mantiene al día solo. Lo único que falta es
-el certificado, que nace en tu Mac y se pega en Vercel.
+**Ya está funcionando**, probado en un iPhone de verdad: el pase se guarda y se
+actualiza solo con cada visita. El certificado vence el **19 de diciembre de
+2027**; ese es el único mantenimiento, y lo de abajo son los mismos pasos para
+renovarlo.
 
 ## 1. El identificador del pase
 
@@ -151,7 +152,9 @@ saldo y el mismo QR que lee el escáner.
 
 ## Pendiente
 
-- **Nada en el código.** Falta el certificado y probarlo en un iPhone de verdad.
 - El botón usa nuestro propio diseño negro. Apple publica su insignia oficial
   ("Add to Apple Wallet") en sus lineamientos; cuando la descarguemos, se cambia
   por esa, como ya se hizo con la de Google.
+- **Renovar el certificado antes del 19 de diciembre de 2027** (y el intermedio
+  de Apple antes del 10 de diciembre de 2030). `?revisar=1` dice cuántos días
+  faltan.

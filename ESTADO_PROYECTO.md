@@ -14,15 +14,17 @@ en su panel a quién atender hoy.
 - **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 13 migraciones aplicadas
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
-**Módulo en curso:** la tarjeta en **Apple Wallet**. La cuenta de desarrollador ya quedó aprobada y
-**del lado del código está todo**: el pase se arma, se firma, se entrega y el iPhone lo mantiene al
-día solo. Falta una cosa, y es trabajo de Mac: crear el identificador del pase y su certificado, y
-pegar cuatro variables en Vercel. Los pasos, uno por uno, están en `APPLE_WALLET.md`.
+**Las dos carteras ya quedaron.**
 
-**Google Wallet ya quedó.** Credenciales puestas, Google nos acepta (entra y tiene permiso sobre el
-emisor), el programa de CENPOD está creado y aprobado, y existe una tarjeta emitida. Falta que alguien
-la guarde desde un teléfono con una cuenta de prueba: hasta que Google apruebe la publicación, solo
-pueden hacerlo las cuentas con acceso en la consola.
+- **Apple Wallet, terminado y probado en un iPhone de verdad:** certificado puesto en Vercel, el pase
+  se guarda y **se actualiza solo**. Quedó comprobado de los dos lados: el iPhone se registró con
+  nosotros y volvió a preguntar en el mismo minuto en que una visita cambió el saldo.
+- **Google Wallet:** credenciales puestas, Google nos acepta, el programa de CENPOD está creado y
+  aprobado, y existe una tarjeta emitida. Falta guardarla desde un teléfono con una cuenta de prueba
+  de la consola: hasta que Google apruebe la publicación, solo esas cuentas pueden.
+
+**Módulo en curso:** arrancar el **piloto en CENPOD**, que era la condición para salir a vender:
+tener la tarjeta en las dos carteras y que todo sea real.
 
 ## Qué quedó implementado
 
@@ -47,18 +49,16 @@ pueden hacerlo las cuentas con acceso en la consola.
   PNG con transparencia), con vista previa en vivo.
 - **Tarjeta en Google Wallet:** crea el programa y la tarjeta por la API, arma el enlace firmado y
   pone el saldo al día tras cada movimiento. Usa el botón oficial, solo cuando de verdad guarda.
-- **Tarjeta en Apple Wallet:** el pase se arma, se firma (PKCS#7 con el certificado del Pass Type
-  ID) y se descarga desde la tarjeta del cliente. Se actualiza solo: el iPhone registra el pase, le
-  avisamos por APNs cuando el saldo cambia y él viene por la versión nueva. El aviso y el de Google
-  salen del mismo lugar (`/api/wallet/sync`) cuando el mostrador suma o canjea.
+- **Tarjeta en Apple Wallet, en vivo:** el pase se arma, se firma (PKCS#7 con el certificado del
+  Pass Type ID) y se descarga desde la tarjeta del cliente. Se actualiza solo: el iPhone registra el
+  pase, le avisamos por APNs cuando el saldo cambia y él viene por la versión nueva. El aviso y el
+  de Google salen del mismo lugar (`/api/wallet/sync`) cuando el mostrador suma o canjea.
 - **Landing, soporte y aviso de privacidad**, más la demo de 3 teléfonos en `/demo`.
 
 ## Qué sigue incompleto
 
 | Pendiente | Nota |
 | --- | --- |
-| Certificado del pase de Apple | Se crea en el Mac y se pega en Vercel (`APPLE_WALLET.md`). Sin él, iOS rechaza el pase. |
-| Probar el pase en un iPhone | Con el certificado puesto: que se guarde, y que al sumar una visita cambie solo. |
 | Insignia oficial de Apple | Hoy el botón es nuestro. Falta bajar la de Apple, como se hizo con la de Google. |
 | Guardar un pase de Google en un teléfono | Nadie lo ha hecho con una cuenta de prueba de la consola. |
 | Aprobación de publicación de Google | Pedida o por pedir; tarda días. |
@@ -117,7 +117,10 @@ Todas pasaron; no hay errores conocidos pendientes.
 - **Google Wallet, contra una imitación de su API:** enlace firmado y verificable de 736 caracteres
   (Google pide menos de 1 800), crea el programa y la tarjeta la primera vez y después solo los
   actualiza. Contra Google de verdad: entra, tiene permiso y la clase quedó `approved`.
-- **Apple Wallet, con un certificado de mentiras hecho para la prueba:** la firma es un PKCS#7
+- **Apple Wallet, en producción y en un iPhone de verdad:** el pase se guardó, el teléfono quedó
+  registrado y al sumar una visita el saldo del pase cambió solo (el registro del aparato y la
+  consulta de vuelta quedaron en la base, en el mismo minuto del cambio). Antes de eso, **con un
+  certificado de mentiras hecho para la prueba:** la firma es un PKCS#7
   desprendido que `openssl` verifica contra su cadena, con los tres atributos firmados y SHA-256. Y
   de punta a punta contra la base real (con un local de prueba que se borró después): el pase se
   descarga firmado y con su dirección de actualizaciones, el iPhone se registra (201, y 200 la
@@ -133,21 +136,13 @@ Todas pasaron; no hay errores conocidos pendientes.
 
 ## Siguiente paso exacto
 
-**El certificado del pase de Apple**, que es lo único que falta del módulo en curso. Todo está en
-`APPLE_WALLET.md`, en orden:
+**Arrancar el piloto en CENPOD**, que ya no depende de nada técnico:
 
-1. En `developer.apple.com/account` → **Identifiers**, crear un **Pass Type ID**
-   (`pass.com.appcadencia.lealtad`) y anotar el **Team ID**.
-2. Crear la llave y la solicitud con una orden de `openssl` (sirve en Mac, en Windows con Git Bash
-   o en Linux; no hace falta la Mac), subir la solicitud al portal, bajar el `.cer` y pasarlo a
-   texto con otra orden. También está el camino largo por Acceso a Llaveros, para la Mac.
-3. Pegar `APPLE_PASS_TYPE_ID`, `APPLE_TEAM_ID`, `APPLE_PASS_CERT` y `APPLE_PASS_KEY` en Vercel y
-   volver a publicar.
+1. Imprimir el cartel de **Ajustes → Tu stand** y ponerlo en el mostrador.
+2. Enseñarle a quien atiende las tres cosas del escáner: sumar, canjear y deshacer, cada una con su
+   PIN.
+3. Cerrar Google: guardar un pase desde un teléfono con una cuenta de prueba de la consola y pedir
+   el acceso de publicación (tarda días, y hasta entonces el botón solo sirve para esas cuentas).
 
-**Cómo verificar que quedó bien:** `https://www.appcadencia.com/api/wallet/apple?revisar=1` debe
-decir `listo: true` y `coincide: true`. Después, desde un iPhone, tocar **Agregar a Apple Wallet** en
-la tarjeta de un cliente: el pase se guarda, y al sumarle una visita en el escáner el saldo del pase
-cambia solo.
-
-**Mientras tanto, sin depender de Apple:** cerrar Google guardando un pase desde un teléfono con
-cuenta de prueba, y arrancar el piloto en CENPOD imprimiendo el cartel de Ajustes → Tu stand.
+**Cómo verificar que quedó bien:** que en una semana el panel muestre clientes nuevos, visitas de
+varios días y al menos un canje, sin que nadie tenga que explicar nada en la caja.
