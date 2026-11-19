@@ -49,10 +49,10 @@ tener la tarjeta en las dos carteras y que todo sea real.
   PNG con transparencia), con vista previa en vivo.
 - **Tarjeta en Google Wallet:** crea el programa y la tarjeta por la API, arma el enlace firmado y
   pone el saldo al día tras cada movimiento. Usa el botón oficial, solo cuando de verdad guarda.
-- **El pase se ve como la marca del negocio, en las dos carteras:** logo con el nombre (no
-  iniciales), contador compacto (`2/6`), una tira de sellos que se vuelve a dibujar con cada visita
-  con el color y el dibujo de cada local, recompensa, titular y el QR con el código debajo. Sigue el
-  documento de producto del pase.
+- **El pase se ve como la marca del negocio, en las dos carteras:** el nombre arriba (lo escribe la
+  cartera, no una imagen nuestra), contador compacto (`2/6`), una tira de sellos que se vuelve a
+  dibujar con cada visita con el color y el dibujo de cada local, el regalo en el último lugar,
+  recompensa, titular y el QR con el código debajo. Sigue el documento de producto del pase.
 - **Quien trae el pase no vuelve a escribir nada:** el enlace del reverso abre su tarjeta en línea ya
   identificada, con su sesión adentro, y la dirección se limpia sola.
 - **Tarjeta en Apple Wallet, en vivo:** el pase se arma, se firma (PKCS#7 con el certificado del
@@ -90,6 +90,8 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - **El botón oficial de una cartera solo se muestra cuando de verdad guarda el pase.**
 - **Al regenerar funciones de Postgres, partir de la versión vigente**, no de la migración original:
   así se perdieron una vez el freno por IP y la redacción de los intentos.
+- **Las imágenes del pase van a sangre y sin bordes.** Cada cartera las encaja en su franja
+  estirando y recortando; un panel con esquinas sale mordido en el teléfono aunque aquí se vea bien.
 - **La demo debe seguir funcionando siempre**, es la herramienta de venta en persona.
 - **Español de México, cálido y directo.** Sin tecnicismos en lo que ve el usuario.
 

@@ -133,7 +133,10 @@ saldo y el mismo QR que lee el escáner.
   diseño sigue el documento de producto: logo con el nombre (no iniciales),
   contador compacto arriba (`2/6`), la tira de sellos, recompensa y titular, y
   el QR con el código debajo.
-- `src/lib/wallet/tira.tsx` — la tira de sellos, la misma que usa Google.
+- `src/lib/wallet/tira.tsx` — la tira de sellos, la misma que usa Google. Va a
+  sangre y sin bordes a propósito: cada cartera la encaja en su franja estirando
+  y recortando, así que un panel con esquinas se ve mordido. Los sellos quedan
+  dentro de un margen holgado para que el recorte solo se lleve fondo.
 - `assets/inter-*.ttf` — la letra de esas imágenes, para que el pase se vea
   como la página.
 - `src/lib/wallet/apple-firma.ts` — la firma PKCS#7 desprendida del manifiesto,
