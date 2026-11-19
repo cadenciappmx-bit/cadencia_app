@@ -26,7 +26,8 @@ variables de entorno de abajo. Mientras tanto la app funciona igual que hoy.
    pega el `client_email` de la cuenta de servicio y dale el rol de **Editor**.
 5. **Pedir publicación.** En la consola de Wallet, *Solicitar acceso de
    publicación*. Sin esto la tarjeta solo la pueden guardar las cuentas de prueba
-   que agregues. Google revisa a mano y suele tardar unos días.
+   que agregues. Google revisa a mano y suele tardar unos días. **Ya concedido**
+   para esta cuenta de emisor.
 
 ## Lo que hay que pegar en Vercel
 
@@ -54,8 +55,8 @@ botón "Agregar a Google Wallet" de la tarjeta empieza a funcionar solo.
    guardada se actualiza solo, sin abrir la página.
 4. Que te escaneen el código **desde la cartera**: es el mismo QR de la página.
 
-Mientras Google no apruebe la publicación, el paso 1 solo funciona con las
-cuentas de prueba que agregues en la consola.
+Google ya aprobó la publicación, así que el paso 1 funciona desde cualquier
+teléfono, no solo desde las cuentas de prueba de la consola.
 
 ## Estado
 
@@ -93,7 +94,7 @@ Solo aparece cuando la cuenta de emisor ya está configurada: mientras no lo
 esté, el cliente ve un botón nuestro que explica que viene en camino. Poner el
 botón oficial en algo que todavía no guarda el pase va contra sus reglas.
 
-## Pendiente antes de pedir la publicación
+## Pendiente
 
 - Tener un logo real por negocio: hoy, si el negocio no subió uno, se dibujan
   sus iniciales sobre su color.

@@ -67,8 +67,7 @@ tener la tarjeta en las dos carteras y que todo sea real.
 | --- | --- |
 | Insignia oficial de Apple | Hoy el botón es nuestro. Falta bajar la de Apple, como se hizo con la de Google. |
 | Ver el diseño nuevo en Google | En Apple ya está. En Google entra con el próximo movimiento de una tarjeta ya guardada, o al volver a guardarla. |
-| Guardar un pase de Google en un teléfono | Nadie lo ha hecho con una cuenta de prueba de la consola. |
-| Aprobación de publicación de Google | Pedida o por pedir; tarda días. |
+| Guardar un pase de Google en un teléfono | Nadie lo ha hecho todavía; ya no hace falta cuenta de prueba. |
 | Envío del código por SMS o WhatsApp | Ya no bloquea: el personal lo entrega en el mostrador. |
 | Precios de los planes | Se definen después del piloto; la landing dice "precio en tu visita". |
 
