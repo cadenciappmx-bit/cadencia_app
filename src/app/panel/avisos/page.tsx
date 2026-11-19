@@ -20,6 +20,7 @@ const EJEMPLOS = [
 ];
 
 const DIAS = [
+  { v: 1, t: "1 día" },
   { v: 3, t: "3 días" },
   { v: 7, t: "1 semana" },
   { v: 15, t: "2 semanas" },
@@ -101,7 +102,8 @@ export default function AvisosPage() {
       </div>
 
       <label className="block mt-5">
-        <span className="block font-semibold mb-1.5">Hasta cuándo se ve</span>
+        <span className="block font-semibold mb-0.5">Cuánto tiempo se ve</span>
+        <span className="block text-sm text-pizarra mb-2">Pasado ese tiempo, la promo se quita sola de la tarjeta.</span>
         <div className="flex flex-wrap gap-2">
           {DIAS.map((d) => (
             <button
