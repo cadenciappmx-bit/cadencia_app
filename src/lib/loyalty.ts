@@ -27,7 +27,8 @@ export const DEFAULT_RULES: AntiFraudRules = {
 
 export function unidadPlural(u: string) {
   if (u.endsWith("ón")) return u.replace(/ón$/, "ones");
-  return /[aeiou]$/.test(u) ? `${u}s` : `${u}es`;
+  // Con acento también es vocal: "café" → "cafés", no "cafées".
+  return /[aeiouáéíóú]$/i.test(u) ? `${u}s` : `${u}es`;
 }
 
 const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;

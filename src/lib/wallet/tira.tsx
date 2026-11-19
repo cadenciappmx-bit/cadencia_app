@@ -12,11 +12,14 @@
 //     recorte de la cartera no se lleva nada.
 //   · La franja es ancha y baja: los sellos en una sola fila salen más grandes
 //     que repartidos en dos. Solo de nueve en adelante se parten en dos filas.
+//   · Si el negocio subió su logo, ese es el sello, en todos los lugares. Nada
+//     de dibujos genéricos al lado de una marca propia.
 
 import { ImageResponse } from "next/og";
 import { fuentes } from "./fuentes";
 import { selloDe } from "@/lib/sellos";
-import { regaloDataUri, selloDataUri } from "@/lib/sellos-figuras";
+import { palomaDataUri, selloDataUri } from "@/lib/sellos-figuras";
+import { claridadColor, claridadMarca, mezclaColor, tieneAlfa } from "./imagen";
 import { canRedeem, goalFor, mxnC, unidadPlural } from "@/lib/loyalty";
 import type { Business, Customer } from "@/lib/types";
 
@@ -31,18 +34,6 @@ export const VERSION_TIRA = 2;
 
 const hex = (c: string | undefined, porOmision: string) =>
   /^#[0-9a-fA-F]{6}$/.test(c ?? "") ? (c as string) : porOmision;
-
-/** Dos colores mezclados, para el fondo de la franja: apenas más clara que el
- *  pase, sin bordes ni esquinas que la cartera pueda recortar. */
-function mezcla(a: string, b: string, t: number): string {
-  const x = parseInt(a.slice(1), 16);
-  const y = parseInt(b.slice(1), 16);
-  const c = (d: number) => {
-    const v = Math.round((((x >> d) & 255) * (1 - t)) + (((y >> d) & 255) * t));
-    return v.toString(16).padStart(2, "0");
-  };
-  return `#${c(16)}${c(8)}${c(0)}`;
-}
 
 /** El mismo color con transparencia, para los sellos que faltan. */
 function conAlfa(color: string, a: number): string {
@@ -86,13 +77,15 @@ export function progreso(b: Business, c: Tarjeta) {
 export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
   const marca = hex(b.brand?.primary, "#16233A");
   const tinta = hex(b.brand?.onPrimary, "#FFFFFF");
+  const acento = hex(b.brand?.accent, AMBAR);
+  const claridadColorAcento = claridadColor(acento);
   const p = progreso(b, c);
   const esc = alto / 144;
 
   // Todo vive dentro de un margen holgado: si la cartera recorta la imagen
   // para que cuadre en su franja, se lleva fondo y nada más.
-  const margenX = Math.round(ancho * 0.07);
-  const margenY = Math.round(alto * 0.1);
+  const margenX = Math.round(ancho * 0.06);
+  const margenY = Math.round(alto * 0.07);
   const hueco = ancho - margenX * 2;
   const pieTam = Math.round(15 * esc);
   const respiro = Math.round(8 * esc);
@@ -109,48 +102,73 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
       Math.round(66 * esc),
     ),
   );
+  // El sello es, en este orden: la imagen que subió para el sello, su logo, o
+  // el dibujo que eligió. Lo mismo en todos los lugares, puestos y pendientes.
+  const propia = b.brand?.selloDataUrl || b.brand?.logoDataUrl || "";
+  const conFondo = propia ? !tieneAlfa(propia) : false; // un JPEG trae su fondo
+  // De qué color es la tinta del logo: un logo blanco sobre un círculo blanco
+  // desaparece, y eso es justo lo que pasaba.
+  const claridad = propia ? claridadMarca(propia) ?? 0.3 : 0.3;
+  const tintaClara = claridad > 0.6;
+  const fondoPuesto = propia
+    ? tintaClara
+      ? mezclaColor(marca, "#000000", 0.22) // logo claro: moneda oscura
+      : tinta //                               logo oscuro: moneda clara
+    : tinta;
+  const fondoPendiente = propia && tintaClara ? "transparent" : conAlfa(tinta, 0.2);
   const dibujo = selloDataUri(selloDe(b), marca);
-  const dibujoTenue = selloDataUri(selloDe(b), conAlfa(tinta, 0.5));
-  const selloImg = b.brand?.selloDataUrl;
+  const dibujoTenue = selloDataUri(selloDe(b), conAlfa(tinta, 0.55));
+  const paloma = palomaDataUri(claridadColorAcento > 0.55 ? marca : "#FFFFFF");
 
   const lugar = (i: number) => {
     const puesto = i < Math.min(p.valor, p.meta);
-    const premio = i === p.meta - 1;
-    const base = {
-      width: diam, height: diam, borderRadius: diam, display: "flex",
-      alignItems: "center", justifyContent: "center",
-    } as const;
-    if (premio) {
-      return (
+    const insignia = Math.round(diam * 0.3);
+    const aro = Math.max(1, Math.round(2 * esc));
+    return (
+      <div key={i} style={{ display: "flex", position: "relative", width: diam, height: diam }}>
         <div
-          key={i}
           style={{
-            ...base,
-            background: puesto ? AMBAR : "transparent",
-            border: `${Math.max(2, Math.round(3 * esc))}px solid ${AMBAR}`,
+            width: diam, height: diam, borderRadius: diam, display: "flex",
+            alignItems: "center", justifyContent: "center", overflow: "hidden",
+            // Puesto: moneda sólida, con aro del color de acento si el logo es
+            // claro. Pendiente: hueco, con un aro discreto. La imagen es la
+            // misma en los dos; cambia cuánto se ve.
+            background: puesto ? fondoPuesto : fondoPendiente,
+            border: puesto
+              ? tintaClara && propia
+                ? `${aro}px solid ${acento}`
+                : "none"
+              : `${aro}px solid ${conAlfa(tinta, 0.34)}`,
+            opacity: puesto ? 1 : 0.5,
           }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={regaloDataUri(puesto ? marca : AMBAR)} width={Math.round(diam * 0.5)} height={Math.round(diam * 0.5)} alt="" />
+          {propia ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={propia}
+              width={conFondo ? diam : Math.round(diam * 0.68)}
+              height={conFondo ? diam : Math.round(diam * 0.68)}
+              style={{ objectFit: conFondo ? "cover" : "contain" }}
+              alt=""
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={puesto ? dibujo : dibujoTenue} width={Math.round(diam * 0.56)} height={Math.round(diam * 0.56)} alt="" />
+          )}
         </div>
-      );
-    }
-    return (
-      <div
-        key={i}
-        style={{
-          ...base,
-          background: puesto ? tinta : conAlfa(tinta, 0.12),
-          ...(puesto ? {} : { border: `${Math.max(1, Math.round(2 * esc))}px solid ${conAlfa(tinta, 0.3)}` }),
-        }}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={puesto ? selloImg || dibujo : dibujoTenue}
-          width={Math.round(diam * 0.54)}
-          height={Math.round(diam * 0.54)}
-          alt=""
-        />
+        {puesto && diam >= Math.round(30 * esc) && (
+          <div
+            style={{
+              position: "absolute", right: 0, bottom: 0,
+              width: insignia, height: insignia, borderRadius: insignia,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              background: acento,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={paloma} width={Math.round(insignia * 0.64)} height={Math.round(insignia * 0.64)} alt="" />
+          </div>
+        )}
       </div>
     );
   };
@@ -163,8 +181,9 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
     <div
       style={{
         width: "100%", height: "100%", display: "flex", fontFamily: "Inter",
-        // Una franja apenas más clara que el pase: se ve como parte de él.
-        background: mezcla(marca, tinta, 0.09), padding: `${margenY}px ${margenX}px`,
+        // El mismo fondo del pase: así no se ve un bloque pegado encima, sino
+        // una parte más de la tarjeta.
+        background: marca, padding: `${margenY}px ${margenX}px`,
       }}
     >
       <div
@@ -194,13 +213,13 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
               <div
                 style={{
                   width: `${Math.round((p.meta > 0 ? Math.min(1, p.valor / p.meta) : 1) * 100)}%`,
-                  height: "100%", background: AMBAR, borderRadius: 999,
+                  height: "100%", background: acento, borderRadius: 999,
                 }}
               />
             </div>
           </div>
         )}
-        <div style={{ display: "flex", fontSize: pieTam, fontWeight: 700, color: p.listo ? AMBAR : conAlfa(tinta, 0.85) }}>
+        <div style={{ display: "flex", fontSize: pieTam, fontWeight: 700, color: p.listo ? acento : conAlfa(tinta, 0.88) }}>
           {p.pie}
         </div>
       </div>

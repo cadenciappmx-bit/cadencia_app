@@ -12,6 +12,7 @@ import { TelefonoInput } from "@/components/ui/TelefonoInput";
 import { LADA_POR_OMISION } from "@/lib/telefono";
 import { SelloIcon } from "@/components/loyalty/SelloIcon";
 import { StampCard } from "@/components/loyalty/StampCard";
+import { PasePreview } from "@/components/loyalty/PasePreview";
 import { IconCamera, IconCheck, IconLink, IconPlus, IconTrash, IconUpload } from "@/components/ui/icons";
 
 const SWATCHES = ["#16233A", "#3B2A20", "#7A1F1F", "#1C1C1C", "#2F4A43", "#1F4E79", "#6B3A5B", "#0E4C92", "#2E5E4E", "#8A4B2A", "#111827", "#B4452F"];
@@ -99,7 +100,13 @@ export function StepDatos({ b, up, errors = {} }: StepProps) {
   );
 }
 
-// Reduce el logo a 256 px y saca su color dominante para sugerirlo.
+// Prepara el logo y, de paso, sugiere el color de la marca.
+//
+// Dos cosas que antes se hacían mal y se veían peor en el pase de la cartera:
+// se pintaba un fondo blanco y se guardaba en JPEG (que no tiene
+// transparencia), así que un logo recortado quedaba como un cuadro blanco; y
+// se recortaba a cuadrado, que a un logo horizontal le corta los lados.
+// Ahora: PNG, sin fondo, entero y con sus proporciones.
 async function processLogo(file: File): Promise<{ dataUrl: string; color?: string }> {
   const src = await new Promise<string>((res, rej) => {
     const r = new FileReader();
@@ -113,16 +120,24 @@ async function processLogo(file: File): Promise<{ dataUrl: string; color?: strin
     i.onerror = rej;
     i.src = src;
   });
-  const size = 256;
-  const c = document.createElement("canvas");
-  c.width = c.height = size;
-  const ctx = c.getContext("2d")!;
-  const s = Math.min(img.width, img.height);
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, size, size);
-  ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
-  const data = ctx.getImageData(0, 0, size, size).data;
-  // Promedio de píxeles con color (ni casi blancos ni transparentes)
+
+  const dibuja = (lado: number) => {
+    const escala = Math.min(1, lado / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * escala));
+    const h = Math.max(1, Math.round(img.height * escala));
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(img, 0, 0, w, h); // sin fondo: la transparencia se respeta
+    return { c, ctx, w, h };
+  };
+
+  const primera = dibuja(320);
+  let c = primera.c;
+  const { ctx, w, h } = primera;
+  // Promedio de los píxeles con color (ni casi blancos ni transparentes).
+  const data = ctx.getImageData(0, 0, w, h).data;
   let r = 0, g = 0, bl = 0, n = 0;
   for (let i = 0; i < data.length; i += 16) {
     const [pr, pg, pb, pa] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
@@ -130,7 +145,15 @@ async function processLogo(file: File): Promise<{ dataUrl: string; color?: strin
     r += pr; g += pg; bl += pb; n++;
   }
   const color = n > 50 ? `#${[r, g, bl].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("")}`.toUpperCase() : undefined;
-  return { dataUrl: c.toDataURL("image/jpeg", 0.85), color };
+
+  // PNG conserva la transparencia; si pesa de más, se baja de tamaño.
+  let dataUrl = c.toDataURL("image/png");
+  for (const lado of [224, 160]) {
+    if (dataUrl.length <= 180_000) break;
+    ({ c } = dibuja(lado));
+    dataUrl = c.toDataURL("image/png");
+  }
+  return { dataUrl, color };
 }
 
 // El sello va dentro de un círculo pequeño: 128 px bastan. A diferencia del
@@ -199,15 +222,18 @@ export function StepMarca({ b, up }: StepProps) {
     <div className="space-y-8 max-w-xl">
       <section>
         <h2 className="font-semibold mb-1">Logo</h2>
-        <p className="text-pizarra text-sm mb-3">Súbelo o tómale foto. Si no tiene, usamos sus iniciales.</p>
+        <p className="text-pizarra text-sm mb-3">
+          Súbelo o tómale foto. Si no tiene, usamos sus iniciales.{" "}
+          <b>Un PNG con fondo transparente se ve mejor</b> en la tarjeta del celular.
+        </p>
         <div className="flex items-center gap-4">
           <div
             className="size-20 rounded-2xl grid place-items-center text-2xl font-bold overflow-hidden shrink-0 border border-linea"
-            style={{ background: b.brand.logoDataUrl ? "#fff" : b.brand.primary, color: b.brand.onPrimary }}
+            style={{ background: b.brand.primary, color: b.brand.onPrimary }}
           >
             {b.brand.logoDataUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={b.brand.logoDataUrl} alt="Logo" className="size-full object-cover" />
+              <img src={b.brand.logoDataUrl} alt="Logo" className="size-full object-contain p-1.5" />
             ) : (
               b.brand.logoText
             )}
@@ -324,6 +350,15 @@ export function StepMarca({ b, up }: StepProps) {
         <h2 className="font-semibold mb-1">Así la ve tu cliente</h2>
         <p className="text-pizarra text-sm mb-3">Cambia con lo que elijas aquí arriba.</p>
         <StampCard business={b} customer={clienteMuestra(b)} />
+      </section>
+
+      <section>
+        <h2 className="font-semibold mb-1">Y así en la cartera de su celular</h2>
+        <p className="text-pizarra text-sm mb-3">
+          La misma tarjeta guardada en Apple Wallet o en la Billetera de Google, con tu logo y tus colores.
+        </p>
+        {/* El mismo saldo que la tarjeta de arriba: que no digan cosas distintas. */}
+        <PasePreview b={b} saldo={clienteMuestra(b).stamps} />
       </section>
     </div>
   );
