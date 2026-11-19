@@ -129,7 +129,13 @@ saldo y el mismo QR que lee el escáner.
 ## Cómo está hecho
 
 - `src/lib/wallet/apple.tsx` — el contenido del pase (`pass.json`), las imágenes
-  en 1x, 2x y 3x, el manifiesto con la huella de cada archivo y el zip.
+  en 1x, 2x y 3x, el manifiesto con la huella de cada archivo y el zip. El
+  diseño sigue el documento de producto: logo con el nombre (no iniciales),
+  contador compacto arriba (`2/6`), la tira de sellos, recompensa y titular, y
+  el QR con el código debajo.
+- `src/lib/wallet/tira.tsx` — la tira de sellos, la misma que usa Google.
+- `assets/inter-*.ttf` — la letra de esas imágenes, para que el pase se vea
+  como la página.
 - `src/lib/wallet/apple-firma.ts` — la firma PKCS#7 desprendida del manifiesto,
   con el certificado de Apple y su intermedio. `revisarCertificado()` avisa si
   está vencido, si la llave no es de ese certificado o si no coincide con el

@@ -15,7 +15,7 @@ type Platform = "ios" | "android" | "otro";
 export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarjeta">) {
   const sp = use(searchParams);
   const isNew = sp.nuevo === "1";
-  const { db, meId, setMe, serverVence, googleWalletUrl, appleWalletUrl } = useStore();
+  const { db, meId, setMe, serverVence, googleWalletUrl, appleWalletUrl, usarToken } = useStore();
   const [now] = useState(() => Date.now());
   const b = db.business;
   const me = db.customers.find((c) => c.id === meId);
@@ -34,6 +34,21 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
     }
     prev.current = bal;
   }, [me]);
+
+  // Quien llega desde el pase de su cartera trae su sesión en la dirección:
+  // entra directo, sin celular ni código, y la dirección se limpia enseguida.
+  const deLaCartera = typeof sp.t === "string" ? sp.t : "";
+  useEffect(() => {
+    if (!deLaCartera) return;
+    let vivo = true;
+    usarToken(deLaCartera).then(() => {
+      if (!vivo || typeof window === "undefined") return;
+      window.history.replaceState(null, "", window.location.pathname);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [deLaCartera, usarToken]);
 
   const [platform, setPlatform] = useState<Platform>("otro");
   useEffect(() => {

@@ -983,6 +983,24 @@ const api = {
     return `${window.location.origin}/api/wallet/apple?slug=${slug}${cola}`;
   },
 
+  /** Entrar a su tarjeta con el token que trae el pase de la cartera, sin
+   *  pedirle su celular ni un código. Si el token ya no sirve, no toca nada. */
+  async usarToken(token: string): Promise<boolean> {
+    if (remote.mode !== "publico" || !remote.slug) return false;
+    if (!/^[0-9a-f]{64}$/.test(token)) return false;
+    const slug = remote.slug;
+    if (readTokens()[slug] === token) return true;
+    try {
+      const data = await loadPublicData(slug, token);
+      if (!data?.meId) return false;
+      writeToken(slug, token);
+      setRemote({ mode: "publico", full: data.full, meId: data.meId, slug, vence: data.vence, loading: false, error: null });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   tap(button: TapEvent["button"]) {
     if (remote.mode === "publico") {
       rpc("registrar_toque", { p_slug: remote.slug, p_boton: button }).catch(() => {});

@@ -57,6 +57,13 @@ botón "Agregar a Google Wallet" de la tarjeta empieza a funcionar solo.
 Mientras Google no apruebe la publicación, el paso 1 solo funciona con las
 cuentas de prueba que agregues en la consola.
 
+## El diseño de la tarjeta
+
+Es el mismo del pase de Apple, con lo que Google permite: el nombre del
+programa, el contador compacto (`2/6`), la recompensa y la tira de sellos como
+imagen (`heroImage`), que sale de `/api/tira/<local>`. El saldo viaja en la
+dirección de esa imagen, así que cuando cambia, Google trae la nueva.
+
 ## Cómo está hecho
 
 - `src/lib/wallet/google.ts` — crea el programa y la tarjeta por la API de

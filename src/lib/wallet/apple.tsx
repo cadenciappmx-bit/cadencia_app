@@ -12,7 +12,10 @@ import crypto from "node:crypto";
 import JSZip from "jszip";
 import { ImageResponse } from "next/og";
 import type { Business, Customer } from "@/lib/types";
-import { canRedeem, goalFor, mxnC, programPromise, unidadPlural } from "@/lib/loyalty";
+import { expiryRuleText, programPromise } from "@/lib/loyalty";
+import { telMostrar } from "@/lib/telefono";
+import { progreso, tiraNodo } from "./tira";
+import { fuentes } from "./fuentes";
 
 export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos">;
 
@@ -35,23 +38,17 @@ const rgb = (hex: string) => {
 
 const campo = (key: string, label: string, value: string) => ({ key, label, value });
 
+/** Un nombre corto que quepa sin cortarse arriba del pase. */
+export function nombreCorto(b: Business): string {
+  const bruto = (b.name ?? "").split(/[·|–—-]|,/)[0].trim() || b.name || "";
+  return bruto.length > 18 ? bruto.slice(0, 18).trim() : bruto;
+}
+
 /** Lo que dice el pase. Con `token` (la sesión del cliente) el pase se puede
  *  actualizar solo: el iPhone lo usa para identificarse con nosotros. */
 export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string, token?: string) {
   const L = b.loyalty;
-  const esCash = L.mecanica === "cashback";
-  const esPuntos = L.mecanica === "puntos";
-  const meta = goalFor(L);
-
-  const encabezado = esCash
-    ? campo("saldo", "Saldo", mxnC(c.saldoCentavos ?? 0))
-    : campo("saldo", esPuntos ? "Puntos" : unidadPlural(L.unidad), String(c.stamps));
-
-  const principal = esCash || esPuntos
-    ? campo("progreso", "Tu saldo", esCash ? mxnC(c.saldoCentavos ?? 0) : `${c.stamps} puntos`)
-    : campo("progreso", "Tu tarjeta", `${Math.min(c.stamps, L.goal)} de ${L.goal}`);
-
-  const listo = canRedeem(b, { stamps: c.stamps, saldoCentavos: c.saldoCentavos });
+  const p = progreso(b, c);
 
   // El servicio de actualizaciones solo sirve por https; en desarrollo se deja
   // fuera para que el pase siga siendo válido.
@@ -59,15 +56,26 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
     ? { webServiceURL: `${origin}/api/wallet/apple`, authenticationToken: token }
     : {};
 
+  // Quien ya trae el pase no tiene por qué volver a escribir su celular ni un
+  // código: este enlace abre su tarjeta ya identificada.
+  const miPagina = token
+    ? `${origin}/l/${b.slug}/tarjeta?t=${token}`
+    : `${origin}/l/${b.slug}`;
+
+  const contacto = [b.address, b.phoneWhatsApp ? `WhatsApp ${telMostrar(b.phoneWhatsApp)}` : "", b.hours]
+    .filter(Boolean)
+    .join("\n");
+
   return {
     formatVersion: 1,
     ...servicio,
     passTypeIdentifier: e.passTypeId,
     teamIdentifier: e.teamId,
     serialNumber: `${b.slug}-${c.code}`,
-    organizationName: b.name,
+    organizationName: nombreCorto(b),
     description: `Tarjeta de lealtad de ${b.name}`,
-    logoText: b.name,
+    // El logo ya dice el nombre; repetirlo aquí lo parte a media palabra.
+    ...(b.brand?.logoDataUrl ? { logoText: nombreCorto(b) } : {}),
     backgroundColor: rgb(b.brand?.primary),
     foregroundColor: rgb(b.brand?.onPrimary),
     labelColor: rgb(b.brand?.onPrimary),
@@ -80,43 +88,48 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
       },
     ],
     storeCard: {
-      headerFields: [encabezado],
-      primaryFields: [principal],
+      // Arriba, el contador compacto: "2/6".
+      headerFields: [campo("progreso", p.etiqueta, p.contador)],
+      // Vacío a propósito: en ese espacio va la tira de sellos (strip.png).
+      primaryFields: [],
       secondaryFields: [
-        campo("premio", listo ? "¡Ya te lo ganaste!" : "Tu premio", L.reward || "Premio"),
-        campo("titular", "A nombre de", c.name),
+        campo("premio", "Recompensa", L.reward || "Tu premio"),
+        campo("titular", "Titular", c.name.split(" ")[0]),
       ],
-      auxiliaryFields: [campo("codigo", "Tu código", c.code)],
+      auxiliaryFields: [],
       backFields: [
         campo("programa", "Cómo funciona", programPromise(L)),
-        campo("usar", "Para usarla", "Muestra el código al pagar y te suman tu visita."),
-        campo("meta", "Meta", esCash ? `Puedes usar tu saldo desde ${mxnC(meta)}` : `${meta} para tu premio`),
-        campo("local", "Tu página", `${origin}/l/${b.slug}`),
+        campo("usar", "Para usarla", "Muestra el código de esta tarjeta al pagar y te suman tu visita."),
+        campo("vigencia", "Vigencia", expiryRuleText(L)),
+        ...(contacto ? [campo("donde", "Dónde estamos", contacto)] : []),
+        campo("local", "Tu tarjeta en línea", miPagina),
       ],
     },
   };
 }
 
 // --- Imágenes ---------------------------------------------------------------
-// Apple las pide en tres tamaños. El icono lleva el color del negocio; el logo
-// va sin fondo, porque se pinta encima del color del pase.
+// Apple las pide en tres tamaños. El icono es la marca en chiquito (avisos y
+// listas); el logo va arriba del pase y dice el nombre del negocio; la tira es
+// el progreso, lo único que cambia con cada visita.
 
 async function png(nodo: React.ReactElement, width: number, height: number): Promise<Buffer> {
-  const r = new ImageResponse(nodo, { width, height });
+  const r = new ImageResponse(nodo, { width, height, fonts: await fuentes() });
   return Buffer.from(await r.arrayBuffer());
 }
 
+const tinta = (b: Business) => (/^#[0-9a-fA-F]{6}$/.test(b.brand?.onPrimary ?? "") ? b.brand.onPrimary : "#FFFFFF");
+const fondo = (b: Business) => (/^#[0-9a-fA-F]{6}$/.test(b.brand?.primary ?? "") ? b.brand.primary : "#16233A");
 const iniciales = (b: Business) => (b.brand?.logoText || b.name || "?").slice(0, 3).toUpperCase();
 
 function cuadro(b: Business, lado: number) {
-  const fondo = /^#[0-9a-fA-F]{6}$/.test(b.brand?.primary ?? "") ? b.brand.primary : "#16233A";
-  const tinta = /^#[0-9a-fA-F]{6}$/.test(b.brand?.onPrimary ?? "") ? b.brand.onPrimary : "#FFFFFF";
   const texto = iniciales(b);
   return (
     <div
       style={{
         width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center",
-        background: fondo, color: tinta, fontSize: Math.round(lado * (texto.length > 2 ? 0.34 : 0.44)), fontWeight: 700,
+        background: fondo(b), color: tinta(b), fontFamily: "Inter",
+        fontSize: Math.round(lado * (texto.length > 2 ? 0.34 : 0.44)), fontWeight: 700,
       }}
     >
       {b.brand?.logoDataUrl ? (
@@ -129,32 +142,45 @@ function cuadro(b: Business, lado: number) {
   );
 }
 
+/** El logo de arriba del pase: la imagen del negocio o, si no tiene, su nombre.
+ *  Nunca las iniciales: eso no dice de quién es la tarjeta. */
 function marca(b: Business, ancho: number, alto: number) {
-  const tinta = /^#[0-9a-fA-F]{6}$/.test(b.brand?.onPrimary ?? "") ? b.brand.onPrimary : "#FFFFFF";
+  const nombre = nombreCorto(b);
+  // El nombre se achica para caber de una línea; 0.62 del alto es el tope.
+  const porLetra = ancho / Math.max(nombre.length, 1);
+  const tam = Math.max(Math.round(alto * 0.28), Math.min(Math.round(alto * 0.62), Math.round(porLetra * 1.55)));
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", color: tinta, fontSize: Math.round(alto * 0.62), fontWeight: 700 }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", color: tinta(b), fontFamily: "Inter" }}>
       {b.brand?.logoDataUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={b.brand.logoDataUrl} height={alto} style={{ objectFit: "contain" }} alt="" />
       ) : (
-        <span style={{ paddingLeft: Math.round(ancho * 0.02) }}>{iniciales(b)}</span>
+        <span style={{ fontSize: tam, fontWeight: 700, letterSpacing: -0.5 }}>{nombre}</span>
       )}
     </div>
   );
 }
 
-export async function imagenesPase(b: Business): Promise<Record<string, Buffer>> {
-  const [i1, i2, i3, l1, l2, l3] = await Promise.all([
+// La tira de Apple se escala al ancho del pase; se manda un poco más baja de
+// lo que cabe para que iOS no le recorte los bordes.
+const TIRA = { ancho: 375, alto: 123 };
+
+export async function imagenesPase(b: Business, c: Tarjeta): Promise<Record<string, Buffer>> {
+  const [i1, i2, i3, l1, l2, l3, t1, t2, t3] = await Promise.all([
     png(cuadro(b, 29), 29, 29),
     png(cuadro(b, 58), 58, 58),
     png(cuadro(b, 87), 87, 87),
     png(marca(b, 160, 50), 160, 50),
     png(marca(b, 320, 100), 320, 100),
     png(marca(b, 480, 150), 480, 150),
+    png(tiraNodo(b, c, TIRA.ancho, TIRA.alto), TIRA.ancho, TIRA.alto),
+    png(tiraNodo(b, c, TIRA.ancho * 2, TIRA.alto * 2), TIRA.ancho * 2, TIRA.alto * 2),
+    png(tiraNodo(b, c, TIRA.ancho * 3, TIRA.alto * 3), TIRA.ancho * 3, TIRA.alto * 3),
   ]);
   return {
     "icon.png": i1, "icon@2x.png": i2, "icon@3x.png": i3,
     "logo.png": l1, "logo@2x.png": l2, "logo@3x.png": l3,
+    "strip.png": t1, "strip@2x.png": t2, "strip@3x.png": t3,
   };
 }
 
@@ -174,7 +200,7 @@ export async function armarPkpass(
 ): Promise<Buffer> {
   const archivos: Record<string, Buffer> = {
     "pass.json": Buffer.from(JSON.stringify(passJson(b, c, e, origin, token), null, 2)),
-    ...(await imagenesPase(b)),
+    ...(await imagenesPase(b, c)),
   };
   const manifiesto = Buffer.from(
     JSON.stringify(Object.fromEntries(Object.entries(archivos).map(([n, d]) => [n, sha1(d)])), null, 2),

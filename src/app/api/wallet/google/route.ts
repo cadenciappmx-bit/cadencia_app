@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     saldoCentavos: Number(c.saldo_centavos ?? 0),
   };
   const origin = new URL(req.url).origin;
-  const r = await enlaceGuardar(b, cliente, origin);
+  const r = await enlaceGuardar(b, cliente, origin, token);
   if (!r.ok) {
     // `paso` dice dónde se cayó y `estado` qué contestó Google: 403 suele ser
     // permiso de la cuenta de servicio, 400 algo mal en el pase.

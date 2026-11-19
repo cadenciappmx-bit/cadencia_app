@@ -9,7 +9,7 @@ import { rpcServidor, tablaServidor } from "@/lib/supabase/servidor";
 import { rowToBusiness, type Fila } from "@/lib/fila";
 import { actualizarSaldo, walletListo } from "@/lib/wallet/google";
 import { emisorApple } from "@/lib/wallet/apple";
-import { appleListo } from "@/lib/wallet/apple-pase";
+import { appleListo, origenDe } from "@/lib/wallet/apple-pase";
 import { avisarPases } from "@/lib/wallet/apple-push";
 
 export const runtime = "nodejs";
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     saldoCentavos: Number(c.saldo_centavos ?? 0),
   };
 
-  const estado = google ? await actualizarSaldo(b, tarjeta) : "apagado";
+  const estado = google ? await actualizarSaldo(b, tarjeta, origenDe(req)) : "apagado";
 
   // --- Apple: un aviso por cada iPhone que tenga el pase guardado ---
   let avisados = 0;

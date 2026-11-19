@@ -14,6 +14,8 @@ import type { Business, Customer } from "@/lib/types";
 // De la tarjeta solo hace falta esto.
 export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos">;
 import { programPromise } from "@/lib/loyalty";
+import { progreso } from "./tira";
+import { nombreCorto } from "./apple";
 
 const API = "https://walletobjects.googleapis.com/walletobjects/v1";
 const OAUTH = "https://oauth2.googleapis.com/token";
@@ -50,23 +52,19 @@ export const idObjeto = (emisor: string, b: Business, c: Tarjeta) => `${emisor}.
 const color = (c: string) => (/^#[0-9a-fA-F]{6}$/.test(c) ? c : "#16233A");
 const recorta = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
 
-function puntos(b: Business, c: Tarjeta) {
-  const L = b.loyalty;
-  if (L.mecanica === "cashback") {
-    return {
-      loyaltyPoints: {
-        label: "Saldo",
-        balance: { money: { micros: String((c.saldoCentavos ?? 0) * 10000), currencyCode: "MXN" } },
-      },
-    };
-  }
-  const etiqueta = L.mecanica === "puntos" ? "Puntos" : recorta(L.unidad, 9);
-  const base = { loyaltyPoints: { label: etiqueta, balance: { int: c.stamps } } };
-  // En sellos y paquetes ayuda ver cuánto falta.
-  if (L.mecanica === "sellos" && L.goal > 0) {
-    return { ...base, secondaryLoyaltyPoints: { label: "Meta", balance: { int: L.goal } } };
-  }
-  return base;
+/** Lo que cambia con cada visita: el contador, la recompensa y la tira. */
+function estado(b: Business, c: Tarjeta, origin: string) {
+  const p = progreso(b, c);
+  const saldo = b.loyalty.mecanica === "cashback" ? c.saldoCentavos ?? 0 : 0;
+  return {
+    loyaltyPoints: { label: recorta(p.etiqueta, 15), balance: { string: p.contador } },
+    secondaryLoyaltyPoints: { label: "Recompensa", balance: { string: recorta(b.loyalty.reward || "Tu premio", 30) } },
+    heroImage: {
+      // El saldo va en la dirección: si cambia, Google trae la imagen nueva.
+      sourceUri: { uri: `${origin}/api/tira/${b.slug}?n=${c.stamps}&c=${saldo}` },
+      contentDescription: { defaultValue: { language: "es-MX", value: p.pie } },
+    },
+  };
 }
 
 export function clase(b: Business, origin: string, nueva = false) {
@@ -74,7 +72,7 @@ export function clase(b: Business, origin: string, nueva = false) {
   return {
     id: idClase(cfg.emisor, b),
     issuerName: recorta(b.name, 60),
-    programName: recorta(b.name, 60),
+    programName: nombreCorto(b),
     programLogo: {
       sourceUri: { uri: `${origin}/api/logo/${b.slug}` },
       contentDescription: { defaultValue: { language: "es-MX", value: `Logo de ${b.name}` } },
@@ -88,22 +86,29 @@ export function clase(b: Business, origin: string, nueva = false) {
   };
 }
 
-export function objeto(b: Business, c: Tarjeta, origin: string) {
+export function objeto(b: Business, c: Tarjeta, origin: string, token?: string) {
   const cfg = config()!;
   return {
     id: idObjeto(cfg.emisor, b, c),
     classId: idClase(cfg.emisor, b),
     state: "ACTIVE",
     accountId: c.code,
-    accountName: recorta(c.name, 20),
-    ...puntos(b, c),
+    accountName: recorta(c.name.split(" ")[0], 20),
+    ...estado(b, c, origin),
     barcode: { type: "QR_CODE", value: `cadencia:${b.slug}:${c.code}`, alternateText: c.code },
     textModulesData: [
-      { id: "programa", header: "Tu programa", body: programPromise(b.loyalty) },
-      { id: "como", header: "Cómo se usa", body: "Muestra este código al pagar y te suman tu visita." },
+      { id: "programa", header: "Cómo funciona", body: programPromise(b.loyalty) },
+      { id: "como", header: "Para usarla", body: "Muestra este código al pagar y te suman tu visita." },
     ],
     linksModuleData: {
-      uris: [{ uri: `${origin}/l/${b.slug}/tarjeta`, description: "Ver mi tarjeta", id: "tarjeta" }],
+      uris: [
+        {
+          // Con su sesión adentro: abre su tarjeta sin pedirle nada.
+          uri: token ? `${origin}/l/${b.slug}/tarjeta?t=${token}` : `${origin}/l/${b.slug}/tarjeta`,
+          description: "Ver mi tarjeta",
+          id: "tarjeta",
+        },
+      ],
     },
   };
 }
@@ -113,12 +118,12 @@ export function objeto(b: Business, c: Tarjeta, origin: string) {
  *  La clase y el objeto se crean por la API y el enlace solo lleva firmado el
  *  identificador: meter todo el pase dentro del enlace lo deja en más de 2 000
  *  caracteres y los navegadores lo cortan (Google pide menos de 1 800). */
-export async function enlaceGuardar(b: Business, c: Tarjeta, origin: string): Promise<ResultadoEnlace> {
+export async function enlaceGuardar(b: Business, c: Tarjeta, origin: string, sesion?: string): Promise<ResultadoEnlace> {
   const cfg = config();
   if (!cfg) return { ok: false, paso: "apagado", estado: null };
   const clasePaso = await asegurarClase(b, origin);
   if (!clasePaso.ok) return { ok: false, paso: "programa", estado: clasePaso.estado };
-  const objetoPaso = await asegurarObjeto(b, c, origin);
+  const objetoPaso = await asegurarObjeto(b, c, origin, sesion);
   if (!objetoPaso.ok) return { ok: false, paso: "tarjeta", estado: objetoPaso.estado };
   const token = firmar(
     {
@@ -193,18 +198,18 @@ export async function asegurarClase(b: Business, origin: string): Promise<Paso> 
 }
 
 /** Crea la tarjeta de este cliente si no existe; si ya existe, actualiza su saldo. */
-export async function asegurarObjeto(b: Business, c: Tarjeta, origin: string): Promise<Paso> {
+export async function asegurarObjeto(b: Business, c: Tarjeta, origin: string, token?: string): Promise<Paso> {
   const cfg = config();
   if (!cfg) return { ok: false, estado: null };
   const id = idObjeto(cfg.emisor, b, c);
   const existe = await llamar("GET", `loyaltyObject/${encodeURIComponent(id)}`);
   if (!existe) return { ok: false, estado: null };
   if (existe.status === 404) {
-    const r = await llamar("POST", "loyaltyObject", objeto(b, c, origin));
+    const r = await llamar("POST", "loyaltyObject", objeto(b, c, origin, token));
     return { ok: !!r?.ok, estado: r?.status ?? null };
   }
   if (!existe.ok) return { ok: false, estado: existe.status };
-  const r = await llamar("PATCH", `loyaltyObject/${encodeURIComponent(id)}`, puntos(b, c));
+  const r = await llamar("PATCH", `loyaltyObject/${encodeURIComponent(id)}`, estado(b, c, origin));
   return { ok: !!r?.ok, estado: r?.status ?? null };
 }
 
@@ -228,6 +233,7 @@ export async function revisarPrograma(b: Business): Promise<Record<string, unkno
     clase_estado: r.status,
     clase_revision: cuerpo.reviewStatus ?? null,
     clase_logo: ((cuerpo.programLogo as Record<string, Record<string, string>>)?.sourceUri?.uri) ?? null,
+    clase_nombre: cuerpo.programName ?? null,
     clase_error: r.ok ? null : texto.slice(0, 400),
   };
   const objs = await llamar("GET", `loyaltyObject?classId=${encodeURIComponent(id)}`);
@@ -241,6 +247,12 @@ export async function revisarPrograma(b: Business): Promise<Record<string, unkno
     salida.tarjetas_estado = objs.status;
     salida.tarjetas = lista.length;
     salida.tarjetas_ids = lista.slice(0, 5).map((o) => o.id);
+    // Para ver desde afuera si el diseño nuevo ya llegó a las tarjetas.
+    const una = lista[0] as Record<string, Record<string, Record<string, string>>> | undefined;
+    if (una) {
+      salida.tarjeta_contador = una.loyaltyPoints?.balance?.string ?? null;
+      salida.tarjeta_tira = una.heroImage?.sourceUri?.uri ?? null;
+    }
     if (!objs.ok) salida.tarjetas_error = t.slice(0, 300);
   }
   return salida;
@@ -265,10 +277,12 @@ export type ResultadoWallet = "actualizada" | "sin-tarjeta" | "apagado" | "error
 
 /** Pone al día el saldo de la tarjeta guardada. Si el cliente no la ha
  *  guardado, Google responde 404 y no hay nada que hacer. */
-export async function actualizarSaldo(b: Business, c: Tarjeta): Promise<ResultadoWallet> {
+export async function actualizarSaldo(b: Business, c: Tarjeta, origin: string): Promise<ResultadoWallet> {
   const cfg = config();
   if (!cfg) return "apagado";
-  const r = await llamar("PATCH", `loyaltyObject/${encodeURIComponent(idObjeto(cfg.emisor, b, c))}`, puntos(b, c));
+  // Va también la tira: si solo se mandara el contador, la imagen se quedaría
+  // con los sellos de antes.
+  const r = await llamar("PATCH", `loyaltyObject/${encodeURIComponent(idObjeto(cfg.emisor, b, c))}`, estado(b, c, origin));
   if (!r) return "error";
   if (r.status === 404) return "sin-tarjeta";
   return r.ok ? "actualizada" : "error";

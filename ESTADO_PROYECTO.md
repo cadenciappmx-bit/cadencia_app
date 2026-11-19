@@ -49,6 +49,12 @@ tener la tarjeta en las dos carteras y que todo sea real.
   PNG con transparencia), con vista previa en vivo.
 - **Tarjeta en Google Wallet:** crea el programa y la tarjeta por la API, arma el enlace firmado y
   pone el saldo al día tras cada movimiento. Usa el botón oficial, solo cuando de verdad guarda.
+- **El pase se ve como la marca del negocio, en las dos carteras:** logo con el nombre (no
+  iniciales), contador compacto (`2/6`), una tira de sellos que se vuelve a dibujar con cada visita
+  con el color y el dibujo de cada local, recompensa, titular y el QR con el código debajo. Sigue el
+  documento de producto del pase.
+- **Quien trae el pase no vuelve a escribir nada:** el enlace del reverso abre su tarjeta en línea ya
+  identificada, con su sesión adentro, y la dirección se limpia sola.
 - **Tarjeta en Apple Wallet, en vivo:** el pase se arma, se firma (PKCS#7 con el certificado del
   Pass Type ID) y se descarga desde la tarjeta del cliente. Se actualiza solo: el iPhone registra el
   pase, le avisamos por APNs cuando el saldo cambia y él viene por la versión nueva. El aviso y el
@@ -60,6 +66,7 @@ tener la tarjeta en las dos carteras y que todo sea real.
 | Pendiente | Nota |
 | --- | --- |
 | Insignia oficial de Apple | Hoy el botón es nuestro. Falta bajar la de Apple, como se hizo con la de Google. |
+| Ver el diseño nuevo en Google | En Apple ya está. En Google entra con el próximo movimiento de una tarjeta guardada. |
 | Guardar un pase de Google en un teléfono | Nadie lo ha hecho con una cuenta de prueba de la consola. |
 | Aprobación de publicación de Google | Pedida o por pedir; tarda días. |
 | Envío del código por SMS o WhatsApp | Ya no bloquea: el personal lo entrega en el mostrador. |
@@ -94,6 +101,8 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - `src/lib/telefono.ts` · `src/components/ui/TelefonoInput.tsx` — números con lada.
 - `src/lib/sellos.ts` · `src/components/loyalty/SelloIcon.tsx` — los 14 dibujos del sello.
 - `src/lib/wallet/google.ts` — Google Wallet (clase, objeto, enlace firmado, saldo al día).
+- `src/lib/wallet/tira.tsx` · `src/app/api/tira/[slug]` — la tira de sellos del pase, la misma para
+  las dos carteras. `src/lib/sellos-figuras.ts` guarda los dibujos, que comparte con la página.
 - `src/lib/wallet/apple.tsx` · `apple-firma.ts` · `apple-pase.ts` · `apple-push.ts` · `apple-wwdr.ts`
   — el pase de Apple: contenido, firma, armado y aviso. `src/app/api/wallet/` — las rutas de ambas.
 - `src/app/panel/escaner/page.tsx` — el mostrador: sumar, canjear, deshacer y reconectar.
