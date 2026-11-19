@@ -4,21 +4,46 @@
 // Es una imagen porque las carteras no dejan dibujar: solo aceptan campos de
 // texto y PNG. Por eso se arma aquí, con el color y el sello de cada negocio,
 // y se vuelve a generar cada vez que cambia el saldo.
+//
+// Dos cosas que se ven feas si se olvidan:
+//   · Cada cartera reserva una franja con su propia proporción, y si la imagen
+//     no cuadra, la estira y la recorta. Por eso aquí no hay panel con bordes
+//     ni esquinas: el fondo va a sangre, los sellos quedan bien adentro, y un
+//     recorte de la cartera no se lleva nada.
+//   · La franja es ancha y baja: los sellos en una sola fila salen más grandes
+//     que repartidos en dos. Solo de nueve en adelante se parten en dos filas.
 
 import { ImageResponse } from "next/og";
 import { fuentes } from "./fuentes";
 import { selloDe } from "@/lib/sellos";
-import { selloDataUri } from "@/lib/sellos-figuras";
+import { regaloDataUri, selloDataUri } from "@/lib/sellos-figuras";
 import { canRedeem, goalFor, mxnC, unidadPlural } from "@/lib/loyalty";
 import type { Business, Customer } from "@/lib/types";
 
 export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos">;
 
-const PANEL = "#F3F5F7"; // el panel claro sobre el que van los sellos
-const TENUE = "#C9D1D9"; // los sellos que faltan
+const AMBAR = "#E39B2E";
 
 const hex = (c: string | undefined, porOmision: string) =>
   /^#[0-9a-fA-F]{6}$/.test(c ?? "") ? (c as string) : porOmision;
+
+/** Dos colores mezclados, para el fondo de la franja: apenas más clara que el
+ *  pase, sin bordes ni esquinas que la cartera pueda recortar. */
+function mezcla(a: string, b: string, t: number): string {
+  const x = parseInt(a.slice(1), 16);
+  const y = parseInt(b.slice(1), 16);
+  const c = (d: number) => {
+    const v = Math.round((((x >> d) & 255) * (1 - t)) + (((y >> d) & 255) * t));
+    return v.toString(16).padStart(2, "0");
+  };
+  return `#${c(16)}${c(8)}${c(0)}`;
+}
+
+/** El mismo color con transparencia, para los sellos que faltan. */
+function conAlfa(color: string, a: number): string {
+  const n = parseInt(color.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
 
 /** Cuántos sellos lleva, cuántos faltan y qué decir debajo. */
 export function progreso(b: Business, c: Tarjeta) {
@@ -47,7 +72,7 @@ export function progreso(b: Business, c: Tarjeta) {
       ? `Te faltan ${mxnC(faltan)} para usarlo`
       : esPuntos
         ? `Te faltan ${faltan} ${faltan === 1 ? "punto" : "puntos"}`
-        : `Te falta${faltan === 1 ? "" : "n"} ${faltan} ${faltan === 1 ? L.unidad : unidadPlural(L.unidad)}`;
+        : `Te falta${faltan === 1 ? "" : "n"} ${faltan} ${faltan === 1 ? L.unidad : unidadPlural(L.unidad)} para tu recompensa`;
 
   return { meta, listo, valor, faltan, contador, etiqueta, pie, conSellos: !esCash && !esPuntos && meta > 0 && meta <= 10 };
 }
@@ -59,71 +84,120 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
   const p = progreso(b, c);
   const esc = alto / 144;
 
-  const orilla = Math.round(10 * esc);
-  const radio = Math.round(18 * esc);
+  // Todo vive dentro de un margen holgado: si la cartera recorta la imagen
+  // para que cuadre en su franja, se lleva fondo y nada más.
+  const margenX = Math.round(ancho * 0.07);
+  const margenY = Math.round(alto * 0.1);
+  const hueco = ancho - margenX * 2;
   const pieTam = Math.round(15 * esc);
+  const respiro = Math.round(8 * esc);
+  const libre = alto - margenY * 2 - pieTam - respiro;
 
-  // Los círculos se miden para que quepan todos en el ancho disponible.
-  const hueco = ancho - orilla * 2 - Math.round(22 * esc);
-  const n = p.conSellos ? p.meta : 0;
-  const paso = n > 0 ? hueco / n : 0;
-  const diam = Math.max(16, Math.min(Math.round(52 * esc), Math.round(paso * 0.82)));
+  const filas = p.meta <= 8 ? 1 : 2;
+  const columnas = Math.ceil(p.meta / filas);
+  const claro = Math.round(11 * esc);
+  const diam = Math.max(
+    Math.round(18 * esc),
+    Math.min(
+      Math.floor((hueco - (columnas - 1) * claro) / columnas),
+      Math.floor((libre - (filas - 1) * claro) / filas),
+      Math.round(66 * esc),
+    ),
+  );
+  const dibujo = selloDataUri(selloDe(b), marca);
+  const dibujoTenue = selloDataUri(selloDe(b), conAlfa(tinta, 0.5));
   const selloImg = b.brand?.selloDataUrl;
-  const dibujo = selloDataUri(selloDe(b), tinta);
+
+  const lugar = (i: number) => {
+    const puesto = i < Math.min(p.valor, p.meta);
+    const premio = i === p.meta - 1;
+    const base = {
+      width: diam, height: diam, borderRadius: diam, display: "flex",
+      alignItems: "center", justifyContent: "center",
+    } as const;
+    if (premio) {
+      return (
+        <div
+          key={i}
+          style={{
+            ...base,
+            background: puesto ? AMBAR : "transparent",
+            border: `${Math.max(2, Math.round(3 * esc))}px solid ${AMBAR}`,
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={regaloDataUri(puesto ? marca : AMBAR)} width={Math.round(diam * 0.5)} height={Math.round(diam * 0.5)} alt="" />
+        </div>
+      );
+    }
+    return (
+      <div
+        key={i}
+        style={{
+          ...base,
+          background: puesto ? tinta : conAlfa(tinta, 0.12),
+          ...(puesto ? {} : { border: `${Math.max(1, Math.round(2 * esc))}px solid ${conAlfa(tinta, 0.3)}` }),
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={puesto ? selloImg || dibujo : dibujoTenue}
+          width={Math.round(diam * 0.54)}
+          height={Math.round(diam * 0.54)}
+          alt=""
+        />
+      </div>
+    );
+  };
+
+  const porFila = Array.from({ length: filas }, (_, f) =>
+    Array.from({ length: p.meta }, (_, i) => i).slice(f * columnas, (f + 1) * columnas),
+  );
 
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", background: marca, padding: orilla, fontFamily: "Inter" }}>
+    <div
+      style={{
+        width: "100%", height: "100%", display: "flex", fontFamily: "Inter",
+        // Una franja apenas más clara que el pase: se ve como parte de él.
+        background: mezcla(marca, tinta, 0.09), padding: `${margenY}px ${margenX}px`,
+      }}
+    >
       <div
         style={{
-          flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-          background: PANEL, borderRadius: radio, gap: Math.round(10 * esc),
+          flex: 1, display: "flex", flexDirection: "column",
+          alignItems: "center", justifyContent: "center", gap: respiro,
         }}
       >
         {p.conSellos ? (
-          <div style={{ display: "flex", gap: Math.round(paso - diam), alignItems: "center" }}>
-            {Array.from({ length: n }, (_, i) => {
-              const puesto = i < Math.min(p.valor, p.meta);
-              return (
-                <div
-                  key={i}
-                  style={{
-                    width: diam, height: diam, borderRadius: diam, display: "flex",
-                    alignItems: "center", justifyContent: "center",
-                    background: puesto ? marca : TENUE,
-                    color: puesto ? tinta : "#7A8694",
-                    fontSize: Math.round(diam * 0.42), fontWeight: 700,
-                  }}
-                >
-                  {puesto ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={selloImg || dibujo} width={Math.round(diam * 0.6)} height={Math.round(diam * 0.6)} alt="" />
-                  ) : (
-                    String(i + 1)
-                  )}
-                </div>
-              );
-            })}
+          <div style={{ display: "flex", flexDirection: "column", gap: claro }}>
+            {porFila.map((fila, f) => (
+              <div key={f} style={{ display: "flex", gap: claro, justifyContent: "center" }}>
+                {fila.map(lugar)}
+              </div>
+            ))}
           </div>
         ) : (
           // Puntos y cashback no se cuentan de a uno: una barra que se llena.
-          <div style={{ display: "flex", flexDirection: "column", width: hueco, gap: Math.round(8 * esc) }}>
+          <div style={{ display: "flex", flexDirection: "column", width: hueco, gap: Math.round(9 * esc) }}>
             <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
-              <span style={{ fontSize: Math.round(30 * esc), fontWeight: 700, color: marca }}>{p.contador}</span>
-              <span style={{ fontSize: pieTam, color: "#6B7683" }}>
+              <span style={{ fontSize: Math.round(34 * esc), fontWeight: 700, color: tinta }}>{p.contador}</span>
+              <span style={{ fontSize: pieTam, color: conAlfa(tinta, 0.7) }}>
                 {p.meta > 0 ? `de ${b.loyalty.mecanica === "cashback" ? mxnC(p.meta) : p.meta}` : ""}
               </span>
             </div>
-            <div style={{ display: "flex", height: Math.round(12 * esc), borderRadius: 999, background: TENUE, overflow: "hidden" }}>
+            <div style={{ display: "flex", height: Math.round(13 * esc), borderRadius: 999, background: conAlfa(tinta, 0.18), overflow: "hidden" }}>
               <div
                 style={{
                   width: `${Math.round((p.meta > 0 ? Math.min(1, p.valor / p.meta) : 1) * 100)}%`,
-                  height: "100%", background: marca, borderRadius: 999,
+                  height: "100%", background: AMBAR, borderRadius: 999,
                 }}
               />
             </div>
           </div>
         )}
-        <div style={{ display: "flex", fontSize: pieTam, fontWeight: 700, color: marca }}>{p.pie}</div>
+        <div style={{ display: "flex", fontSize: pieTam, fontWeight: 700, color: p.listo ? AMBAR : conAlfa(tinta, 0.85) }}>
+          {p.pie}
+        </div>
       </div>
     </div>
   );

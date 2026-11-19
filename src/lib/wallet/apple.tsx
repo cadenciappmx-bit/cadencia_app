@@ -74,8 +74,8 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
     serialNumber: `${b.slug}-${c.code}`,
     organizationName: nombreCorto(b),
     description: `Tarjeta de lealtad de ${b.name}`,
-    // El logo ya dice el nombre; repetirlo aquí lo parte a media palabra.
-    ...(b.brand?.logoDataUrl ? { logoText: nombreCorto(b) } : {}),
+    // El nombre, escrito por iOS. Corto para que no se parta a media palabra.
+    logoText: nombreCorto(b),
     backgroundColor: rgb(b.brand?.primary),
     foregroundColor: rgb(b.brand?.onPrimary),
     labelColor: rgb(b.brand?.onPrimary),
@@ -142,46 +142,46 @@ function cuadro(b: Business, lado: number) {
   );
 }
 
-/** El logo de arriba del pase: la imagen del negocio o, si no tiene, su nombre.
- *  Nunca las iniciales: eso no dice de quién es la tarjeta. */
+/** El logo de arriba del pase, solo si el negocio subió uno. Si no hay, no se
+ *  manda imagen: el nombre lo escribe iOS con `logoText`, que se ve mejor que
+ *  cualquier letra que dibujemos nosotros y nunca se parte a media palabra. */
 function marca(b: Business, ancho: number, alto: number) {
-  const nombre = nombreCorto(b);
-  // El nombre se achica para caber de una línea; 0.62 del alto es el tope.
-  const porLetra = ancho / Math.max(nombre.length, 1);
-  const tam = Math.max(Math.round(alto * 0.28), Math.min(Math.round(alto * 0.62), Math.round(porLetra * 1.55)));
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", color: tinta(b), fontFamily: "Inter" }}>
-      {b.brand?.logoDataUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={b.brand.logoDataUrl} height={alto} style={{ objectFit: "contain" }} alt="" />
-      ) : (
-        <span style={{ fontSize: tam, fontWeight: 700, letterSpacing: -0.5 }}>{nombre}</span>
-      )}
+    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={b.brand!.logoDataUrl!} height={alto} width={ancho} style={{ objectFit: "contain", objectPosition: "left center" }} alt="" />
     </div>
   );
 }
 
-// La tira de Apple se escala al ancho del pase; se manda un poco más baja de
-// lo que cabe para que iOS no le recorte los bordes.
-const TIRA = { ancho: 375, alto: 123 };
+// El espacio que Apple reserva para la tira en una tarjeta de lealtad. Si la
+// imagen viene con otra proporción, iOS la agranda y le recorta los lados: así
+// se perdían el último sello y el borde del panel.
+const TIRA = { ancho: 375, alto: 144 };
 
 export async function imagenesPase(b: Business, c: Tarjeta): Promise<Record<string, Buffer>> {
-  const [i1, i2, i3, l1, l2, l3, t1, t2, t3] = await Promise.all([
+  const [i1, i2, i3, t1, t2, t3] = await Promise.all([
     png(cuadro(b, 29), 29, 29),
     png(cuadro(b, 58), 58, 58),
     png(cuadro(b, 87), 87, 87),
-    png(marca(b, 160, 50), 160, 50),
-    png(marca(b, 320, 100), 320, 100),
-    png(marca(b, 480, 150), 480, 150),
     png(tiraNodo(b, c, TIRA.ancho, TIRA.alto), TIRA.ancho, TIRA.alto),
     png(tiraNodo(b, c, TIRA.ancho * 2, TIRA.alto * 2), TIRA.ancho * 2, TIRA.alto * 2),
     png(tiraNodo(b, c, TIRA.ancho * 3, TIRA.alto * 3), TIRA.ancho * 3, TIRA.alto * 3),
   ]);
-  return {
+  const archivos: Record<string, Buffer> = {
     "icon.png": i1, "icon@2x.png": i2, "icon@3x.png": i3,
-    "logo.png": l1, "logo@2x.png": l2, "logo@3x.png": l3,
     "strip.png": t1, "strip@2x.png": t2, "strip@3x.png": t3,
   };
+
+  if (b.brand?.logoDataUrl) {
+    const [l1, l2, l3] = await Promise.all([
+      png(marca(b, 160, 50), 160, 50),
+      png(marca(b, 320, 100), 320, 100),
+      png(marca(b, 480, 150), 480, 150),
+    ]);
+    Object.assign(archivos, { "logo.png": l1, "logo@2x.png": l2, "logo@3x.png": l3 });
+  }
+  return archivos;
 }
 
 // --- Empaquetado ------------------------------------------------------------

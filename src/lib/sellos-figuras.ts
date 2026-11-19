@@ -23,6 +23,12 @@ export const FIGURAS: Record<SelloId, string> = {
   pie: `<ellipse cx="11.2" cy="12.4" rx="4.8" ry="3.9" /><ellipse cx="12.4" cy="18.4" rx="3" ry="2.6" /><path d="M7.6 13.2c.6 2.4 1.6 3.8 3.4 4.6l2.4-1c-1.8-1-3-2.6-3.4-4.6l-2.4 1Z" /><ellipse cx="6.6" cy="7.2" rx="1.7" ry="2.1" transform="rotate(-18 6.6 7.2)" /><ellipse cx="10.4" cy="5.7" rx="1.5" ry="1.9" /><ellipse cx="13.8" cy="5.6" rx="1.3" ry="1.7" /><ellipse cx="16.5" cy="6.6" rx="1.1" ry="1.4" />`,
 };
 
+/** El regalo del último lugar de la tarjeta, el que marca el premio. */
+export function regaloDataUri(color: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3.5 8 4.5 9 8 12 8zM12 8s1.5-4.5 4-3.5S15 8 12 8z" /></svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+}
+
 /** El dibujo como imagen suelta, para donde no se puede pintar SVG a mano
  *  (las carteras). El color va de una vez, porque ahí no hay hoja de estilo. */
 export function selloDataUri(id: SelloId, color: string): string {
