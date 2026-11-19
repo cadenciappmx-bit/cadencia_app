@@ -63,6 +63,16 @@ teléfono, no solo desde las cuentas de prueba de la consola.
 Google nos dio **permiso de publicación**: cualquier teléfono puede guardar su
 tarjeta. Antes solo podían las cuentas con acceso en la consola.
 
+Cuando entre el segundo negocio conviene revisar que su programa salga aprobado,
+porque cada negocio tiene el suyo:
+
+```
+https://www.appcadencia.com/api/wallet/google?revisar=1&slug=SU-LOCAL
+```
+
+Debe decir `clase_revision: "approved"`. Si se quedara en `under_review`, su
+tarjeta no se puede guardar hasta que Google la apruebe.
+
 ## El diseño de la tarjeta
 
 Es el mismo del pase de Apple, con lo que Google permite: el nombre del

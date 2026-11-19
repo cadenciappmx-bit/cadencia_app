@@ -265,7 +265,7 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
           {walletOpen === "google" && googleListo
             ? "No pudimos preparar tu tarjeta en este momento. Vuelve a intentarlo en un minuto."
             : walletOpen === "google"
-              ? "Vista previa: se conecta en cuanto Google apruebe nuestra cuenta de emisor."
+              ? "La cartera de Google todavía no está conectada en este local."
               : "No pudimos preparar tu tarjeta para Apple Wallet. Vuelve a intentarlo en un minuto."}
         </p>
       </Sheet>
