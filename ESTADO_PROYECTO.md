@@ -1,6 +1,6 @@
 # Estado del proyecto · cadencia
 
-Última revisión: 19 de noviembre de 2026 · commit `5b45423` · árbol limpio, todo subido a `main`.
+Última revisión: 19 de noviembre de 2026 · árbol limpio, todo subido a `main`.
 
 ## Qué estamos construyendo
 
@@ -11,13 +11,13 @@ en su panel a quién atender hoy.
 - **Repositorio:** `cadenciappmx-bit/cadencia_app`
 - **Sitio:** https://www.appcadencia.com — dominio propio (Hostinger lleva el DNS) servido por Vercel,
   plan gratis durante el piloto ($20 al mes cuando empiece a cobrar). Publica solo con cada push.
-- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 12 migraciones aplicadas
+- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 13 migraciones aplicadas
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
-**Módulo en curso:** la tarjeta en **Apple Wallet**. El pase ya se arma y está revisado; falta
-firmarlo, y la firma necesita el certificado. **Está detenido en un trámite:** la cuenta de
-desarrollador quedó pagada pero procesando, y la verificación de identidad tropezó porque la INE está
-perdida y el pasaporte vencido. Los pasos están en `APPLE_WALLET.md`.
+**Módulo en curso:** la tarjeta en **Apple Wallet**. La cuenta de desarrollador ya quedó aprobada y
+**del lado del código está todo**: el pase se arma, se firma, se entrega y el iPhone lo mantiene al
+día solo. Falta una cosa, y es trabajo de Mac: crear el identificador del pase y su certificado, y
+pegar cuatro variables en Vercel. Los pasos, uno por uno, están en `APPLE_WALLET.md`.
 
 **Google Wallet ya quedó.** Credenciales puestas, Google nos acepta (entra y tiene permiso sobre el
 emisor), el programa de CENPOD está creado y aprobado, y existe una tarjeta emitida. Falta que alguien
@@ -47,16 +47,19 @@ pueden hacerlo las cuentas con acceso en la consola.
   PNG con transparencia), con vista previa en vivo.
 - **Tarjeta en Google Wallet:** crea el programa y la tarjeta por la API, arma el enlace firmado y
   pone el saldo al día tras cada movimiento. Usa el botón oficial, solo cuando de verdad guarda.
-- **Pase de Apple Wallet armado** (sin firmar): `pass.json`, imágenes en 1x/2x/3x y el manifiesto.
+- **Tarjeta en Apple Wallet:** el pase se arma, se firma (PKCS#7 con el certificado del Pass Type
+  ID) y se descarga desde la tarjeta del cliente. Se actualiza solo: el iPhone registra el pase, le
+  avisamos por APNs cuando el saldo cambia y él viene por la versión nueva. El aviso y el de Google
+  salen del mismo lugar (`/api/wallet/sync`) cuando el mostrador suma o canjea.
 - **Landing, soporte y aviso de privacidad**, más la demo de 3 teléfonos en `/demo`.
 
 ## Qué sigue incompleto
 
 | Pendiente | Nota |
 | --- | --- |
-| Verificación de identidad de Apple | Necesita INE repuesta o pasaporte renovado. Es el cuello de botella de Apple Wallet. |
-| Firma del pase de Apple | Sin el certificado, iOS rechaza el pase. Todo lo demás ya está. |
-| Servicio de actualizaciones de Apple | Los endpoints de registro y el aviso push para que el pase cambie solo. |
+| Certificado del pase de Apple | Se crea en el Mac y se pega en Vercel (`APPLE_WALLET.md`). Sin él, iOS rechaza el pase. |
+| Probar el pase en un iPhone | Con el certificado puesto: que se guarde, y que al sumar una visita cambie solo. |
+| Insignia oficial de Apple | Hoy el botón es nuestro. Falta bajar la de Apple, como se hizo con la de Google. |
 | Guardar un pase de Google en un teléfono | Nadie lo ha hecho con una cuenta de prueba de la consola. |
 | Aprobación de publicación de Google | Pedida o por pedir; tarda días. |
 | Envío del código por SMS o WhatsApp | Ya no bloquea: el personal lo entrega en el mostrador. |
@@ -74,6 +77,9 @@ pueden hacerlo las cuentas con acceso en la consola.
 - **El personal usa PIN, no cuentas.** Cada movimiento queda a su nombre.
 - **Las llaves privadas nunca pasan por el chat ni por el repositorio:** van directo a las variables
   de Vercel. El ID de emisor de Google sí está en `.env.production` porque viaja en cada pase.
+- **El pase de Apple se identifica con el token de la sesión del cliente**, el mismo que ya usa su
+  tarjeta en el navegador. Así no hay una llave nueva que cuidar y, si al cliente le corrigen el
+  número, sus pases viejos dejan de actualizarse igual que sus sesiones.
 - **El botón oficial de una cartera solo se muestra cuando de verdad guarda el pase.**
 - **Al regenerar funciones de Postgres, partir de la versión vigente**, no de la migración original:
   así se perdieron una vez el freno por IP y la redacción de los intentos.
@@ -87,9 +93,11 @@ pueden hacerlo las cuentas con acceso en la consola.
 - `src/lib/remote.ts` · `src/lib/fila.ts` — traducción entre Supabase y las pantallas.
 - `src/lib/telefono.ts` · `src/components/ui/TelefonoInput.tsx` — números con lada.
 - `src/lib/sellos.ts` · `src/components/loyalty/SelloIcon.tsx` — los 14 dibujos del sello.
-- `src/lib/wallet/google.ts` · `src/lib/wallet/apple.tsx` · `src/app/api/wallet/` — las dos carteras.
+- `src/lib/wallet/google.ts` — Google Wallet (clase, objeto, enlace firmado, saldo al día).
+- `src/lib/wallet/apple.tsx` · `apple-firma.ts` · `apple-pase.ts` · `apple-push.ts` · `apple-wwdr.ts`
+  — el pase de Apple: contenido, firma, armado y aviso. `src/app/api/wallet/` — las rutas de ambas.
 - `src/app/panel/escaner/page.tsx` — el mostrador: sumar, canjear, deshacer y reconectar.
-- `supabase/migrations/*.sql` (12) · `supabase/tests/*.sql` (7) · `supabase/README.md`
+- `supabase/migrations/*.sql` (13) · `supabase/tests/*.sql` (8) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 - `.env.production` — datos públicos de Supabase y el ID de emisor de Google.
 
@@ -100,34 +108,46 @@ pueden hacerlo las cuentas con acceso en la consola.
 
 Todas pasaron; no hay errores conocidos pendientes.
 
-- **SQL (7 archivos), en un Postgres local y en la base real, dentro de transacciones que se
+- **SQL (8 archivos), en un Postgres local y en la base real, dentro de transacciones que se
   revierten:** reglas contra trampas, canjes, vencimientos, aislamiento entre negocios, bloqueo del
-  PIN, freno de solicitudes, teléfonos de varios países, el código del mostrador y deshacer canjes
-  (15 revisiones, incluidas la ventana de tiempo y la devolución en cashback). No dejan datos: la
-  base real sigue con 3 clientes, 1 visita y 0 canjes.
+  PIN, freno de solicitudes, teléfonos de varios países, el código del mostrador, deshacer canjes y
+  los pases de Apple (25 revisiones: quién puede registrar un pase, qué ve cada aparato, qué ve cada
+  dueño y cuándo se considera que la tarjeta cambió). No dejan datos: la base real sigue con 3
+  clientes, 1 visita y 0 canjes.
 - **Google Wallet, contra una imitación de su API:** enlace firmado y verificable de 736 caracteres
   (Google pide menos de 1 800), crea el programa y la tarjeta la primera vez y después solo los
   actualiza. Contra Google de verdad: entra, tiene permiso y la clase quedó `approved`.
-- **Apple Wallet, sin certificado:** el zip trae los ocho archivos que Apple pide, las huellas del
-  manifiesto cuadran, las medidas son exactas y el pase pesa 11 KB.
+- **Apple Wallet, con un certificado de mentiras hecho para la prueba:** la firma es un PKCS#7
+  desprendido que `openssl` verifica contra su cadena, con los tres atributos firmados y SHA-256. Y
+  de punta a punta contra la base real (con un local de prueba que se borró después): el pase se
+  descarga firmado y con su dirección de actualizaciones, el iPhone se registra (201, y 200 la
+  segunda vez), pide la lista (204 cuando nada cambió), trae la versión nueva (304 si no hace falta),
+  se da de baja y la bitácora de Apple llega a la consola. Sin el token de esa tarjeta, todo
+  responde 401. El aviso a Apple llega a sus servidores y contesta lo que debe contestar con un
+  certificado falso (`MissingProviderToken`), sin colgarse.
 - **Navegador (Playwright):** cerrar sesión sale al inicio; la sesión del cliente vive 400 días en la
   cookie; un cliente con número de Estados Unidos se inscribe y el escáner lo encuentra; entregar
-  código y cambiar número; canjear y deshacerlo; la demo de 3 teléfonos sigue viva.
+  código y cambiar número; canjear y deshacerlo; en un iPhone simulado, "Agregar a Apple Wallet"
+  descarga el pase firmado sin que el token salga en la dirección; la demo de 3 teléfonos sigue viva.
 - `npx tsc --noEmit`, `npm run lint` y `npm run build` sin errores.
 
 ## Siguiente paso exacto
 
-**Destrabar la identidad de Apple**, que es lo único que detiene el módulo en curso:
+**El certificado del pase de Apple**, que es lo único que falta del módulo en curso. Todo está en
+`APPLE_WALLET.md`, en orden:
 
-1. Revisar si la membresía ya salió de "procesando" en `developer.apple.com/account`: si aparece
-   **Certificates, Identifiers & Profiles**, estás dentro.
-2. Agendar en paralelo la reposición de la INE y la renovación del pasaporte; quedarse con la que
-   salga primero.
-3. Pedir a soporte de Apple el método alternativo de verificación, que no cuesta nada y corre solo.
+1. En `developer.apple.com/account` → **Identifiers**, crear un **Pass Type ID**
+   (`pass.com.appcadencia.lealtad`) y anotar el **Team ID**.
+2. En el Mac: pedir el certificado desde Acceso a Llaveros, subirlo al portal, bajar el `.cer`,
+   exportarlo como `.p12` y convertirlo a `certificado.pem` y `llave.pem` con las dos órdenes de
+   `openssl` que están en el documento.
+3. Pegar `APPLE_PASS_TYPE_ID`, `APPLE_TEAM_ID`, `APPLE_PASS_CERT` y `APPLE_PASS_KEY` en Vercel y
+   volver a publicar.
 
-**Cómo verificar que quedó bien:** con la membresía activa, crear el Pass Type ID y su certificado
-(ver `APPLE_WALLET.md`), pegar `APPLE_PASS_TYPE_ID`, `APPLE_TEAM_ID`, `APPLE_PASS_CERT` y
-`APPLE_PASS_KEY` en Vercel, y que el pase se guarde en el iPhone con el saldo correcto.
+**Cómo verificar que quedó bien:** `https://www.appcadencia.com/api/wallet/apple?revisar=1` debe
+decir `listo: true` y `coincide: true`. Después, desde un iPhone, tocar **Agregar a Apple Wallet** en
+la tarjeta de un cliente: el pase se guarda, y al sumarle una visita en el escáner el saldo del pase
+cambia solo.
 
 **Mientras tanto, sin depender de Apple:** cerrar Google guardando un pase desde un teléfono con
 cuenta de prueba, y arrancar el piloto en CENPOD imprimiendo el cartel de Ajustes → Tu stand.

@@ -15,7 +15,7 @@ type Platform = "ios" | "android" | "otro";
 export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarjeta">) {
   const sp = use(searchParams);
   const isNew = sp.nuevo === "1";
-  const { db, meId, setMe, serverVence, googleWalletUrl } = useStore();
+  const { db, meId, setMe, serverVence, googleWalletUrl, appleWalletUrl } = useStore();
   const [now] = useState(() => Date.now());
   const b = db.business;
   const me = db.customers.find((c) => c.id === meId);
@@ -76,6 +76,17 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
     setGuardando(false);
     if (url) window.location.href = url;
     else setWalletOpen("google");
+  };
+
+  // En Apple el pase es un archivo: el servidor lo arma, lo firma y el iPhone
+  // lo abre en la cartera. Se pregunta antes para no mandarlo a un error.
+  const [guardandoApple, setGuardandoApple] = useState(false);
+  const guardarEnApple = async () => {
+    setGuardandoApple(true);
+    const url = await appleWalletUrl();
+    setGuardandoApple(false);
+    if (url) window.location.href = url;
+    else setWalletOpen("apple");
   };
 
   if (!me) {
@@ -157,10 +168,11 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
       <div className="mt-4 space-y-2">
         {(platform === "ios" || platform === "otro") && (
           <button
-            onClick={() => setWalletOpen("apple")}
-            className="w-full h-14 rounded-2xl bg-black text-white font-semibold flex items-center justify-center gap-2"
+            onClick={guardarEnApple}
+            disabled={guardandoApple}
+            className="w-full h-14 rounded-2xl bg-black text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
           >
-            <WalletGlyph /> Agregar a Apple Wallet
+            <WalletGlyph /> {guardandoApple ? "Preparando tu tarjeta…" : "Agregar a Apple Wallet"}
           </button>
         )}
         {(platform === "android" || platform === "otro") &&
@@ -232,15 +244,14 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
         title={walletOpen === "apple" ? "Apple Wallet" : "Google Wallet"}
       >
         <p className="text-[15px] text-pizarra">
-          Tu tarjeta se guarda en la cartera de tu celular y se actualiza sola con cada sello
-          {walletOpen === "apple" ? ", y te avisa al pasar cerca del local." : "."}
+          Tu tarjeta se guarda en la cartera de tu celular y se actualiza sola con cada sello.
         </p>
         <p className="text-[15px] mt-3 rounded-2xl bg-ambar-soft p-3">
           {walletOpen === "google" && googleListo
             ? "No pudimos preparar tu tarjeta en este momento. Vuelve a intentarlo en un minuto."
             : walletOpen === "google"
               ? "Vista previa: se conecta en cuanto Google apruebe nuestra cuenta de emisor."
-              : "Vista previa: se conecta cuando tengamos la cuenta de Apple Developer."}
+              : "No pudimos preparar tu tarjeta para Apple Wallet. Vuelve a intentarlo en un minuto."}
         </p>
       </Sheet>
     </div>

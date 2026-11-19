@@ -35,8 +35,9 @@ const rgb = (hex: string) => {
 
 const campo = (key: string, label: string, value: string) => ({ key, label, value });
 
-/** Lo que dice el pase. */
-export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string) {
+/** Lo que dice el pase. Con `token` (la sesión del cliente) el pase se puede
+ *  actualizar solo: el iPhone lo usa para identificarse con nosotros. */
+export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string, token?: string) {
   const L = b.loyalty;
   const esCash = L.mecanica === "cashback";
   const esPuntos = L.mecanica === "puntos";
@@ -52,8 +53,15 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
 
   const listo = canRedeem(b, { stamps: c.stamps, saldoCentavos: c.saldoCentavos });
 
+  // El servicio de actualizaciones solo sirve por https; en desarrollo se deja
+  // fuera para que el pase siga siendo válido.
+  const servicio = token && origin.startsWith("https://")
+    ? { webServiceURL: `${origin}/api/wallet/apple`, authenticationToken: token }
+    : {};
+
   return {
     formatVersion: 1,
+    ...servicio,
     passTypeIdentifier: e.passTypeId,
     teamIdentifier: e.teamId,
     serialNumber: `${b.slug}-${c.code}`,
@@ -162,9 +170,10 @@ export async function armarPkpass(
   e: DatosEmisor,
   origin: string,
   firmar?: (manifiesto: Buffer) => Promise<Buffer>,
+  token?: string,
 ): Promise<Buffer> {
   const archivos: Record<string, Buffer> = {
-    "pass.json": Buffer.from(JSON.stringify(passJson(b, c, e, origin), null, 2)),
+    "pass.json": Buffer.from(JSON.stringify(passJson(b, c, e, origin, token), null, 2)),
     ...(await imagenesPase(b)),
   };
   const manifiesto = Buffer.from(

@@ -18,6 +18,7 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261118000010_ayudar_cliente.sql` | El personal entrega el código de acceso y puede corregir el número de un cliente |
 | `20261118000011_lada.sql` | Teléfonos de cualquier país: se guarda el número completo con su lada |
 | `20261118000012_deshacer_canje.sql` | Deshacer un canje dentro de la ventana de minutos, con PIN |
+| `20261119000013_pases_apple.sql` | Los pases de Apple Wallet guardados en cada iPhone, y la marca de "esta tarjeta cambió" |
 
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).
@@ -34,6 +35,11 @@ Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 ## Funciones
 
 **Públicas (cliente):** `pagina_publica`, `unirse`, `pedir_codigo`, `verificar_codigo`, `mi_tarjeta`, `salir`, `opinar`, `registrar_toque`.
+
+**Del pase de Apple** (las llama el iPhone a través de `/api/wallet/apple`, con el token de la
+sesión del cliente que el pase lleva adentro): `apple_registrar`, `apple_borrar`, `apple_seriales`,
+`apple_tarjeta`. `apple_depurar` la usa el negocio para olvidar los aparatos que Apple ya no
+reconoce.
 
 **Dueño:** `crear_negocio`, `guardar_personal`, `desactivar_personal`, `cambiar_programa`, `aplicar_vencimientos`.
 

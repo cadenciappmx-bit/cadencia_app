@@ -704,7 +704,7 @@ function avisarWallet(customerId: string) {
     .then(({ data }) => {
       const t = data.session?.access_token;
       if (!t) return;
-      fetch("/api/wallet/google/sync", {
+      fetch("/api/wallet/sync", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
         body: JSON.stringify({ slug, clienteId: customerId }),
@@ -960,6 +960,27 @@ const api = {
     } catch {
       return null;
     }
+  },
+
+  /** Dirección del archivo .pkpass de quien pide su tarjeta, ya revisada.
+   *  null si todavía no está configurado o si no tiene tarjeta aquí. */
+  async appleWalletUrl(): Promise<string | null> {
+    if (remote.mode !== "publico" || !remote.slug) return null;
+    const slug = remote.slug;
+    const token = readTokens()[slug];
+    if (!token) return null;
+    // El token va en la cookie; solo se pone en la dirección si ahí no está.
+    const enCookie = tokensDeCookie()[slug] === token;
+    const cola = enCookie ? "" : `&token=${token}`;
+    try {
+      const r = await fetch(`/api/wallet/apple?slug=${slug}&prueba=1${cola}`);
+      if (!r.ok) return null;
+      const d = (await r.json()) as { ok?: boolean };
+      if (!d.ok) return null;
+    } catch {
+      return null;
+    }
+    return `${window.location.origin}/api/wallet/apple?slug=${slug}${cola}`;
   },
 
   tap(button: TapEvent["button"]) {
