@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { inIframe, useStore } from "@/lib/store";
 import { Logo } from "@/components/brand/Logo";
@@ -45,6 +45,12 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
     else enterDemo();
   }, [authChecked, session, ensureOwner, enterDemo]);
   const sinNegocio = mode === "dueno" && !loading && !loadError && businesses.length === 0;
+  // La cuenta de la plataforma no administra ningún local: su casa es el
+  // tablero, no este panel.
+  const router = useRouter();
+  useEffect(() => {
+    if (admin && sinNegocio) router.replace("/plataforma");
+  }, [admin, sinNegocio, router]);
   useEffect(() => {
     if (!ready) return;
     runExpirations();
@@ -123,9 +129,9 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
         {/* Solo para la plataforma: el tablero de todos los negocios. */}
         {admin && (
           <Link
-            href="/panel/plataforma"
+            href="/plataforma"
             className={`mt-1 flex items-center gap-3 h-12 px-3 rounded-xl transition-colors ${
-              active("/panel/plataforma") ? "bg-white text-noche font-semibold" : "text-white/80 hover:bg-noche-2"
+              active("/plataforma") ? "bg-white text-noche font-semibold" : "text-white/80 hover:bg-noche-2"
             }`}
           >
             <IconChart size={20} />
@@ -231,32 +237,11 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
             <div className="rounded-3xl bg-white border border-linea p-8 text-center max-w-lg mx-auto">
               {/* La cuenta de la plataforma no tiene negocio ni lo necesita:
                   lo suyo es el tablero, y en celular no hay barra lateral. */}
-              {admin ? (
-                <>
-                  <h1 className="text-2xl font-bold">Hola, cadencia</h1>
-                  <p className="text-pizarra mt-2">
-                    Esta cuenta es la de la plataforma. Desde el tablero ves todos los negocios, su cobro, y de ahí
-                    salen los códigos de alta.
-                  </p>
-                  <Link
-                    href="/panel/plataforma"
-                    className="mt-6 inline-flex h-14 px-8 items-center rounded-full bg-noche text-white font-semibold"
-                  >
-                    Abrir el tablero
-                  </Link>
-                  <Link href="/alta" className="mt-3 flex h-11 items-center justify-center text-pizarra underline text-sm">
-                    También quiero dar de alta un negocio con esta cuenta
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <h1 className="text-2xl font-bold">Bienvenido a cadencia</h1>
-                  <p className="text-pizarra mt-2">Tu cuenta está lista. Ahora da de alta tu negocio: giro, marca, menú y tarjeta, en unos 15 minutos.</p>
-                  <Link href="/alta" className="mt-6 inline-flex h-14 px-8 items-center rounded-full bg-noche text-white font-semibold">
-                    Dar de alta mi negocio
-                  </Link>
-                </>
-              )}
+              <h1 className="text-2xl font-bold">Bienvenido a cadencia</h1>
+              <p className="text-pizarra mt-2">Tu cuenta está lista. Ahora da de alta tu negocio: giro, marca, menú y tarjeta, en unos 15 minutos.</p>
+              <Link href="/alta" className="mt-6 inline-flex h-14 px-8 items-center rounded-full bg-noche text-white font-semibold">
+                Dar de alta mi negocio
+              </Link>
               <p className="text-sm text-pizarra mt-4">Sesión: {session?.email}</p>
             </div>
           ) : ready ? (

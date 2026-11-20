@@ -66,7 +66,7 @@ export default function HoyPage() {
       {/* El tablero de la plataforma, para llegar a él desde el celular:
           la barra lateral solo existe en pantalla grande. */}
       {admin && (
-        <Link href="/panel/plataforma" className="flex items-center gap-3 rounded-3xl bg-white border border-linea p-4 min-h-[64px] mb-4">
+        <Link href="/plataforma" className="flex items-center gap-3 rounded-3xl bg-white border border-linea p-4 min-h-[64px] mb-4">
           <IconChart size={22} />
           <span className="flex-1">
             <span className="font-semibold block leading-tight">Tablero de cadencia</span>

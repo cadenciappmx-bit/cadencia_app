@@ -34,10 +34,11 @@ tener la tarjeta en las dos carteras y que todo sea real.
   el alta; son seis dígitos, los genera solo la plataforma y viven 15 minutos. Quien lo escribe lo
   aparta y tiene dos horas para terminar; después queda gastado. El código viaja en la pestaña, así
   que no se pide dos veces en el camino de cuenta → alta.
-- **Tablero de la plataforma** (`/panel/plataforma`, solo para cadencia): todos los negocios con su
+- **Tablero de la plataforma** (`/plataforma`, fuera del panel de negocio y solo para cadencia): todos los negocios con su
   dueño, desde cuándo, cuántos clientes y visitas tienen, cuánto pagan al mes y qué día, quién pagó
   este mes y cuánto falta por cobrar. Desde ahí se generan los códigos de alta y se activa o
-  desactiva un negocio.
+  desactiva un negocio. La cuenta de cadencia no administra ningún local: entra directo al tablero,
+  sin barra de negocio ni "da de alta tu negocio".
 - **Cuenta del dueño** en `/cuenta`: crear cuenta, entrar, recuperar contraseña, cerrar sesión.
 - **Personal con PIN** de 4 dígitos por turno; 5 intentos fallidos bloquean 10 minutos.
 - **Motor de lealtad configurable:** sellos, puntos por gasto, cashback en pesos y paquetes de
