@@ -156,6 +156,45 @@ export interface Business {
   createdAt: string;
 }
 
+/** Un negocio visto desde la plataforma (el tablero del dueño de cadencia). */
+export interface NegocioEnPlataforma {
+  id: string;
+  slug: string;
+  nombre: string;
+  giro: Giro;
+  activo: boolean;
+  plan_centavos: number;
+  cobro_dia: number;
+  arranque: string;
+  creado_en: string;
+  notas?: string | null;
+  dueno?: string | null;
+  clientes: number;
+  visitas30: number;
+  ultima_visita?: string | null;
+  pagado_este_mes: boolean;
+  ultimo_pago?: { periodo: string; monto_centavos: number; pagado_en: string } | null;
+  meses_pagados: number;
+}
+
+export interface PagoEnPlataforma {
+  periodo: string;
+  monto_centavos: number;
+  pagado_en: string;
+  metodo?: string | null;
+  nota?: string | null;
+}
+
+export interface CodigoDeAlta {
+  codigo: string;
+  creado_en: string;
+  vence_en: string;
+  nota?: string | null;
+  usado_en?: string | null;
+  vigente: boolean;
+  negocio?: string | null;
+}
+
 /** Un aviso ya mandado por la cartera. */
 export interface Aviso {
   id: string;

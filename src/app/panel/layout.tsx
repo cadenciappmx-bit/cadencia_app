@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { inIframe, useStore } from "@/lib/store";
 import { Logo } from "@/components/brand/Logo";
 import { IconChart, IconChat, IconHome, IconPlus, IconScan, IconSettings, IconUsers } from "@/components/ui/icons";
@@ -23,8 +23,21 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   const path = usePathname();
   const {
     ready, db, businesses, setActiveBusiness, runExpirations, mode, session, authChecked, ensureOwner, enterDemo, loading,
-    loadError, signOut, exitDemo,
+    loadError, signOut, exitDemo, esAdmin,
   } = useStore();
+  // El tablero de la plataforma solo existe para quien es de cadencia.
+  const [esDeCadencia, setEsDeCadencia] = useState<string | null>(null);
+  useEffect(() => {
+    if (mode !== "dueno") return;
+    let vivo = true;
+    esAdmin().then((si) => {
+      if (vivo) setEsDeCadencia(si ? "si" : "no");
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [mode, esAdmin]);
+  const admin = mode === "dueno" && esDeCadencia === "si";
   // Con sesión: el negocio real. Sin sesión: la demo con datos de prueba.
   useEffect(() => {
     if (!authChecked) return;
@@ -107,6 +120,18 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
           <IconSettings size={20} />
           <span className="flex-1">Ajustes</span>
         </Link>
+        {/* Solo para la plataforma: el tablero de todos los negocios. */}
+        {admin && (
+          <Link
+            href="/panel/plataforma"
+            className={`mt-1 flex items-center gap-3 h-12 px-3 rounded-xl transition-colors ${
+              active("/panel/plataforma") ? "bg-white text-noche font-semibold" : "text-white/80 hover:bg-noche-2"
+            }`}
+          >
+            <IconChart size={20} />
+            <span className="flex-1">cadencia</span>
+          </Link>
+        )}
         <div className="mt-auto space-y-1">
           {session ? (
             <div className="px-3 pb-2 text-sm">

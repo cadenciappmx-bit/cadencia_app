@@ -14,7 +14,8 @@ import { useSyncExternalStore } from "react";
 import { createSeed, DB_VERSION, demoBusinesses } from "./seed";
 import { newId } from "./giros";
 import type {
-  Aviso, Business, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, Redemption, Review, TapEvent, Visit,
+  Aviso, Business, CodigoDeAlta, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, NegocioEnPlataforma,
+  PagoEnPlataforma, Redemption, Review, TapEvent, Visit,
 } from "./types";
 import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC, premiosDe } from "./loyalty";
 import { supabase, supabaseConfigured } from "./supabase/client";
@@ -194,7 +195,9 @@ const local = {
     return true;
   },
 
-  createBusiness(b: Business) {
+  // En la demo no hay código que valga: el alta de mentiras no pide nada.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  createBusiness(b: Business, codigo?: string) {
     setFull((f) => {
       // Asegura un slug único
       let slug = b.slug;
@@ -874,11 +877,12 @@ const api = {
   },
   activateBySlug: (slug: string) => local.activateBySlug(slug),
 
-  async createBusiness(b: Business): Promise<Business> {
+  async createBusiness(b: Business, codigo?: string): Promise<Business> {
     if (!remote.session || forceDemo()) return local.createBusiness(b);
     const row = await rpc<{ id: string }>("crear_negocio", {
       p_datos: { slug: b.slug, ...businessToRow(b) },
       p_nombre_dueno: "Dueño",
+      p_codigo: (codigo ?? "").trim() || null,
     });
     await reloadOwner(row.id);
     return R().business;
@@ -990,6 +994,82 @@ const api = {
     } catch {
       return null;
     }
+  },
+
+  /** Apartar un código de alta al empezar. Devuelve por qué no, si no se pudo. */
+  async reclamarCodigo(codigo: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+    if (!supabaseConfigured) return { ok: true }; // sin base, la demo no pide nada
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("reclamar_codigo", { p_codigo: codigo });
+      return r?.ok ? { ok: true } : { ok: false, reason: r?.motivo ?? "Ese código no sirve." };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  // ----- la plataforma (el dueño de cadencia) -----
+
+  /** ¿Quien entró es de la plataforma? Decide si se ve el tablero. */
+  async esAdmin(): Promise<boolean> {
+    if (remote.mode !== "dueno") return false;
+    try {
+      return (await rpc<boolean>("cadencia_es_admin", {})) === true;
+    } catch {
+      return false;
+    }
+  },
+
+  /** Todos los negocios con su cobro y su uso. */
+  async adminNegocios(): Promise<NegocioEnPlataforma[]> {
+    return (await rpc<NegocioEnPlataforma[]>("admin_negocios", {})) ?? [];
+  },
+
+  async adminGuardarNegocio(id: string, cambios: Record<string, unknown>): Promise<{ ok: boolean; motivo?: string }> {
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("admin_guardar_negocio", { p_negocio: id, p_cambios: cambios });
+      return r ?? { ok: false };
+    } catch (e) {
+      return { ok: false, motivo: msg(e) };
+    }
+  },
+
+  async adminPago(id: string, periodo: string, montoCentavos: number, metodo?: string, nota?: string) {
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("admin_pago", {
+        p_negocio: id, p_periodo: periodo, p_monto: montoCentavos, p_metodo: metodo ?? null, p_nota: nota ?? null,
+      });
+      return r ?? { ok: false };
+    } catch (e) {
+      return { ok: false, motivo: msg(e) };
+    }
+  },
+
+  async adminBorrarPago(id: string, periodo: string) {
+    try {
+      await rpc("admin_borrar_pago", { p_negocio: id, p_periodo: periodo });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, motivo: msg(e) };
+    }
+  },
+
+  async adminPagos(id: string): Promise<PagoEnPlataforma[]> {
+    return (await rpc<PagoEnPlataforma[]>("admin_pagos", { p_negocio: id })) ?? [];
+  },
+
+  /** Un código de alta, con 15 minutos de vida. */
+  async adminNuevoCodigo(nota?: string): Promise<{ ok: true; codigo: string; venceEn: string } | { ok: false; reason: string }> {
+    try {
+      const r = await rpc<{ ok: boolean; codigo?: string; vence_en?: string }>("admin_nuevo_codigo", { p_nota: nota ?? null });
+      if (!r?.ok || !r.codigo) return { ok: false, reason: "No pudimos generar el código." };
+      return { ok: true, codigo: r.codigo, venceEn: r.vence_en ?? "" };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async adminCodigos(): Promise<CodigoDeAlta[]> {
+    return (await rpc<CodigoDeAlta[]>("admin_codigos", {})) ?? [];
   },
 
   /** Avisar por la tarjeta: una promo a quien ya la guardó. El freno (uno al

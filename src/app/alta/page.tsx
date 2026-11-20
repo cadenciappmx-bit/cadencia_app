@@ -29,13 +29,19 @@ const STEPS = [
 ] as const;
 
 export default function AltaPage() {
-  const { ready, createBusiness, session, authChecked } = useStore();
+  const { ready, createBusiness, reclamarCodigo, session, authChecked } = useStore();
   const [step, setStep] = useState(0);
   const [b, setB] = useState<Business | null>(null);
   const [created, setCreated] = useState<Business | null>(null);
   const [preview, setPreview] = useState(false);
   const [touched, setTouched] = useState(false);
   const [startedAt] = useState(() => Date.now());
+  // La puerta: sin un código de cadencia no se empieza. Los 15 minutos son
+  // para escribirlo; una vez escrito, hay tiempo de sobra para terminar.
+  const [codigo, setCodigo] = useState("");
+  const [codigoOk, setCodigoOk] = useState(!supabaseConfigured);
+  const [codigoError, setCodigoError] = useState("");
+  const [revisando, setRevisando] = useState(false);
   const [minutes, setMinutes] = useState(1);
 
   const up = (patch: Partial<Business>) => setB((x) => (x ? { ...x, ...patch } : x));
@@ -94,7 +100,7 @@ export default function AltaPage() {
       setSaveError("");
       let done: Business;
       try {
-        done = await createBusiness({ ...b, slug: slugify(b.name), createdAt: new Date().toISOString() });
+        done = await createBusiness({ ...b, slug: slugify(b.name), createdAt: new Date().toISOString() }, codigo);
       } catch (e) {
         setSaving(false);
         setSaveError(e instanceof Error ? e.message : "No se pudo crear el negocio.");
@@ -113,6 +119,58 @@ export default function AltaPage() {
   const current = STEPS[step];
 
   if (!ready || (supabaseConfigured && !authChecked)) return <div className="flex-1" aria-busy="true" />;
+
+  if (!codigoOk) {
+    const revisar = async () => {
+      setRevisando(true);
+      setCodigoError("");
+      const r = await reclamarCodigo(codigo);
+      setRevisando(false);
+      if (r.ok) setCodigoOk(true);
+      else setCodigoError(r.reason);
+    };
+    return (
+      <div className="flex-1 bg-crema grid place-items-center p-6">
+        <div className="max-w-md w-full rounded-3xl bg-white border border-linea p-8">
+          <Logo size={28} className="text-noche justify-center" />
+          <h1 className="text-2xl font-bold mt-6 text-center">Tu código de cadencia</h1>
+          <p className="text-pizarra mt-2 text-center">
+            Te lo damos nosotros cuando damos de alta tu negocio. Dura 15 minutos.
+          </p>
+          <input
+            value={codigo}
+            onChange={(e) => {
+              setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6));
+              setCodigoError("");
+            }}
+            inputMode="numeric"
+            autoFocus
+            aria-label="Código de cadencia"
+            placeholder="000000"
+            className="input mt-6 text-center text-3xl tracking-[.4em] font-bold tabular"
+          />
+          {codigoError && (
+            <p className="text-alerta text-sm mt-2 text-center" role="alert">
+              {codigoError}
+            </p>
+          )}
+          <button
+            onClick={revisar}
+            disabled={codigo.length !== 6 || revisando}
+            className="mt-5 w-full h-14 rounded-full bg-noche text-white text-lg font-semibold disabled:opacity-40"
+          >
+            {revisando ? "Revisando…" : "Empezar"}
+          </button>
+          <p className="text-sm text-pizarra mt-4 text-center">
+            ¿No tienes uno? Escríbenos y lo agendamos: el alta se hace contigo, en una visita de 15 minutos.
+          </p>
+          <Link href="/demo" className="mt-3 flex h-11 items-center justify-center text-pizarra text-sm underline">
+            Solo quiero ver la demo
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (supabaseConfigured && !session) {
     return (

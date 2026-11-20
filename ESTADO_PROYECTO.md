@@ -11,7 +11,7 @@ en su panel a quién atender hoy.
 - **Repositorio:** `cadenciappmx-bit/cadencia_app`
 - **Sitio:** https://www.appcadencia.com — dominio propio (Hostinger lleva el DNS) servido por Vercel,
   plan gratis durante el piloto ($20 al mes cuando empiece a cobrar). Publica solo con cada push.
-- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 15 migraciones aplicadas
+- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 16 migraciones aplicadas
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
 **Las dos carteras ya quedaron.**
@@ -30,6 +30,13 @@ tener la tarjeta en las dos carteras y que todo sea real.
 
 - **Dos modos en la misma app.** Demo con datos de prueba en el navegador (Café Nogal, Estudio Nácar)
   y modo real con Supabase. Las pantallas no cambian; decide `src/lib/store.tsx`.
+- **El alta ya no está abierta:** para dar de alta un negocio hace falta un código de seis dígitos
+  que solo genera la plataforma y que vive 15 minutos. Quien lo escribe lo aparta y tiene dos horas
+  para terminar su alta; después, el código queda gastado.
+- **Tablero de la plataforma** (`/panel/plataforma`, solo para cadencia): todos los negocios con su
+  dueño, desde cuándo, cuántos clientes y visitas tienen, cuánto pagan al mes y qué día, quién pagó
+  este mes y cuánto falta por cobrar. Desde ahí se generan los códigos de alta y se activa o
+  desactiva un negocio.
 - **Cuenta del dueño** en `/cuenta`: crear cuenta, entrar, recuperar contraseña, cerrar sesión.
 - **Personal con PIN** de 4 dígitos por turno; 5 intentos fallidos bloquean 10 minutos.
 - **Motor de lealtad configurable:** sellos, puntos por gasto, cashback en pesos y paquetes de
@@ -79,7 +86,8 @@ tener la tarjeta en las dos carteras y que todo sea real.
 | Ver el diseño nuevo en Google | En Apple ya está. En Google entra con el próximo movimiento de una tarjeta ya guardada, o al volver a guardarla. |
 | Guardar un pase de Google en un teléfono | Nadie lo ha hecho todavía; ya no hace falta cuenta de prueba. |
 | Envío del código por SMS o WhatsApp | Ya no bloquea: el personal lo entrega en el mostrador. |
-| Precios de los planes | Se definen después del piloto; la landing dice "precio en tu visita". |
+| Precios de los planes | Se definen después del piloto; la landing dice "precio en tu visita". El tablero ya guarda cuánto paga cada quien. |
+| Dar de alta al dueño de la plataforma | La tabla `plataforma_admins` está vacía: hasta que tenga un renglón, nadie puede generar códigos ni ver el tablero. |
 
 ## Decisiones que hay que respetar
 
@@ -121,7 +129,7 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - `src/lib/wallet/apple.tsx` · `apple-firma.ts` · `apple-pase.ts` · `apple-push.ts` · `apple-wwdr.ts`
   — el pase de Apple: contenido, firma, armado y aviso. `src/app/api/wallet/` — las rutas de ambas.
 - `src/app/panel/escaner/page.tsx` — el mostrador: sumar, canjear, deshacer y reconectar.
-- `supabase/migrations/*.sql` (15) · `supabase/tests/*.sql` (10) · `supabase/README.md`
+- `supabase/migrations/*.sql` (16) · `supabase/tests/*.sql` (11) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 - `.env.production` — datos públicos de Supabase y el ID de emisor de Google.
 
@@ -132,14 +140,17 @@ tener la tarjeta en las dos carteras y que todo sea real.
 
 Todas pasaron; no hay errores conocidos pendientes.
 
-- **SQL (10 archivos), en un Postgres local y en la base real, dentro de transacciones que se
+- **SQL (11 archivos), en un Postgres local y en la base real, dentro de transacciones que se
   revierten:** reglas contra trampas, canjes, vencimientos, aislamiento entre negocios, bloqueo del
   PIN, freno de solicitudes, teléfonos de varios países, el código del mostrador, deshacer canjes y
   los pases de Apple (25 revisiones: quién puede registrar un pase, qué ve cada aparato, qué ve cada
   dueño y cuándo se considera que la tarjeta cambió) y los avisos por la cartera (15 revisiones:
   permiso, el freno de uno al día y seis al mes, el registro, y que el pase de Apple se entere aunque
   el saldo no haya cambiado) y los premios del camino (18 revisiones: que no gasten sellos, que no se
-  den dos veces, que se reinicien al cerrar la tarjeta y que todo eso se deshaga bien). No dejan datos: la base real sigue con 3
+  den dos veces, que se reinicien al cerrar la tarjeta y que todo eso se deshaga bien) y la plataforma
+  (24 revisiones: que sin código no se abra un negocio, que un código no se reúse ni sirva vencido,
+  que solo cadencia genere códigos y vea el tablero, que un dueño no pueda tocar su propio precio, y
+  que desactivar apague la página de sus clientes). No dejan datos: la base real sigue con 3
   clientes, 1 visita y 0 canjes.
 - **Google Wallet, contra una imitación de su API:** enlace firmado y verificable de 736 caracteres
   (Google pide menos de 1 800), crea el programa y la tarjeta la primera vez y después solo los

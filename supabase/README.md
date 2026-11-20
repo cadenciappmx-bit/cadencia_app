@@ -21,9 +21,24 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261119000013_pases_apple.sql` | Los pases de Apple Wallet guardados en cada iPhone, y la marca de "esta tarjeta cambió" |
 | `20261119000014_avisos.sql` | Avisos por la cartera (promos), con su freno de frecuencia y su registro |
 | `20261119000015_premios_por_tramo.sql` | Varias recompensas en la misma tarjeta: premios en el camino que no gastan sellos |
+| `20261119000016_plataforma.sql` | El alta con código, y el tablero de cadencia: estado, cobro y pagos de cada negocio |
 
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).
+
+## Quién es de la plataforma
+
+`plataforma_admins` dice quién es dueño de **cadencia** (no de un local). Está vacía a propósito: el
+primer admin se da de alta a mano, con una sola orden, para no escribir correos de personas en el
+repositorio.
+
+```sql
+insert into public.plataforma_admins (user_id)
+select id from auth.users where email = 'EL-CORREO';
+```
+
+Sin ningún admin **nadie puede dar de alta un negocio nuevo**, porque los códigos de alta solo los
+genera la plataforma. Es a propósito, pero conviene saberlo.
 
 ## Modelo de seguridad
 
@@ -43,7 +58,12 @@ sesión del cliente que el pase lleva adentro): `apple_registrar`, `apple_borrar
 `apple_tarjeta`. `apple_depurar` la usa el negocio para olvidar los aparatos que Apple ya no
 reconoce.
 
-**Dueño:** `crear_negocio`, `guardar_personal`, `desactivar_personal`, `cambiar_programa`, `aplicar_vencimientos`,
+**Plataforma (solo `plataforma_admins`):** `admin_negocios`, `admin_guardar_negocio`, `admin_pago`,
+`admin_borrar_pago`, `admin_pagos`, `admin_nuevo_codigo`, `admin_codigos`. Y `reclamar_codigo`, que
+sí es pública (la llama quien se está dando de alta) pero solo aparta un código vivo, con freno por
+conexión.
+
+**Dueño:** `crear_negocio` (ahora pide código de alta), `guardar_personal`, `desactivar_personal`, `cambiar_programa`, `aplicar_vencimientos`,
 `enviar_aviso` (la promo que viaja en la tarjeta, con tope de uno al día y seis al mes) y `anotar_aviso`.
 
 **Personal (requieren PIN):** `registrar_visita`, `deshacer_visita`, `canjear`, `vender_paquete`, `descontar_sesion`, `entregar_codigo`, `cambiar_telefono`, `deshacer_canje`.
