@@ -18,7 +18,8 @@ const comoFecha = (s?: string | null) =>
   s ? new Date(s).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
 export default function PlataformaPage() {
-  const { esAdmin, adminNegocios, adminGuardarNegocio, adminPago, adminNuevoCodigo, adminCodigos, mode } = useStore();
+  const { esAdmin, adminNegocios, adminGuardarNegocio, adminPago, adminNuevoCodigo, adminCodigos, adminAvisoExtra, mode } =
+    useStore();
   const [admin, setAdmin] = useState<boolean | null>(null);
   const [negocios, setNegocios] = useState<NegocioEnPlataforma[]>([]);
   const [codigo, setCodigo] = useState<{ codigo: string; venceEn: string } | null>(null);
@@ -70,6 +71,13 @@ export default function PlataformaPage() {
     if (!r.ok) return setAviso(r.motivo ?? "No se pudo guardar.");
     setAviso("");
     recargar();
+  };
+
+  // Para una demostración o un aviso que salió mal: un permiso que salta el
+  // freno una sola vez.
+  const avisoExtra = async (n: NegocioEnPlataforma) => {
+    const r = await adminAvisoExtra(n.id);
+    setAviso(r.ok ? `Listo: ${n.nombre} puede mandar un aviso extra (12 horas o hasta que lo use).` : r.motivo ?? "No se pudo.");
   };
 
   const marcarPagado = async (n: NegocioEnPlataforma) => {
@@ -182,7 +190,7 @@ export default function PlataformaPage() {
                 </Link>
               </div>
 
-              {abierto === n.id && <Detalle n={n} guardar={guardar} />}
+              {abierto === n.id && <Detalle n={n} guardar={guardar} extra={avisoExtra} />}
             </li>
           ))}
         </ul>
@@ -203,9 +211,11 @@ function Dato({ label, valor }: { label: string; valor: string }) {
 function Detalle({
   n,
   guardar,
+  extra,
 }: {
   n: NegocioEnPlataforma;
   guardar: (n: NegocioEnPlataforma, cambios: Record<string, unknown>) => void;
+  extra: (n: NegocioEnPlataforma) => void;
 }) {
   const [precio, setPrecio] = useState(String(n.plan_centavos / 100));
   const [dia, setDia] = useState(String(n.cobro_dia));
@@ -257,6 +267,9 @@ function Detalle({
           className="h-11 px-5 rounded-full bg-noche text-white font-semibold"
         >
           Guardar
+        </button>
+        <button onClick={() => extra(n)} className="h-11 px-5 rounded-full border border-linea font-semibold">
+          Permitir un aviso extra
         </button>
         <button
           onClick={() => guardar(n, { activo: !n.activo })}

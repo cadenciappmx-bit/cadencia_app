@@ -23,6 +23,7 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261119000015_premios_por_tramo.sql` | Varias recompensas en la misma tarjeta: premios en el camino que no gastan sellos |
 | `20261119000016_plataforma.sql` | El alta con código, y el tablero de cadencia: estado, cobro y pagos de cada negocio |
 | `20261120000017_admin_al_registrarse.sql` | Un correo apuntado queda como dueño de la plataforma al registrarse |
+| `20261120000018_aviso_extra.sql` | La plataforma puede conceder un aviso extra que salta el freno una vez |
 
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).

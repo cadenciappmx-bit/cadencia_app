@@ -1057,6 +1057,16 @@ const api = {
     return (await rpc<PagoEnPlataforma[]>("admin_pagos", { p_negocio: id })) ?? [];
   },
 
+  /** Dejar que un negocio mande un aviso extra, saltándose el freno una vez. */
+  async adminAvisoExtra(id: string): Promise<{ ok: boolean; motivo?: string }> {
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("admin_aviso_extra", { p_negocio: id });
+      return r ?? { ok: false };
+    } catch (e) {
+      return { ok: false, motivo: msg(e) };
+    }
+  },
+
   /** Un código de alta, con 15 minutos de vida. */
   async adminNuevoCodigo(nota?: string): Promise<{ ok: true; codigo: string; venceEn: string } | { ok: false; reason: string }> {
     try {

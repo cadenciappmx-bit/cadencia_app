@@ -11,7 +11,7 @@ en su panel a quién atender hoy.
 - **Repositorio:** `cadenciappmx-bit/cadencia_app`
 - **Sitio:** https://www.appcadencia.com — dominio propio (Hostinger lleva el DNS) servido por Vercel,
   plan gratis durante el piloto ($20 al mes cuando empiece a cobrar). Publica solo con cada push.
-- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 17 migraciones aplicadas
+- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 18 migraciones aplicadas
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
 **Las dos carteras ya quedaron.**
@@ -112,7 +112,8 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - **Un premio del camino no gasta sellos.** Si los gastara, el cliente nunca llegaría al premio
   grande y la tarjeta dejaría de tener sentido.
 - **Los avisos por la cartera tienen freno: uno al día, seis al mes.** No es un capricho: una lista
-  que recibe promos a diario se apaga sola, y las carteras marcan al emisor que abusa.
+  que recibe promos a diario se apaga sola, y las carteras marcan al emisor que abusa. La plataforma
+  puede conceder un aviso extra (para una demostración o un error), y ese permiso se gasta al usarse.
 - **Las imágenes del pase van a sangre y sin bordes.** Cada cartera las encaja en su franja
   estirando y recortando; un panel con esquinas sale mordido en el teléfono aunque aquí se vea bien.
 - **La demo debe seguir funcionando siempre**, es la herramienta de venta en persona.
@@ -131,7 +132,7 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - `src/lib/wallet/apple.tsx` · `apple-firma.ts` · `apple-pase.ts` · `apple-push.ts` · `apple-wwdr.ts`
   — el pase de Apple: contenido, firma, armado y aviso. `src/app/api/wallet/` — las rutas de ambas.
 - `src/app/panel/escaner/page.tsx` — el mostrador: sumar, canjear, deshacer y reconectar.
-- `supabase/migrations/*.sql` (17) · `supabase/tests/*.sql` (11) · `supabase/README.md`
+- `supabase/migrations/*.sql` (18) · `supabase/tests/*.sql` (11) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 - `.env.production` — datos públicos de Supabase y el ID de emisor de Google.
 
