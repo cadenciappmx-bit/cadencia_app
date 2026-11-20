@@ -1,18 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
 import { panelMetrics, relDays, staffReport, todayView, type CustomerStats } from "@/lib/analytics";
 import { saldoTexto } from "@/lib/giros";
 import type { ContactReason } from "@/lib/types";
 import { Avatar, PageTitle, Section, SegmentBadge } from "@/components/panel/bits";
 import { ContactButton } from "@/components/panel/ContactButton";
-import { IconAlert, IconCake, IconCard, IconClock, IconGift, IconSprout, IconUsers } from "@/components/ui/icons";
+import { IconAlert, IconCake, IconCard, IconChart, IconClock, IconGift, IconSprout, IconUsers } from "@/components/ui/icons";
 import { amountText } from "@/lib/loyalty";
 
 export default function HoyPage() {
-  const { db, resolveReview } = useStore();
+  const { db, resolveReview, esAdmin, mode } = useStore();
+  const [esDeCadencia, setEsDeCadencia] = useState<string | null>(null);
+  useEffect(() => {
+    if (mode !== "dueno") return;
+    let vivo = true;
+    esAdmin().then((si) => {
+      if (vivo) setEsDeCadencia(si ? "si" : "no");
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [mode, esAdmin]);
+  const admin = mode === "dueno" && esDeCadencia === "si";
   // Una sola marca de tiempo por pintada, para saber si la promo sigue viva.
   const [ahora] = useState(() => Date.now());
   const now = useMemo(() => new Date(), []);
@@ -50,6 +62,18 @@ export default function HoyPage() {
         <Pulse label="Regresaron" value={m.returning30} />
         <Pulse label="Volvieron por tu mensaje" value={m.returnedThanksToContact} />
       </div>
+
+      {/* El tablero de la plataforma, para llegar a él desde el celular:
+          la barra lateral solo existe en pantalla grande. */}
+      {admin && (
+        <Link href="/panel/plataforma" className="flex items-center gap-3 rounded-3xl bg-white border border-linea p-4 min-h-[64px] mb-4">
+          <IconChart size={22} />
+          <span className="flex-1">
+            <span className="font-semibold block leading-tight">Tablero de cadencia</span>
+            <span className="text-pizarra text-sm">Todos los negocios, su cobro y los códigos de alta</span>
+          </span>
+        </Link>
+      )}
 
       {/* Un aviso por la tarjeta llega al teléfono de todos los que la
           guardaron, sin pedirles nada. Es el canal más barato del negocio. */}

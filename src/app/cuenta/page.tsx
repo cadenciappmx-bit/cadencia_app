@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
+import { codigoGuardado, guardarCodigo } from "@/lib/codigo-alta";
 import { useStore } from "@/lib/store";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { Logo } from "@/components/brand/Logo";
@@ -15,13 +16,14 @@ type Vista = "entrar" | "registro" | "olvide" | "nueva";
 export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
   const sp = use(searchParams);
   const router = useRouter();
-  const { session, authChecked, signIn, signUp, resetPassword, updatePassword, signOut } = useStore();
+  const { session, authChecked, signIn, signUp, resetPassword, updatePassword, signOut, reclamarCodigo } = useStore();
   const [vista, setVista] = useState<Vista>(sp.nueva === "1" ? "nueva" : sp.vista === "registro" ? "registro" : "entrar");
   // A dónde ir después de entrar (solo rutas internas).
   const raw = typeof sp.siguiente === "string" ? sp.siguiente : "";
   const siguiente = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/panel";
   const [email, setEmail] = useState("");
   const [pass, setPass] = useState("");
+  const [codigo, setCodigo] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState(sp.confirmado === "1" ? "¡Correo confirmado! Ya puedes entrar." : "");
@@ -42,6 +44,9 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
     );
   }
 
+  // El código que se haya apartado al empezar el alta, para no pedirlo dos veces.
+  const codigoListo = Boolean(codigoGuardado());
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -54,6 +59,17 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
       const r = await signIn(mail, pass);
       if (!r.ok) setError(r.reason);
     } else if (vista === "registro") {
+      // Crear cuenta también pide el código de cadencia: si no, cualquiera se
+      // registra y la puerta del alta solo estorba al que sí fue invitado.
+      // Si ya lo escribió al empezar su alta, no se le vuelve a pedir.
+      if (!codigoListo) {
+        const r = await reclamarCodigo(codigo);
+        if (!r.ok) {
+          setBusy(false);
+          return setError(r.reason);
+        }
+        guardarCodigo(codigo);
+      }
       const r = await signUp(mail, pass, siguiente);
       if (!r.ok) setError(r.reason);
       else if (r.needsConfirm) setAviso(`Te enviamos un correo a ${mail}. Abre el enlace para confirmar tu cuenta y luego entra aquí.`);
@@ -68,6 +84,8 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
     }
     setBusy(false);
   };
+
+  const pideCodigo = vista === "registro" && !codigoListo;
 
   const titulos: Record<Vista, string> = {
     entrar: "Entra a tu panel",
@@ -102,6 +120,26 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
       )}
 
       <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+        {pideCodigo && (
+          <label className="block">
+            <span className="block font-semibold mb-1.5">Tu código de cadencia</span>
+            <input
+              id="cuenta-codigo"
+              value={codigo}
+              onChange={(e) => {
+                setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6));
+                setError("");
+              }}
+              inputMode="numeric"
+              autoFocus
+              placeholder="000000"
+              className="input text-center text-2xl tracking-[.35em] font-bold tabular"
+            />
+            <span className="block text-sm text-pizarra mt-1.5">
+              Te lo damos nosotros al dar de alta tu negocio. Sin él no se crea la cuenta.
+            </span>
+          </label>
+        )}
         {vista !== "nueva" && (
           <label className="block">
             <span className="block font-semibold mb-1.5">Correo</span>
@@ -135,7 +173,11 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
             {error}
           </p>
         )}
-        <button type="submit" disabled={busy} className="w-full h-14 rounded-full bg-noche text-white text-lg font-semibold disabled:opacity-50">
+        <button
+          type="submit"
+          disabled={busy || (pideCodigo && codigo.length !== 6)}
+          className="w-full h-14 rounded-full bg-noche text-white text-lg font-semibold disabled:opacity-50"
+        >
           {busy ? "Un momento…" : boton[vista]}
         </button>
       </form>

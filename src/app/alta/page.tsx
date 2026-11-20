@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
+import { codigoGuardado, guardarCodigo, olvidarCodigo } from "@/lib/codigo-alta";
 import { businessFromTemplate, GIRO_ORDER, GIROS, messagesFor, slugify, unidadPlural } from "@/lib/giros";
 import { mxn } from "@/lib/analytics";
 import { earnRuleText, MECANICA_LABEL } from "@/lib/loyalty";
@@ -38,8 +39,9 @@ export default function AltaPage() {
   const [startedAt] = useState(() => Date.now());
   // La puerta: sin un código de cadencia no se empieza. Los 15 minutos son
   // para escribirlo; una vez escrito, hay tiempo de sobra para terminar.
-  const [codigo, setCodigo] = useState("");
-  const [codigoOk, setCodigoOk] = useState(!supabaseConfigured);
+  // Si ya apartó su código (aquí o al crear su cuenta), no se le vuelve a pedir.
+  const [codigo, setCodigo] = useState(() => (typeof window === "undefined" ? "" : codigoGuardado()));
+  const [codigoOk, setCodigoOk] = useState(() => !supabaseConfigured || (typeof window !== "undefined" && Boolean(codigoGuardado())));
   const [codigoError, setCodigoError] = useState("");
   const [revisando, setRevisando] = useState(false);
   const [minutes, setMinutes] = useState(1);
@@ -108,6 +110,7 @@ export default function AltaPage() {
       }
       setSaving(false);
       setCreated(done);
+      olvidarCodigo();
       setMinutes(Math.max(1, Math.round((Date.now() - startedAt) / 60000)));
     }
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
@@ -126,7 +129,10 @@ export default function AltaPage() {
       setCodigoError("");
       const r = await reclamarCodigo(codigo);
       setRevisando(false);
-      if (r.ok) setCodigoOk(true);
+      if (r.ok) {
+        guardarCodigo(codigo);
+        setCodigoOk(true);
+      }
       else setCodigoError(r.reason);
     };
     return (

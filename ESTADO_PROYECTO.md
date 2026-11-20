@@ -30,9 +30,10 @@ tener la tarjeta en las dos carteras y que todo sea real.
 
 - **Dos modos en la misma app.** Demo con datos de prueba en el navegador (Café Nogal, Estudio Nácar)
   y modo real con Supabase. Las pantallas no cambian; decide `src/lib/store.tsx`.
-- **El alta ya no está abierta:** para dar de alta un negocio hace falta un código de seis dígitos
-  que solo genera la plataforma y que vive 15 minutos. Quien lo escribe lo aparta y tiene dos horas
-  para terminar su alta; después, el código queda gastado.
+- **El alta ya no está abierta:** el código de cadencia se pide **al crear la cuenta** y al empezar
+  el alta; son seis dígitos, los genera solo la plataforma y viven 15 minutos. Quien lo escribe lo
+  aparta y tiene dos horas para terminar; después queda gastado. El código viaja en la pestaña, así
+  que no se pide dos veces en el camino de cuenta → alta.
 - **Tablero de la plataforma** (`/panel/plataforma`, solo para cadencia): todos los negocios con su
   dueño, desde cuándo, cuántos clientes y visitas tienen, cuánto pagan al mes y qué día, quién pagó
   este mes y cuánto falta por cobrar. Desde ahí se generan los códigos de alta y se activa o
