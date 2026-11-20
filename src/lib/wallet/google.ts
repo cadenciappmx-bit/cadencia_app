@@ -196,11 +196,12 @@ export async function asegurarClase(b: Business, origin: string): Promise<Paso> 
   if (!existe) return { ok: false, estado: null };
   if (existe.status === 404) {
     const r = await llamar("POST", "loyaltyClass", clase(b, origin, true));
-    return { ok: !!r?.ok, estado: r?.status ?? null };
+    return { ok: !!r?.ok, estado: r?.status ?? null, error: r && !r.ok ? (await r.text()).slice(0, 500) : undefined };
   }
   if (!existe.ok) return { ok: false, estado: existe.status };
   const r = await llamar("PATCH", `loyaltyClass/${encodeURIComponent(id)}`, clase(b, origin));
-  return { ok: !!r?.ok, estado: r?.status ?? null };
+  // Cuando Google dice que no, lo dice con razones: hay que poder leerlas.
+  return { ok: !!r?.ok, estado: r?.status ?? null, error: r && !r.ok ? (await r.text()).slice(0, 500) : undefined };
 }
 
 /** Crea la tarjeta de este cliente si no existe; si ya existe, actualiza su saldo. */
@@ -276,7 +277,7 @@ export async function revisarCuenta(): Promise<{ configurado: boolean; entra: bo
   return { configurado: true, entra: true, permiso: !!r?.ok, estado: r?.status ?? null };
 }
 
-type Paso = { ok: boolean; estado: number | null };
+type Paso = { ok: boolean; estado: number | null; error?: string };
 export type ResultadoEnlace = { ok: true; url: string } | { ok: false; paso: "apagado" | "programa" | "tarjeta"; estado: number | null };
 
 export type ResultadoWallet = "actualizada" | "sin-tarjeta" | "apagado" | "error";
