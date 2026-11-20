@@ -98,9 +98,11 @@ export function LocalView({
   const openFile = () => {
     if (b.menu.kind !== "archivo") return;
     if (b.menu.mime.startsWith("image/")) return setMenuOpen(true);
-    // PDF: se abre en pestaña nueva
+    // El PDF se abre en otra pestaña. Lo normal es que esté guardado y tenga
+    // dirección; los de antes venían dentro del negocio y hay que armarlos.
+    if (b.menu.url) return void window.open(b.menu.url, "_blank", "noopener");
     try {
-      const [meta, data] = b.menu.dataUrl.split(",");
+      const [meta, data] = (b.menu.dataUrl ?? "").split(",");
       const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: meta.slice(5).split(";")[0] }));
       window.open(url, "_blank");
@@ -328,7 +330,7 @@ export function LocalView({
         {b.menu.kind === "archivo" && b.menu.mime.startsWith("image/") && (
           <div className="max-h-[70vh] overflow-auto rounded-2xl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={b.menu.dataUrl} alt={t.standLabel} className="w-full" />
+            <img src={b.menu.url || b.menu.dataUrl} alt={t.standLabel} className="w-full" />
           </div>
         )}
       </Sheet>

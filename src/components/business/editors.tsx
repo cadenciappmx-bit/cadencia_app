@@ -9,6 +9,7 @@ import { balanceText, earnFor, earnLabel, expiryRuleText, MECANICA_LABEL, mxnC, 
 import type { AntiFraudRules, Business, Customer, Giro, LoyaltyConfig, Mecanica, MessageTemplates, Tono } from "@/lib/types";
 import { SELLOS, selloDe } from "@/lib/sellos";
 import { enlaceDeMapa, esEnlaceCorto, leerPunto, puntoComoTexto } from "@/lib/ubicacion";
+import { subirMenu } from "@/lib/menu-archivo";
 import { TelefonoInput } from "@/components/ui/TelefonoInput";
 import { LADA_POR_OMISION } from "@/lib/telefono";
 import { SelloIcon } from "@/components/loyalty/SelloIcon";
@@ -461,16 +462,22 @@ export function Swatch({ color, selected, onClick, label }: { color: string; sel
 export function StepMenu({ b, up, errors = {} }: StepProps) {
   const t = GIROS[b.giro];
   const [fileErr, setFileErr] = useState("");
+  const [subiendo, setSubiendo] = useState(false);
   const mode: "link" | "archivo" | "ninguno" = b.menu.kind;
 
-  const onFile = (f?: File) => {
+  // El archivo se guarda aparte y del negocio solo cuelga su dirección: si
+  // viajara dentro, cada cliente que abre la página se lo descargaría entero
+  // aunque no lo abra.
+  const onFile = async (f?: File) => {
     if (!f) return;
     setFileErr("");
     if (!(f.type === "application/pdf" || f.type.startsWith("image/"))) return setFileErr("Sube un PDF o una imagen.");
-    if (f.size > 1.5 * 1024 * 1024) return setFileErr("El archivo pesa más de 1.5 MB. Prueba con una versión más ligera.");
-    const r = new FileReader();
-    r.onload = () => up({ menu: { kind: "archivo", dataUrl: String(r.result), mime: f.type, name: f.name }, blocks: { ...b.blocks, menu: true } });
-    r.readAsDataURL(f);
+    if (f.size > 8 * 1024 * 1024) return setFileErr("El archivo pesa más de 8 MB. Prueba con una versión más ligera.");
+    setSubiendo(true);
+    const r = await subirMenu(f);
+    setSubiendo(false);
+    if (!r.ok) return setFileErr(r.reason);
+    up({ menu: { kind: "archivo", url: r.url, mime: f.type, name: f.name }, blocks: { ...b.blocks, menu: true } });
   };
 
   const setServices = (services: Business["services"]) => up({ services, blocks: { ...b.blocks, servicios: services.length > 0 } });
@@ -491,8 +498,8 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
             />
             <Option
               icon={<IconUpload />}
-              title="Subir PDF o foto"
-              hint="Se muestra tal cual"
+              title={subiendo ? "Subiendo…" : "Subir PDF o foto"}
+              hint="Hasta 8 MB"
               selected={mode === "archivo"}
               onClick={() => document.getElementById("menu-file")?.click()}
             />
@@ -501,7 +508,12 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
           <input id="menu-file" type="file" accept="application/pdf,image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
           {mode === "link" && b.menu.kind === "link" && (
             <div className="mt-4">
-              <Field label="Link del menú" error={errors.menu} htmlFor="f-menu">
+              <Field
+                label="Link del menú"
+                hint="Sirve cualquiera: su página, un PDF en Drive, Rappi, Uber Eats o Instagram."
+                error={errors.menu}
+                htmlFor="f-menu"
+              >
                 <input
                   id="f-menu"
                   value={b.menu.url}

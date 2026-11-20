@@ -64,7 +64,10 @@ export interface AntiFraudRules {
 
 export type MenuSource =
   | { kind: "link"; url: string }
-  | { kind: "archivo"; dataUrl: string; mime: string; name: string }
+  // El archivo vive en el almacenamiento y aquí solo queda su dirección.
+  // `dataUrl` es de los que se subieron antes, cuando viajaban dentro del
+  // negocio; se siguen mostrando, pero ya no se crean así.
+  | { kind: "archivo"; url?: string; dataUrl?: string; mime: string; name: string }
   | { kind: "ninguno" };
 
 export interface ServiceItem {
