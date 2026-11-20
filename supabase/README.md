@@ -22,6 +22,7 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261119000014_avisos.sql` | Avisos por la cartera (promos), con su freno de frecuencia y su registro |
 | `20261119000015_premios_por_tramo.sql` | Varias recompensas en la misma tarjeta: premios en el camino que no gastan sellos |
 | `20261119000016_plataforma.sql` | El alta con código, y el tablero de cadencia: estado, cobro y pagos de cada negocio |
+| `20261120000017_admin_al_registrarse.sql` | Un correo apuntado queda como dueño de la plataforma al registrarse |
 
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).
@@ -35,6 +36,13 @@ repositorio.
 ```sql
 insert into public.plataforma_admins (user_id)
 select id from auth.users where email = 'EL-CORREO';
+```
+
+Si la cuenta todavía no existe, se deja apuntada y queda como admin sola, en cuanto alguien se
+registre con ese correo:
+
+```sql
+insert into public.plataforma_pendientes (email) values ('EL-CORREO');
 ```
 
 Sin ningún admin **nadie puede dar de alta un negocio nuevo**, porque los códigos de alta solo los

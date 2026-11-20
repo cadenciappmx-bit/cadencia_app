@@ -11,7 +11,7 @@ en su panel a quién atender hoy.
 - **Repositorio:** `cadenciappmx-bit/cadencia_app`
 - **Sitio:** https://www.appcadencia.com — dominio propio (Hostinger lleva el DNS) servido por Vercel,
   plan gratis durante el piloto ($20 al mes cuando empiece a cobrar). Publica solo con cada push.
-- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 16 migraciones aplicadas
+- **Base de datos:** Supabase, proyecto `ebrhxsqeiabfhaztbnum` · 17 migraciones aplicadas
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo)
 
 **Las dos carteras ya quedaron.**
@@ -87,7 +87,7 @@ tener la tarjeta en las dos carteras y que todo sea real.
 | Guardar un pase de Google en un teléfono | Nadie lo ha hecho todavía; ya no hace falta cuenta de prueba. |
 | Envío del código por SMS o WhatsApp | Ya no bloquea: el personal lo entrega en el mostrador. |
 | Precios de los planes | Se definen después del piloto; la landing dice "precio en tu visita". El tablero ya guarda cuánto paga cada quien. |
-| Dar de alta al dueño de la plataforma | La tabla `plataforma_admins` está vacía: hasta que tenga un renglón, nadie puede generar códigos ni ver el tablero. |
+| Dar de alta al dueño de la plataforma | El correo ya está apuntado: queda como admin solo, en cuanto esa cuenta se registre. Hasta entonces nadie puede generar códigos ni abrir negocios nuevos. |
 
 ## Decisiones que hay que respetar
 
@@ -129,7 +129,7 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - `src/lib/wallet/apple.tsx` · `apple-firma.ts` · `apple-pase.ts` · `apple-push.ts` · `apple-wwdr.ts`
   — el pase de Apple: contenido, firma, armado y aviso. `src/app/api/wallet/` — las rutas de ambas.
 - `src/app/panel/escaner/page.tsx` — el mostrador: sumar, canjear, deshacer y reconectar.
-- `supabase/migrations/*.sql` (16) · `supabase/tests/*.sql` (11) · `supabase/README.md`
+- `supabase/migrations/*.sql` (17) · `supabase/tests/*.sql` (11) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 - `.env.production` — datos públicos de Supabase y el ID de emisor de Google.
 
