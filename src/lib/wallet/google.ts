@@ -67,7 +67,16 @@ function estado(b: Business, c: Tarjeta, origin: string) {
   };
 }
 
-export function clase(b: Business, origin: string, nueva = false) {
+/**
+ * El programa del negocio tal como lo ve Google.
+ *
+ * `reviewStatus` va SIEMPRE en `UNDER_REVIEW`, también al actualizar, y no es
+ * un descuido: al modificar, Google mezcla lo que mandamos con lo que ya tiene
+ * y, si ahí queda `approved`, rechaza la llamada con un 400 diciendo que ese
+ * estado no se pone a mano. Con la cuenta ya aprobada, Google lo vuelve a
+ * aprobar solo. Esto se rompió el día que nos dieron la publicación.
+ */
+export function clase(b: Business, origin: string) {
   const cfg = config()!;
   return {
     id: idClase(cfg.emisor, b),
@@ -85,7 +94,7 @@ export function clase(b: Business, origin: string, nueva = false) {
     // fija Google. El campo viejo (`locations`) quedó deprecado y ya no
     // dispara nada; este es el que sirve.
     ...(b.coords ? { merchantLocations: [{ latitude: b.coords.lat, longitude: b.coords.lng }] } : {}),
-    ...(nueva ? { reviewStatus: "UNDER_REVIEW" } : {}),
+    reviewStatus: "UNDER_REVIEW",
     linksModuleData: {
       uris: [{ uri: `${origin}/l/${b.slug}`, description: "Ver el local", id: "local" }],
     },
@@ -195,7 +204,7 @@ export async function asegurarClase(b: Business, origin: string): Promise<Paso> 
   const existe = await llamar("GET", `loyaltyClass/${encodeURIComponent(id)}`);
   if (!existe) return { ok: false, estado: null };
   if (existe.status === 404) {
-    const r = await llamar("POST", "loyaltyClass", clase(b, origin, true));
+    const r = await llamar("POST", "loyaltyClass", clase(b, origin));
     return { ok: !!r?.ok, estado: r?.status ?? null, error: r && !r.ok ? (await r.text()).slice(0, 500) : undefined };
   }
   if (!existe.ok) return { ok: false, estado: existe.status };
