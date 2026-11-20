@@ -263,12 +263,15 @@ export async function revisarPrograma(b: Business): Promise<Record<string, unkno
     salida.tarjetas_estado = objs.status;
     salida.tarjetas = lista.length;
     salida.tarjetas_ids = lista.slice(0, 5).map((o) => o.id);
-    // Para ver desde afuera si el diseño nuevo ya llegó a las tarjetas.
-    const una = lista[0] as Record<string, Record<string, Record<string, string>>> | undefined;
-    if (una) {
-      salida.tarjeta_contador = una.loyaltyPoints?.balance?.string ?? null;
-      salida.tarjeta_tira = una.heroImage?.sourceUri?.uri ?? null;
-    }
+    // Para ver desde afuera si el diseño nuevo ya llegó a cada tarjeta.
+    salida.tarjetas_detalle = lista.slice(0, 5).map((o) => {
+      const x = o as Record<string, Record<string, Record<string, string>>> & { id?: string };
+      return {
+        id: String(x.id ?? "").split(".").pop(),
+        contador: x.loyaltyPoints?.balance?.string ?? null,
+        tira: Boolean(x.heroImage?.sourceUri?.uri),
+      };
+    });
     if (!objs.ok) salida.tarjetas_error = t.slice(0, 300);
   }
   return salida;
