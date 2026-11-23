@@ -91,3 +91,20 @@ language sql security definer set search_path = public, extensions as $$
 $$;
 revoke execute on function public.negocio_en_pausa(text) from public;
 grant execute on function public.negocio_en_pausa(text) to anon, authenticated;
+-- Apple avisa cuando un teléfono ya no existe (410): hay que borrar ese
+-- registro o se le sigue tocando la puerta a nadie, cada hora, para siempre.
+-- El escáner ya lo hacía con la sesión del dueño; la limpieza de la hora no
+-- tiene dueño, así que va con la llave del reloj.
+create or replace function public.apple_olvidar(p_clave text, p_dispositivos text[])
+returns int
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_cuantos int;
+begin
+  if not public.cadencia_cron_ok(p_clave) then raise exception 'Sin permiso.' using errcode = '42501'; end if;
+  delete from public.pases_apple where dispositivo = any(coalesce(p_dispositivos, '{}'));
+  get diagnostics v_cuantos = row_count;
+  return v_cuantos;
+end;
+$$;
+revoke execute on function public.apple_olvidar(text, text[]) from public;
+grant execute on function public.apple_olvidar(text, text[]) to anon, authenticated;

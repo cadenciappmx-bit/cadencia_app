@@ -79,6 +79,15 @@ tener la tarjeta en las dos carteras y que todo sea real.
   En la lista de lo ya mandado cada renglón dice si está puesto y hasta cuándo, y se puede borrar:
   si todavía se veía, primero sale de las tarjetas. El renglón se marca oculto en lugar de borrarse,
   porque el tope de seis al mes tiene que seguir contándolo.
+- **Red de seguridad para las carteras.** Cada cliente lleva cuándo se le avisó por última vez a su
+  cartera (`clientes.carteras_en`). Si su tarjeta cambió después de eso, la limpieza de la hora lo
+  recoge, le pone el saldo al día en Google y le avisa a sus iPhones. No importa quién lo cambió ni
+  desde dónde: cubre el vencimiento de saldos, que corre de madrugada dentro de la base y donde no
+  hay navegador que avise a nadie, y cualquier pantalla futura que toque el saldo. De paso borra los
+  teléfonos que Apple dice que ya no existen.
+- **Un negocio en pausa no le mata la tarjeta a nadie.** La ruta del pase leía el silencio de
+  `pagina_publica` como "este pase no es tuyo" (401) y Apple, ante un 401, da de baja el pase para
+  siempre: desactivar un negocio un día por falta de pago era irreversible. Ahora contesta 503.
 - **El pase tiene llave propia.** Llevaba dentro el token de la sesión de la web, y al cerrar sesión
   esa fila se borraba: desde ahí el iPhone recibía 401 para siempre y la tarjeta quedaba congelada en
   lo que decía ese día, sin ruido. Ahora la llave se guarda aparte (`pases_token`) al armar el pase y

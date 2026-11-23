@@ -72,7 +72,8 @@ async function ponerTarjetasAlDia(clave: string, origin: string) {
         p_cliente: p.cliente_id,
       });
       if (pases?.length) {
-        await avisarPases(e.passTypeId, pases.map((x) => ({ dispositivo: x.dispositivo, push: x.push_token })));
+        const r = await avisarPases(e.passTypeId, pases.map((x) => ({ dispositivo: x.dispositivo, push: x.push_token })));
+        if (r.olvidar.length) await rpcServidor("apple_olvidar", { p_clave: clave, p_dispositivos: r.olvidar });
       }
     }
 
@@ -125,7 +126,10 @@ export async function POST(req: Request) {
           pases.map((p) => ({ dispositivo: p.dispositivo, push: p.push_token })),
         );
         apple = r.enviados;
-        fallo = r.enviados === 0 && pases.length > 0;
+        // Los teléfonos que Apple dice que ya no existen se borran: si no, se
+        // les toca la puerta cada hora para siempre.
+        if (r.olvidar.length) await rpcServidor("apple_olvidar", { p_clave: clave, p_dispositivos: r.olvidar });
+        fallo = r.enviados === 0 && pases.length > r.olvidar.length;
         if (r.errores.length) console.warn("[cron/avisos]", v.slug, r.errores.join(" · "));
       }
     }
