@@ -940,7 +940,11 @@ const api = {
       p_modo: conversion.mode,
       p_ticket_ref: conversion.mode === "convertir" ? conversion.ticketRef : 150,
     });
+    const slug = R().business.slug;
     await reloadOwner();
+    // Cambiar de sellos a puntos le cambia la cara a la tarjeta guardada: el
+    // contador, la tira y la recompensa. Hay que ir a decírselo a las carteras.
+    refrescarCarteras(slug);
   },
 
   async runExpirations() {

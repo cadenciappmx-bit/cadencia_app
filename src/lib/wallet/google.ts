@@ -15,6 +15,7 @@ import type { Business, Customer } from "@/lib/types";
 export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados">;
 import { programPromise } from "@/lib/loyalty";
 import { recadoFijo } from "@/lib/aviso";
+import { huellaTarjeta } from "@/lib/huella-tarjeta";
 import { progreso, VERSION_TIRA } from "./tira";
 import { nombreCorto } from "./apple";
 
@@ -62,7 +63,7 @@ function estado(b: Business, c: Tarjeta, origin: string) {
     secondaryLoyaltyPoints: { label: "Recompensa", balance: { string: recorta(b.loyalty.reward || "Tu premio", 30) } },
     heroImage: {
       // El saldo va en la dirección: si cambia, Google trae la imagen nueva.
-      sourceUri: { uri: `${origin}/api/tira/${b.slug}?n=${c.stamps}&c=${saldo}&v=${VERSION_TIRA}` },
+      sourceUri: { uri: `${origin}/api/tira/${b.slug}?n=${c.stamps}&c=${saldo}&v=${VERSION_TIRA}&h=${look(b)}` },
       contentDescription: { defaultValue: { language: "es-MX", value: p.pie } },
     },
   };
@@ -77,6 +78,14 @@ function estado(b: Business, c: Tarjeta, origin: string) {
  * estado no se pone a mano. Con la cuenta ya aprobada, Google lo vuelve a
  * aprobar solo. Esto se rompió el día que nos dieron la publicación.
  */
+/** Un pedacito de huella de cómo se ve hoy la tarjeta. Va en la dirección de
+ *  cada imagen porque Google las guarda por dirección: si el dueño cambia el
+ *  logo, los colores o la mecánica y la dirección no cambia, Google se queda
+ *  con la imagen vieja para siempre. */
+function look(b: Business): string {
+  return crypto.createHash("sha1").update(huellaTarjeta(b)).digest("hex").slice(0, 10);
+}
+
 export function clase(b: Business, origin: string) {
   const cfg = config()!;
   return {
@@ -86,7 +95,7 @@ export function clase(b: Business, origin: string) {
     programLogo: {
       // La versión va en la dirección: si cambia el logo o cómo se arma,
       // Google trae la imagen nueva en vez de quedarse con la de antes.
-      sourceUri: { uri: `${origin}/api/logo/${b.slug}?v=${VERSION_TIRA}` },
+      sourceUri: { uri: `${origin}/api/logo/${b.slug}?v=${VERSION_TIRA}&h=${look(b)}` },
       contentDescription: { defaultValue: { language: "es-MX", value: `Logo de ${b.name}` } },
     },
     hexBackgroundColor: color(b.brand.primary),
