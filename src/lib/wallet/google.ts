@@ -66,6 +66,10 @@ function estado(b: Business, c: Tarjeta, origin: string) {
       sourceUri: { uri: `${origin}/api/tira/${b.slug}?n=${c.stamps}&c=${saldo}&v=${VERSION_TIRA}&h=${look(b)}` },
       contentDescription: { defaultValue: { language: "es-MX", value: p.pie } },
     },
+    // Vacío a propósito: el texto del programa ahora vive en la clase, que es
+    // "todos los clientes de este negocio". Lo que quedó escrito en tarjetas
+    // viejas solo se va si se manda la lista vacía.
+    textModulesData: [],
   };
 }
 
@@ -107,7 +111,11 @@ export function clase(b: Business, origin: string) {
     reviewStatus: "UNDER_REVIEW",
     // El recado de siempre va aquí, en el programa, y no en cada tarjeta: así
     // un solo cambio lo cambia para todos los clientes a la vez.
-    textModulesData: recadoFijo(b) ? [{ id: "recado", header: "Del negocio", body: recadoFijo(b) }] : [],
+    textModulesData: [
+      ...(recadoFijo(b) ? [{ id: "recado", header: "Del negocio", body: recadoFijo(b) }] : []),
+      { id: "programa", header: "Cómo funciona", body: programPromise(b.loyalty) },
+      { id: "como", header: "Para usarla", body: "Muestra este código al pagar y te suman tu visita." },
+    ],
     linksModuleData: {
       uris: [{ uri: `${origin}/l/${b.slug}`, description: "Ver el local", id: "local" }],
     },
@@ -124,10 +132,6 @@ export function objeto(b: Business, c: Tarjeta, origin: string, token?: string) 
     accountName: recorta(c.name.split(" ")[0], 20),
     ...estado(b, c, origin),
     barcode: { type: "QR_CODE", value: `cadencia:${b.slug}:${c.code}`, alternateText: c.code },
-    textModulesData: [
-      { id: "programa", header: "Cómo funciona", body: programPromise(b.loyalty) },
-      { id: "como", header: "Para usarla", body: "Muestra este código al pagar y te suman tu visita." },
-    ],
     linksModuleData: {
       uris: [
         {

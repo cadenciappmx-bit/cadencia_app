@@ -80,6 +80,10 @@ export async function POST(req: Request) {
     }
   }
 
+  // Queda anotado que a su cartera ya se le avisó, para que la limpieza de la
+  // hora no vuelva a pasar por él.
+  await rpcServidor("carteras_al_dia", { p_cliente: clienteId }, token);
+
   // `ok` solo sirve para mirar desde afuera: el escáner no espera respuesta.
   // Es false cuando este cliente no tiene ninguna tarjeta guardada todavía.
   return Response.json({

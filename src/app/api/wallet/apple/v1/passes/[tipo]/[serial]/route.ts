@@ -18,7 +18,13 @@ export async function GET(req: Request, ctx: RouteContext<"/api/wallet/apple/v1/
   if (!TOKEN.test(token)) return new Response(null, { status: 401 });
 
   const pase = await paseDeSerial(serial, token, origenDe(req));
-  if (!pase) return new Response(null, { status: 401 });
+  if (!pase) {
+    // Un 401 hace que Apple dé de baja el pase del teléfono, y eso no se
+    // deshace. Si el negocio solo está en pausa, lo honesto es "ahorita no".
+    const slug = serial.slice(0, serial.lastIndexOf("-"));
+    const pausa = await rpcServidor<boolean>("negocio_en_pausa", { p_slug: slug });
+    return new Response(null, { status: pausa ? 503 : 401 });
+  }
 
   // Si no cambió nada desde la última vez, no hay nada que mandar.
   const desde = req.headers.get("if-modified-since");

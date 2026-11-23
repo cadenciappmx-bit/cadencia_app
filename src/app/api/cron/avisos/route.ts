@@ -11,7 +11,7 @@
 
 import { rpcServidor } from "@/lib/supabase/servidor";
 import { rowToBusiness, type Fila } from "@/lib/fila";
-import { limpiarAvisos, walletListo } from "@/lib/wallet/google";
+import { actualizarSaldo, limpiarAvisos, walletListo } from "@/lib/wallet/google";
 import { emisorApple } from "@/lib/wallet/apple";
 import { appleListo, origenDe } from "@/lib/wallet/apple-pase";
 import { avisarPases } from "@/lib/wallet/apple-push";
@@ -24,6 +24,64 @@ interface Vencido {
   texto: string;
 }
 
+interface Pendiente {
+  cliente_id: string;
+  slug: string;
+  codigo: string;
+  nombre: string;
+  saldo: number;
+  saldo_centavos: number;
+  premios_usados: number[] | null;
+}
+
+/** Las tarjetas que cambiaron y cuya cartera no se enteró.
+ *
+ *  Esta es la red de seguridad: no importa quién movió el saldo ni desde
+ *  dónde. El caso que no cubre ninguna otra cosa es el vencimiento de saldos,
+ *  que corre de madrugada dentro de la base, donde no hay navegador que avise.
+ */
+async function ponerTarjetasAlDia(clave: string, origin: string) {
+  const pendientes = await rpcServidor<Pendiente[]>("tarjetas_pendientes", { p_clave: clave, p_cuantas: 50 });
+  if (!pendientes?.length) return { tarjetas: 0 };
+
+  const e = emisorApple();
+  let hechas = 0;
+  const negocios = new Map<string, ReturnType<typeof rowToBusiness> | null>();
+
+  for (const p of pendientes) {
+    if (!negocios.has(p.slug)) {
+      const fila = await rpcServidor<Fila>("pagina_publica", { p_slug: p.slug });
+      negocios.set(p.slug, fila ? rowToBusiness(fila) : null);
+    }
+    const b = negocios.get(p.slug);
+    if (!b) continue;
+
+    const tarjeta = {
+      code: p.codigo,
+      name: p.nombre ?? "",
+      stamps: Number(p.saldo ?? 0),
+      saldoCentavos: Number(p.saldo_centavos ?? 0),
+      premiosUsados: p.premios_usados ?? [],
+    };
+
+    if (walletListo()) await actualizarSaldo(b, tarjeta, origin);
+
+    if (appleListo() && e) {
+      const pases = await rpcServidor<{ dispositivo: string; push_token: string }[]>("pases_del_cliente", {
+        p_clave: clave,
+        p_cliente: p.cliente_id,
+      });
+      if (pases?.length) {
+        await avisarPases(e.passTypeId, pases.map((x) => ({ dispositivo: x.dispositivo, push: x.push_token })));
+      }
+    }
+
+    await rpcServidor("carteras_al_dia", { p_cliente: p.cliente_id, p_clave: clave });
+    hechas += 1;
+  }
+  return { tarjetas: hechas };
+}
+
 export async function POST(req: Request) {
   // La llave no se guarda aquí: viene en la llamada y la base la valida.
   const clave = req.headers.get("x-cadencia-cron") ?? "";
@@ -31,7 +89,6 @@ export async function POST(req: Request) {
 
   const pendientes = await rpcServidor<Vencido[]>("avisos_vencidos", { p_clave: clave });
   if (!pendientes) return Response.json({ ok: false }, { status: 401 });
-  if (!pendientes.length) return Response.json({ ok: true, limpiados: 0 });
 
   const origin = origenDe(req);
   const e = emisorApple();
@@ -80,5 +137,7 @@ export async function POST(req: Request) {
     hechos.push({ negocio: v.slug, google, apple: String(apple), reintenta: String(fallo) });
   }
 
-  return Response.json({ ok: true, limpiados: hechos.length, detalle: hechos });
+  const alDia = await ponerTarjetasAlDia(clave, origin);
+
+  return Response.json({ ok: true, limpiados: hechos.length, detalle: hechos, ...alDia });
 }
