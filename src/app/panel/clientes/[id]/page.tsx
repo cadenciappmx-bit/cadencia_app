@@ -4,13 +4,14 @@ import Link from "next/link";
 import { use, useMemo } from "react";
 import { useStore } from "@/lib/store";
 import { telMostrar } from "@/lib/telefono";
-import { customerStats, daysBetween, isNearReward, mxn, relDays } from "@/lib/analytics";
+import { avisoCartera, customerStats, daysBetween, isNearReward, mxn, relDays } from "@/lib/analytics";
 import { saldoTexto } from "@/lib/giros";
 import { amountText } from "@/lib/loyalty";
 import { PackageCard } from "@/components/loyalty/StampCard";
 import { useState } from "react";
 import { Avatar, SegmentBadge } from "@/components/panel/bits";
 import { ContactButton } from "@/components/panel/ContactButton";
+import { AvisoCartera } from "@/components/panel/AvisoCartera";
 import { IconBack } from "@/components/ui/icons";
 
 const REASON_LABEL: Record<string, string> = {
@@ -69,7 +70,15 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
             {new Date(c.joinedAt).toLocaleDateString("es-MX", { month: "short", year: "numeric" })}
           </div>
         </div>
-        <ContactButton stats={s} reason={reason} />
+        <div className="flex items-center gap-2 shrink-0">
+          <AvisoCartera
+            ids={[c.id]}
+            sugerido={avisoCartera(db.business, reason, s)}
+            motivo={reason}
+            etiqueta="Por la tarjeta"
+          />
+          <ContactButton stats={s} reason={reason} />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">

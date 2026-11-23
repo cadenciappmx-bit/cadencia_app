@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { use, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
-import { allStats, isExpiringSoon, mxn, relDays, SEGMENT_LABEL, type Segment } from "@/lib/analytics";
+import { allStats, avisoCartera, isExpiringSoon, mxn, relDays, SEGMENT_LABEL, type Segment } from "@/lib/analytics";
 import { amountText } from "@/lib/loyalty";
+import type { ContactReason } from "@/lib/types";
 import { Avatar, PageTitle, SegmentBadge } from "@/components/panel/bits";
 import { ContactButton } from "@/components/panel/ContactButton";
+import { AvisoCartera } from "@/components/panel/AvisoCartera";
 import { IconDownload, IconSearch } from "@/components/ui/icons";
 
 type Orden = "ultima" | "visitas" | "gasto" | "nombre";
@@ -169,19 +171,29 @@ export default function ClientesPage({ searchParams }: PageProps<"/panel/cliente
                   <SegmentBadge segment={s.segment} />
                 </div>
               </Link>
-              <ContactButton
-                stats={s}
-                reason={
+              {(() => {
+                // El mismo motivo para los dos botones: el de WhatsApp y el de
+                // la tarjeta dicen lo mismo, cada uno por su canal.
+                const motivo: ContactReason =
                   porVencer && s.expiry
                     ? "saldo-vence"
                     : s.segment === "en-riesgo" || s.segment === "perdido"
                       ? "te-extranamos"
                       : s.segment === "nuevo"
                         ? "bienvenida"
-                        : "otro"
-                }
-                compact
-              />
+                        : "otro";
+                return (
+                  <>
+                    <AvisoCartera
+                      ids={[s.customer.id]}
+                      sugerido={avisoCartera(db.business, motivo, s)}
+                      motivo={motivo}
+                      compact
+                    />
+                    <ContactButton stats={s} reason={motivo} compact />
+                  </>
+                );
+              })()}
             </li>
           ))}
         </ul>
