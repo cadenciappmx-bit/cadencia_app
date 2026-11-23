@@ -79,6 +79,11 @@ tener la tarjeta en las dos carteras y que todo sea real.
   En la lista de lo ya mandado cada renglón dice si está puesto y hasta cuándo, y se puede borrar:
   si todavía se veía, primero sale de las tarjetas. El renglón se marca oculto en lugar de borrarse,
   porque el tope de seis al mes tiene que seguir contándolo.
+- **El pase tiene llave propia.** Llevaba dentro el token de la sesión de la web, y al cerrar sesión
+  esa fila se borraba: desde ahí el iPhone recibía 401 para siempre y la tarjeta quedaba congelada en
+  lo que decía ese día, sin ruido. Ahora la llave se guarda aparte (`pases_token`) al armar el pase y
+  al registrarlo. Cerrar sesión ya no lo toca; cambiarle el teléfono al cliente sí, que es cuando se
+  quiere que la tarjeta vieja deje de servir.
 - **Lo que se vence, se va a apagar.** El pase de Apple es un archivo que vive en el teléfono: dice lo
   que decía el día que se bajó y solo cambia si le avisamos. Una promo que llegaba a su fecha se
   quedaba escrita —y saliendo al pasar cerca del local— hasta la visita siguiente. Ahora pg_cron mira
