@@ -6,7 +6,7 @@ import { useStore } from "@/lib/store";
 import { PackageCard, StampCard } from "@/components/loyalty/StampCard";
 import { QR } from "@/components/ui/QR";
 import { Sheet } from "@/components/ui/Sheet";
-import { IconBack, IconStar } from "@/components/ui/icons";
+import { IconStar } from "@/components/ui/icons";
 import { relDays } from "@/lib/analytics";
 import { amountText, balanceText, canRedeem, earnLabel, expiryInfo, expiryRuleText, mxnC } from "@/lib/loyalty";
 
@@ -127,10 +127,6 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
 
   return (
     <div className="px-5 pt-5">
-      <Link href={`/l/${b.slug}`} className="inline-flex items-center gap-2 text-pizarra h-11 -ml-1 px-1">
-        <IconBack size={20} /> {b.name}
-      </Link>
-
       {isNew && visits.length === 0 && (
         <div className="mt-3 rounded-2xl bg-ambar-soft p-4 anim-sube">
           <div className="font-bold text-lg">¡Listo, {me.name.split(" ")[0]}! Ya tienes tu tarjeta.</div>
@@ -185,7 +181,7 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
           <button
             onClick={guardarEnApple}
             disabled={guardandoApple}
-            className="w-full h-14 rounded-2xl bg-black text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+            className="anim-destello relative overflow-hidden w-full h-14 rounded-2xl bg-black text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <WalletGlyph /> {guardandoApple ? "Preparando tu tarjeta…" : "Agregar a Apple Wallet"}
           </button>
@@ -208,7 +204,7 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
             <button
               onClick={guardarEnGoogle}
               disabled={guardando}
-              className="w-full h-14 rounded-2xl bg-[#1f1f1f] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+              className="anim-destello relative overflow-hidden w-full h-14 rounded-2xl bg-[#1f1f1f] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <WalletGlyph /> Agregar a Google Wallet
             </button>
