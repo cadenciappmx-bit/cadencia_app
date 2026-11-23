@@ -1105,6 +1105,27 @@ const api = {
     }
   },
 
+  /** Quitar la promo de las tarjetas antes de que se venza sola. */
+  async quitarAviso(): Promise<{ ok: true; google: string; apple: number } | { ok: false; reason: string }> {
+    if (remote.mode !== "dueno") {
+      local.updateBusiness({ aviso: undefined });
+      return { ok: true, google: "demo", apple: 0 };
+    }
+    const slug = R().business.slug;
+    try {
+      const { data } = await supabase().auth.getSession();
+      const t = data.session?.access_token;
+      if (!t) return { ok: false, reason: "Vuelve a entrar a tu cuenta." };
+      const r = await fetch(`/api/wallet/aviso?slug=${slug}`, { method: "DELETE", headers: { authorization: `Bearer ${t}` } });
+      const d = (await r.json()) as { ok?: boolean; motivo?: string; google?: string; apple?: number };
+      if (!d.ok) return { ok: false, reason: d.motivo ?? "No pudimos quitarlo." };
+      await reloadOwner();
+      return { ok: true, google: d.google ?? "", apple: d.apple ?? 0 };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
   /** Los avisos que ya se mandaron, para no repetirse. */
   async listarAvisos(): Promise<Aviso[]> {
     if (remote.mode !== "dueno") return local.avisos();

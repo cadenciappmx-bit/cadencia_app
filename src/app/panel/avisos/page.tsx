@@ -28,11 +28,12 @@ const DIAS = [
 ];
 
 export default function AvisosPage() {
-  const { db, enviarAviso, listarAvisos, mode } = useStore();
+  const { db, enviarAviso, quitarAviso, listarAvisos, mode } = useStore();
   const b = db.business;
   const [texto, setTexto] = useState("");
   const [dias, setDias] = useState(7);
   const [mandando, setMandando] = useState(false);
+  const [quitando, setQuitando] = useState(false);
   const [resultado, setResultado] = useState<{ bien: boolean; texto: string } | null>(null);
   const [historial, setHistorial] = useState<Aviso[]>([]);
   // Una sola marca de tiempo para la vista previa: no se recalcula en cada pintada.
@@ -45,6 +46,21 @@ export default function AvisosPage() {
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(recargar, [b.id, mode]);
+
+  const vigente = b.aviso && new Date(b.aviso.hasta).getTime() > ahora ? b.aviso : null;
+
+  const quitar = async () => {
+    setQuitando(true);
+    setResultado(null);
+    const r = await quitarAviso();
+    setQuitando(false);
+    setResultado(
+      r.ok
+        ? { bien: true, texto: "Quitado. Deja de verse en las tarjetas; la notificación que ya salió no se puede desenviar." }
+        : { bien: false, texto: r.reason },
+    );
+    recargar();
+  };
 
   const mandar = async () => {
     setMandando(true);
@@ -81,8 +97,25 @@ export default function AvisosPage() {
       </Link>
       <PageTitle title="Avisar por la tarjeta" subtitle="Le llega al teléfono de quien ya guardó tu tarjeta." />
 
+      {vigente && (
+        <section className="mt-4 rounded-3xl border border-linea bg-white p-4">
+          <div className="text-[10px] uppercase tracking-wider text-pizarra">Ahora mismo en sus tarjetas</div>
+          <div className="font-semibold mt-0.5">{vigente.texto}</div>
+          <div className="text-sm text-pizarra mt-0.5">
+            Se quita solo el {new Date(vigente.hasta).toLocaleDateString("es-MX", { day: "numeric", month: "long" })}.
+          </div>
+          <button
+            onClick={quitar}
+            disabled={quitando}
+            className="mt-3 h-11 px-4 rounded-full border border-alerta text-alerta font-semibold text-sm disabled:opacity-50"
+          >
+            {quitando ? "Quitando…" : "Quitar de las tarjetas"}
+          </button>
+        </section>
+      )}
+
       <label className="block mt-4">
-        <span className="block font-semibold mb-1.5">Tu aviso</span>
+        <span className="block font-semibold mb-1.5">{vigente ? "Otro aviso" : "Tu aviso"}</span>
         <textarea
           value={texto}
           onChange={(e) => setTexto(e.target.value.slice(0, 180))}

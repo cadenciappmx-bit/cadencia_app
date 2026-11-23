@@ -9,7 +9,7 @@
 
 import { rpcServidor, tablaServidor } from "@/lib/supabase/servidor";
 import { rowToBusiness, type Fila } from "@/lib/fila";
-import { asegurarClase, mandarAviso, walletListo } from "@/lib/wallet/google";
+import { asegurarClase, limpiarAvisos, mandarAviso, walletListo } from "@/lib/wallet/google";
 import { emisorApple } from "@/lib/wallet/apple";
 import { appleListo, origenDe, SLUG } from "@/lib/wallet/apple-pase";
 import { avisarPases } from "@/lib/wallet/apple-push";
@@ -83,4 +83,53 @@ export async function POST(req: Request) {
   }
 
   return Response.json({ ok: true, google, apple: avisados, hasta: hasta.toISOString() });
+}
+
+/**
+ * Quitar el aviso de las tarjetas. No desenvía la notificación —eso no existe—
+ * pero la promo deja de verse: se quita del pase de Apple y se borran los
+ * mensajes del programa de Google.
+ */
+export async function DELETE(req: Request) {
+  const auth = req.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!token) return Response.json({ ok: false }, { status: 401 });
+
+  const slug = new URL(req.url).searchParams.get("slug") ?? "";
+  if (!SLUG.test(slug)) return Response.json({ ok: false }, { status: 400 });
+
+  const fila = await rpcServidor<Fila>("pagina_publica", { p_slug: slug });
+  if (!fila) return Response.json({ ok: false }, { status: 404 });
+
+  const quitado = await rpcServidor<{ ok: boolean; texto?: string; avisos_cerrados?: number }>(
+    "quitar_aviso",
+    { p_negocio: fila.id },
+    token,
+  );
+  if (!quitado?.ok) return Response.json({ ok: false, motivo: "No pudimos quitarlo." }, { status: 403 });
+
+  const b = rowToBusiness(fila);
+  const origin = origenDe(req);
+
+  let google = "apagado";
+  if (walletListo()) {
+    const r = await limpiarAvisos(b, origin);
+    google = r.ok ? "limpio" : `error ${r.estado ?? "?"}`;
+  }
+
+  // A los iPhones hay que avisarles para que se traigan el pase sin la promo.
+  let avisados = 0;
+  const e = emisorApple();
+  if (appleListo() && e) {
+    const pases = await tablaServidor<Fila>(`pases_apple?negocio_id=eq.${fila.id}&select=dispositivo,push_token`, token);
+    if (pases?.length) {
+      const r = await avisarPases(
+        e.passTypeId,
+        pases.map((p) => ({ dispositivo: String(p.dispositivo), push: String(p.push_token) })),
+      );
+      avisados = r.enviados;
+    }
+  }
+
+  return Response.json({ ok: true, google, apple: avisados });
 }

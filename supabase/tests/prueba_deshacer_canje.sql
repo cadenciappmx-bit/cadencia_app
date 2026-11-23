@@ -6,6 +6,8 @@ declare
   n2 public.negocios; emp2 uuid; cli2 uuid; k2 uuid;
 begin
   insert into auth.users (id, aud, role, email) values (u1, 'authenticated', 'authenticated', 'desh@cadencia.test');
+  -- Las pruebas crean su negocio sin código: aquí se mide otra cosa.
+  insert into public.plataforma_admins (user_id) values (u1);
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
 

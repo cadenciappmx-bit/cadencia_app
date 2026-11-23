@@ -250,6 +250,7 @@ export async function revisarPrograma(b: Business): Promise<Record<string, unkno
     clase_revision: cuerpo.reviewStatus ?? null,
     clase_logo: ((cuerpo.programLogo as Record<string, Record<string, string>>)?.sourceUri?.uri) ?? null,
     clase_nombre: cuerpo.programName ?? null,
+    clase_mensajes: Array.isArray(cuerpo.messages) ? (cuerpo.messages as unknown[]).length : 0,
     clase_error: r.ok ? null : texto.slice(0, 400),
   };
   const objs = await llamar("GET", `loyaltyObject?classId=${encodeURIComponent(id)}`);
@@ -309,6 +310,20 @@ export async function actualizarSaldo(b: Business, c: Tarjeta, origin: string): 
 
 
 // --- Avisos (promos) --------------------------------------------------------
+
+/** Quita los mensajes que el programa tenga puestos. La notificación que ya
+ *  salió no se puede desenviar; esto limpia lo que se sigue viendo. */
+export async function limpiarAvisos(b: Business, origin: string): Promise<{ ok: boolean; estado: number | null }> {
+  const cfg = config();
+  if (!cfg) return { ok: false, estado: null };
+  // Va el programa completo con la lista de mensajes vacía: al modificar,
+  // Google reemplaza la lista por la que reciba.
+  const r = await llamar("PATCH", `loyaltyClass/${encodeURIComponent(idClase(cfg.emisor, b))}`, {
+    ...clase(b, origin),
+    messages: [],
+  });
+  return { ok: !!r?.ok, estado: r?.status ?? null };
+}
 
 /**
  * Manda un mensaje a todos los que guardaron la tarjeta de este negocio.

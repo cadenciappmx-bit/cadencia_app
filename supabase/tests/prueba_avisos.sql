@@ -8,6 +8,8 @@ declare
 begin
   insert into auth.users (id, aud, role, email) values (u1, 'authenticated', 'authenticated', 'aviso1@cadencia.test'),
                                                        (u2, 'authenticated', 'authenticated', 'aviso2@cadencia.test');
+  -- Las pruebas crean su negocio sin código: aquí se mide otra cosa.
+  insert into public.plataforma_admins (user_id) values (u1), (u2);
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   n := public.crear_negocio(jsonb_build_object(
@@ -88,6 +90,26 @@ begin
   out := out || jsonb_build_object('14_el_otro_dueno_ve', (select count(*) from public.avisos));
   execute 'reset role';
   out := out || jsonb_build_object('15_anon_no_manda', has_function_privilege('anon', 'public.enviar_aviso(uuid, text, int)', 'execute'));
+
+  -- 8) Quitar el aviso de las tarjetas
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  out := out || jsonb_build_object('26_quitar', public.quitar_aviso(n.id) - 'texto');
+  execute 'reset role';
+  out := out || jsonb_build_object(
+    '27_ya_no_esta_vigente', (select (config->'aviso'->>'hasta')::timestamptz <= now() from public.negocios where id = n.id),
+    '28_pero_la_fecha_es_de_ahora', (select (config->'aviso'->>'enviado')::timestamptz >= now() - interval '5 seconds' from public.negocios where id = n.id),
+    '29_el_pase_se_entera', (public.apple_tarjeta(tok, ser)->>'actualizado_en')::timestamptz >= now() - interval '5 seconds');
+
+  -- Y otro dueño no puede quitar el de un negocio ajeno
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
+  begin
+    perform public.quitar_aviso(n.id);
+    out := out || jsonb_build_object('30_otro_dueno_quita', 'lo dejó');
+  exception when insufficient_privilege then
+    out := out || jsonb_build_object('30_otro_dueno_quita', 'sin permiso');
+  end;
 
   raise exception 'RESULTADO %', jsonb_pretty(out);
 end $$;

@@ -10,6 +10,8 @@ declare
 begin
   insert into auth.users (id, aud, role, email) values (u1, 'authenticated', 'authenticated', 'apple1@cadencia.test'),
                                                        (u2, 'authenticated', 'authenticated', 'apple2@cadencia.test');
+  -- Las pruebas crean su negocio sin código: aquí se mide otra cosa.
+  insert into public.plataforma_admins (user_id) values (u1), (u2);
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
 

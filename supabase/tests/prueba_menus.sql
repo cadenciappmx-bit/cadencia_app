@@ -3,6 +3,12 @@ do $$
 declare
   yo uuid := gen_random_uuid(); otro uuid := gen_random_uuid(); out jsonb := '{}'::jsonb;
 begin
+  -- En un Postgres de escritorio no existe el almacenamiento de Supabase: esta
+  -- prueba solo corre contra la base real.
+  if not exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'objects') then
+    raise exception 'RESULTADO %', jsonb_pretty(jsonb_build_object('saltada', 'aquí no hay almacenamiento'));
+  end if;
+
   insert into auth.users (id, aud, role, email) values (yo, 'authenticated', 'authenticated', 'menu1@cadencia.test'),
                                                        (otro, 'authenticated', 'authenticated', 'menu2@cadencia.test');
   perform set_config('request.jwt.claims', json_build_object('sub', yo, 'role', 'authenticated')::text, true);
