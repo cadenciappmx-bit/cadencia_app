@@ -109,7 +109,7 @@ export async function DELETE(req: Request) {
 
   // Con id: borra ese de la lista (y lo saca de las tarjetas si seguía puesto).
   // Sin id: solo lo quita de las tarjetas.
-  let tocaLimpiar = true;
+  let vaciarGoogle = true;
   if (aviso) {
     const r = await rpcServidor<{ ok: boolean; motivo?: string; quitado?: boolean }>(
       "borrar_aviso",
@@ -117,8 +117,10 @@ export async function DELETE(req: Request) {
       token,
     );
     if (!r?.ok) return Response.json({ ok: false, motivo: r?.motivo ?? "No pudimos borrarlo." }, { status: 403 });
-    // Si ya estaba vencido, en las tarjetas no hay nada que limpiar.
-    tocaLimpiar = !!r.quitado;
+    // Si el que borró no era el que traen las tarjetas, los mensajes de Google
+    // no se tocan (puede haber otra promo corriendo), pero a los iPhones se les
+    // avisa igual: alguno puede traer un pase viejo de cuando sí lo estaba.
+    vaciarGoogle = !!r.quitado;
   } else {
     const r = await rpcServidor<{ ok: boolean; texto?: string; avisos_cerrados?: number }>(
       "quitar_aviso",
@@ -128,15 +130,13 @@ export async function DELETE(req: Request) {
     if (!r?.ok) return Response.json({ ok: false, motivo: "No pudimos quitarlo." }, { status: 403 });
   }
 
-  if (!tocaLimpiar) return Response.json({ ok: true, google: "nada que limpiar", apple: 0 });
-
   const b = rowToBusiness(fila);
   const origin = origenDe(req);
 
   let google = "apagado";
   if (walletListo()) {
-    const r = await limpiarAvisos(b, origin);
-    google = r.ok ? "limpio" : `error ${r.estado ?? "?"}`;
+    const r = vaciarGoogle ? await limpiarAvisos(b, origin) : await asegurarClase(b, origin);
+    google = r.ok ? (vaciarGoogle ? "limpio" : "al día") : `error ${r.estado ?? "?"}`;
   }
 
   // A los iPhones hay que avisarles para que se traigan el pase sin la promo.

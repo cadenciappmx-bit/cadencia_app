@@ -1173,7 +1173,7 @@ const api = {
       const d = (await r.json()) as { ok?: boolean; motivo?: string; google?: string };
       if (!d.ok) return { ok: false, reason: d.motivo ?? "No pudimos borrarlo." };
       await reloadOwner();
-      return { ok: true, quitado: d.google !== "nada que limpiar" };
+      return { ok: true, quitado: d.google === "limpio" };
     } catch (e) {
       return { ok: false, reason: msg(e) };
     }

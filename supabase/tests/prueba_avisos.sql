@@ -116,6 +116,9 @@ begin
   -- 9) Borrar un aviso de la lista del dueño
   --    El que quedó vigente se quita de las tarjetas además de esconderse.
   insert into public.avisos (negocio_id, texto, hasta) values (n.id, 'uno que sigue vivo', now() + interval '3 days') returning id into v_id;
+  update public.negocios set config = jsonb_set(config, '{aviso}', jsonb_build_object(
+      'texto', 'uno que sigue vivo', 'hasta', now() + interval '3 days', 'enviado', now()))
+   where id = n.id;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
   out := out || jsonb_build_object('31_borrar_vigente', public.borrar_aviso(v_id) - 'negocio');
@@ -124,13 +127,28 @@ begin
     '32_ya_no_sale_en_la_lista', (select oculto is not null from public.avisos where id = v_id),
     '33_y_salio_de_las_tarjetas', (select hasta <= now() from public.avisos where id = v_id));
 
-  -- El que ya estaba vencido solo se esconde
+  -- Uno viejo del historial que ya no es el que traen las tarjetas: solo se
+  -- esconde, y la promo que esté puesta hoy no se toca.
   insert into public.avisos (negocio_id, texto, hasta, enviado_en)
-  values (n.id, 'uno ya vencido', now() - interval '1 day', now() - interval '8 days') returning id into v_id;
+  values (n.id, 'uno viejo del historial', now() - interval '1 day', now() - interval '8 days') returning id into v_id;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
-  out := out || jsonb_build_object('34_borrar_vencido', public.borrar_aviso(v_id)->'quitado');
+  out := out || jsonb_build_object('34_borrar_uno_viejo', public.borrar_aviso(v_id)->'quitado');
   execute 'reset role';
+
+  -- Pero el que sí está puesto se limpia aunque ya se haya vencido: en el
+  -- teléfono del cliente sigue escrito hasta que le avisemos.
+  insert into public.avisos (negocio_id, texto, hasta, enviado_en)
+  values (n.id, 'vencido pero pegado', now() - interval '1 day', now() - interval '8 days') returning id into v_id;
+  update public.negocios set config = jsonb_set(config, '{aviso}', jsonb_build_object(
+      'texto', 'vencido pero pegado', 'hasta', now() - interval '1 day', 'enviado', now() - interval '8 days'))
+   where id = n.id;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  out := out || jsonb_build_object('34b_vencido_pero_puesto', public.borrar_aviso(v_id)->'quitado');
+  execute 'reset role';
+  out := out || jsonb_build_object('34c_la_fecha_se_movio',
+    (select (config->'aviso'->>'enviado')::timestamptz >= now() - interval '5 seconds' from public.negocios where id = n.id));
 
   -- Sigue contando para el tope del mes: borrar no regala avisos
   out := out || jsonb_build_object('35_el_tope_lo_sigue_contando',

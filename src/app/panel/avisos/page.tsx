@@ -76,7 +76,7 @@ export default function AvisosPage() {
             bien: true,
             texto: r.quitado
               ? "Borrado, y ya salió de las tarjetas. La notificación que salió ese día no se puede desenviar."
-              : "Borrado de tu lista. En las tarjetas ya no estaba, porque se había vencido.",
+              : "Borrado de tu lista. Ese no era el que traen las tarjetas, así que ahí no cambia nada.",
           }
         : { bien: false, texto: r.reason },
     );

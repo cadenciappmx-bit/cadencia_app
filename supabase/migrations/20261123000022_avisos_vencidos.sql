@@ -126,3 +126,21 @@ language sql security definer set search_path = public, extensions as $$
 $$;
 revoke execute on function public.avisos_pases(text, uuid) from public;
 grant execute on function public.avisos_pases(text, uuid) to anon, authenticated;
+
+-- El reloj. Cada hora le pide al sitio que apague lo que ya venció; la llave
+-- viaja en el encabezado y nunca sale de aquí. Si no hay nada vencido, el
+-- sitio contesta "cero" y no se habla con ninguna cartera.
+select cron.schedule(
+  'cadencia-avisos-vencidos',
+  '17 * * * *',
+  $cron$
+  select net.http_post(
+    url := 'https://www.appcadencia.com/api/cron/avisos',
+    headers := jsonb_build_object(
+      'content-type', 'application/json',
+      'x-cadencia-cron', (select valor from public.ajustes_privados where clave = 'cron_clave')),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 20000
+  );
+  $cron$
+);
