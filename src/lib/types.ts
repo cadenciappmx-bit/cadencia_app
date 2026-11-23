@@ -112,6 +112,9 @@ export interface Business {
   instagram?: string;
   mapsUrl?: string;
   googleReviewUrl: string;
+  // La hora del local. Decide cuándo empieza "hoy" para la regla de una visita
+  // por día y para los números del tablero. Columna propia, no va en config.
+  zona?: string;
   // El punto del local. Con él, la tarjeta guardada aparece cuando el cliente
   // pasa cerca; sin él, esa parte simplemente no se activa.
   coords?: { lat: number; lng: number };

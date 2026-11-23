@@ -29,6 +29,18 @@ const STEPS = [
   { id: "listo", title: "¡Listo!", min: 1 },
 ] as const;
 
+/** En qué hora vive el navegador del dueño. Está dando de alta su negocio
+ *  desde el local, así que casi siempre es la hora del local. La base la
+ *  valida y, si no la reconoce, se queda con la hora del centro. */
+function zonaDeAqui(): string | undefined {
+  try {
+    const z = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return z && z !== "UTC" ? z : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function AltaPage() {
   const { ready, createBusiness, reclamarCodigo, session, authChecked } = useStore();
   const [step, setStep] = useState(0);
@@ -102,7 +114,10 @@ export default function AltaPage() {
       setSaveError("");
       let done: Business;
       try {
-        done = await createBusiness({ ...b, slug: slugify(b.name), createdAt: new Date().toISOString() }, codigo);
+        done = await createBusiness(
+          { ...b, slug: slugify(b.name), zona: b.zona ?? zonaDeAqui(), createdAt: new Date().toISOString() },
+          codigo,
+        );
       } catch (e) {
         setSaving(false);
         setSaveError(e instanceof Error ? e.message : "No se pudo crear el negocio.");

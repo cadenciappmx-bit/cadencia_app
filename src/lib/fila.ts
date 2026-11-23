@@ -14,12 +14,15 @@ export interface StaffMember {
 }
 
 // Campos de Business que tienen columna propia; el resto va en "config".
-const PROPIOS = ["id", "slug", "name", "giro", "loyalty", "rules", "packages", "staff", "staffMembers", "createdAt"] as const;
+const PROPIOS = ["id", "slug", "name", "giro", "loyalty", "rules", "packages", "staff", "staffMembers", "createdAt", "zona"] as const;
 
 export function businessToRow(b: Business) {
   const config: Fila = { ...b };
   PROPIOS.forEach((k) => delete config[k]);
-  return { nombre: b.name, giro: b.giro, config, lealtad: b.loyalty, reglas: b.rules, paquetes: b.packages };
+  // La zona solo viaja si el negocio ya la tiene: así nadie la pisa sin querer
+  // al guardar desde una pantalla que no la cargó.
+  return { nombre: b.name, giro: b.giro, config, lealtad: b.loyalty, reglas: b.rules, paquetes: b.packages,
+           ...(b.zona ? { zona_horaria: b.zona } : {}) };
 }
 
 export function rowToBusiness(r: Fila, staff: StaffMember[] = []): Business {
@@ -35,6 +38,7 @@ export function rowToBusiness(r: Fila, staff: StaffMember[] = []): Business {
     packages: r.paquetes ?? [],
     staff: staff.map((s) => s.name),
     staffMembers: staff,
+    zona: r.zona_horaria ?? undefined,
     createdAt: r.creado_en ?? new Date().toISOString(),
   };
 }

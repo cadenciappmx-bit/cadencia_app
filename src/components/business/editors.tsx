@@ -94,6 +94,18 @@ function UbicacionField({ b, up }: StepProps) {
   );
 }
 
+// Las horas de México. Son pocas y no cambian seguido; una lista corta se
+// entiende mejor que el nombre técnico de la zona.
+const ZONAS = [
+  { id: "America/Mexico_City", label: "Centro — CDMX, Guadalajara, Monterrey, Michoacán…" },
+  { id: "America/Cancun", label: "Quintana Roo — Cancún, Playa del Carmen" },
+  { id: "America/Hermosillo", label: "Sonora — Hermosillo, Ciudad Obregón" },
+  { id: "America/Mazatlan", label: "Sinaloa, Nayarit y BCS — Mazatlán, Tepic, La Paz" },
+  { id: "America/Chihuahua", label: "Chihuahua" },
+  { id: "America/Ciudad_Juarez", label: "Ciudad Juárez" },
+  { id: "America/Tijuana", label: "Baja California — Tijuana, Mexicali" },
+];
+
 export function StepDatos({ b, up, errors = {} }: StepProps) {
   return (
     <div className="space-y-5 max-w-xl">
@@ -147,6 +159,24 @@ export function StepDatos({ b, up, errors = {} }: StepProps) {
         </Field>
       </div>
       <UbicacionField b={b} up={up} />
+      <Field
+        label="Hora del local"
+        hint="De aquí sale cuándo empieza “hoy”: la regla de una visita por día y los números del tablero. Si está mal, un sello de las 11 de la noche puede contarse del día siguiente."
+        htmlFor="f-zona"
+      >
+        <select
+          id="f-zona"
+          value={b.zona ?? ZONAS[0].id}
+          onChange={(e) => up({ zona: e.target.value })}
+          className="input"
+        >
+          {ZONAS.map((z) => (
+            <option key={z.id} value={z.id}>
+              {z.label}
+            </option>
+          ))}
+        </select>
+      </Field>
       <Field label="Horario" htmlFor="f-hor">
         <input id="f-hor" value={b.hours} onChange={(e) => up({ hours: e.target.value })} placeholder="Lun a sáb 9:00–20:00" className="input" />
       </Field>

@@ -922,7 +922,8 @@ const api = {
     const row = businessToRow(merged);
     const { error } = await supabase()
       .from("negocios")
-      .update({ nombre: row.nombre, giro: row.giro, config: row.config, reglas: row.reglas, paquetes: row.paquetes })
+      .update({ nombre: row.nombre, giro: row.giro, config: row.config, reglas: row.reglas,
+                paquetes: row.paquetes, zona_horaria: row.zona_horaria })
       .eq("id", merged.id);
     if (error) throw new Error(error.message);
     await reloadOwner();
