@@ -72,7 +72,10 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - **Avisos por la cartera:** el negocio manda una promo desde el panel y le llega al teléfono de quien
   ya guardó su tarjeta, sin apps y sin pedirle su WhatsApp. En Google es un mensaje con notificación;
   en Apple, un campo del pase que al cambiar hace que iOS muestre el aviso. Tope de uno al día y seis
-  al mes, con registro de qué se mandó y qué contestó cada cartera.
+  al mes, con registro de qué se mandó y qué contestó cada cartera. El panel enseña lo que está puesto
+  en las tarjetas en este momento y deja **quitarlo**: no se borra, se le pone vencimiento de ahora
+  mismo para que la tarjeta cambie de fecha y los teléfonos se enteren; en Google se vuelve a mandar
+  el programa con la lista de mensajes vacía. La notificación que ya salió no se puede desenviar.
 - **La tarjeta aparece al pasar cerca:** con la ubicación del local (Ajustes → Negocio), el pase de
   Apple la enseña en la pantalla de bloqueo y Google manda su aviso de cercanía.
 - **Quien trae el pase no vuelve a escribir nada:** el enlace del reverso abre su tarjeta en línea ya
@@ -150,9 +153,10 @@ Todas pasaron; no hay errores conocidos pendientes.
   revierten:** reglas contra trampas, canjes, vencimientos, aislamiento entre negocios, bloqueo del
   PIN, freno de solicitudes, teléfonos de varios países, el código del mostrador, deshacer canjes y
   los pases de Apple (25 revisiones: quién puede registrar un pase, qué ve cada aparato, qué ve cada
-  dueño y cuándo se considera que la tarjeta cambió) y los avisos por la cartera (15 revisiones:
-  permiso, el freno de uno al día y seis al mes, el registro, y que el pase de Apple se entere aunque
-  el saldo no haya cambiado) y los premios del camino (18 revisiones: que no gasten sellos, que no se
+  dueño y cuándo se considera que la tarjeta cambió) y los avisos por la cartera (20 revisiones:
+  permiso, el freno de uno al día y seis al mes, el registro, que el pase de Apple se entere aunque
+  el saldo no haya cambiado, y que al quitar un aviso deje de verse, la fecha se mueva y solo lo pueda
+  quitar su dueño) y los premios del camino (18 revisiones: que no gasten sellos, que no se
   den dos veces, que se reinicien al cerrar la tarjeta y que todo eso se deshaga bien) y la plataforma
   (24 revisiones: que sin código no se abra un negocio, que un código no se reúse ni sirva vencido,
   que solo cadencia genere códigos y vea el tablero, que un dueño no pueda tocar su propio precio, y
