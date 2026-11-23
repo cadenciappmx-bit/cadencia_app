@@ -545,6 +545,19 @@ const local = {
   },
 
   // En la demo solo hay un aviso a la vez, así que no hace falta el id.
+  async avisarPersonal(ids: string[], texto: string, dias = 7): Promise<{ ok: true; avisados: number; esperando: number } | { ok: false; reason: string }> {
+    const t = texto.trim();
+    if (t.length < 3) return { ok: false, reason: "Escribe el aviso." };
+    const hasta = new Date(Date.now() + Math.max(1, dias) * 86_400_000).toISOString();
+    setFull((f) => ({
+      ...f,
+      customers: f.customers.map((c) =>
+        ids.includes(c.id) ? { ...c, aviso: { texto: t, hasta, enviado: new Date().toISOString() } } : c,
+      ),
+    }));
+    return { ok: true, avisados: ids.length, esperando: 0 };
+  },
+
   async borrarAviso(): Promise<{ ok: true; quitado: boolean }> {
     const a = active().business.aviso;
     const vivo = !!a && new Date(a.hasta).getTime() > Date.now();
@@ -1179,6 +1192,34 @@ const api = {
       if (!d.ok) return { ok: false, reason: d.motivo ?? "No pudimos borrarlo." };
       await reloadOwner();
       return { ok: true, quitado: d.google === "limpio" };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  /** Avisar a una persona (o a un grupo) por su tarjeta. El freno —una vez
+   *  por semana y por persona— lo aplica el servidor, no esta pantalla. */
+  async avisarPersonal(
+    ids: string[],
+    texto: string,
+    dias = 7,
+    motivo?: string,
+  ): Promise<{ ok: true; avisados: number; esperando: number } | { ok: false; reason: string }> {
+    if (remote.mode !== "dueno") return local.avisarPersonal(ids, texto, dias);
+    const slug = R().business.slug;
+    try {
+      const { data } = await supabase().auth.getSession();
+      const t = data.session?.access_token;
+      if (!t) return { ok: false, reason: "Vuelve a entrar a tu cuenta." };
+      const r = await fetch("/api/wallet/aviso-personal", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+        body: JSON.stringify({ slug, clientes: ids, texto, dias, motivo }),
+      });
+      const d = (await r.json()) as { ok?: boolean; motivo?: string; avisados?: number; esperando?: number };
+      if (!d.ok) return { ok: false, reason: d.motivo ?? "No pudimos mandar el aviso." };
+      await reloadOwner();
+      return { ok: true, avisados: d.avisados ?? 0, esperando: d.esperando ?? 0 };
     } catch (e) {
       return { ok: false, reason: msg(e) };
     }

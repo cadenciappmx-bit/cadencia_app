@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
-import { panelMetrics, relDays, staffReport, todayView, type CustomerStats } from "@/lib/analytics";
+import { avisoCartera, panelMetrics, relDays, staffReport, todayView, type CustomerStats } from "@/lib/analytics";
 import { saldoTexto } from "@/lib/giros";
-import type { ContactReason } from "@/lib/types";
+import type { Business, ContactReason } from "@/lib/types";
 import { Avatar, PageTitle, Section, SegmentBadge } from "@/components/panel/bits";
 import { ContactButton } from "@/components/panel/ContactButton";
+import { AvisoCartera } from "@/components/panel/AvisoCartera";
 import { IconAlert, IconCake, IconCard, IconChart, IconClock, IconGift, IconSprout, IconUsers } from "@/components/ui/icons";
 import { amountText } from "@/lib/loyalty";
 
@@ -97,10 +98,11 @@ export default function HoyPage() {
         >
           <ul className="divide-y divide-linea">
             {t.birthdaysToday.map((s) => (
-              <Row key={s.customer.id} s={s} reason="cumpleanos" detail={<b className="text-ambar">¡Hoy!</b>} />
+              <Row key={s.customer.id} negocio={db.business} s={s} reason="cumpleanos" detail={<b className="text-ambar">¡Hoy!</b>} />
             ))}
             {t.birthdaysWeek.map((s) => (
               <Row
+                negocio={db.business}
                 key={s.customer.id}
                 s={s}
                 reason="cumpleanos"
@@ -115,10 +117,18 @@ export default function HoyPage() {
           icon={<IconGift size={20} />}
           count={t.nearReward.length}
           empty="Nadie está a un sello del premio."
+          accion={
+            <AvisoCartera
+              ids={t.nearReward.map((x) => x.customer.id)}
+              sugerido={avisoCartera(db.business, "cerca-premio")}
+              motivo="cerca-premio"
+              etiqueta="Avisar a todos"
+            />
+          }
         >
           <ul className="divide-y divide-linea">
             {t.nearReward.slice(0, 5).map((s) => (
-              <Row key={s.customer.id} s={s} reason="cerca-premio" detail={`${saldoTexto(db.business, s.customer.stamps, s.customer.saldoCentavos)} · ${relDays(s.lastVisit, now)}`} />
+              <Row key={s.customer.id} negocio={db.business} s={s} reason="cerca-premio" detail={`${saldoTexto(db.business, s.customer.stamps, s.customer.saldoCentavos)} · ${relDays(s.lastVisit, now)}`} />
             ))}
           </ul>
         </Section>
@@ -129,11 +139,20 @@ export default function HoyPage() {
             icon={<IconClock size={20} />}
             count={t.expiring.length}
             empty={`A nadie se le vence su saldo en los próximos ${db.business.loyalty.vence.avisoDias} días.`}
+          accion={
+            <AvisoCartera
+              ids={t.expiring.map((x) => x.customer.id)}
+              sugerido={avisoCartera(db.business, "saldo-vence")}
+              motivo="saldo-vence"
+              etiqueta="Avisar a todos"
+            />
+          }
             href={t.expiring.length > 5 ? "/panel/clientes?filtro=por-vencer" : undefined}
           >
             <ul className="divide-y divide-linea">
               {t.expiring.slice(0, 5).map((s) => (
                 <Row
+                  negocio={db.business}
                   key={s.customer.id}
                   s={s}
                   reason="saldo-vence"
@@ -159,6 +178,7 @@ export default function HoyPage() {
             <ul className="divide-y divide-linea">
               {t.packageAlerts.slice(0, 5).map((a) => (
                 <Row
+                  negocio={db.business}
                   key={a.pkg.id}
                   s={a.stats}
                   reason={a.reason}
@@ -184,10 +204,19 @@ export default function HoyPage() {
           count={t.missing.length}
           empty="Todos tus frecuentes siguen viniendo. 👏"
           href={t.missing.length > 5 ? "/panel/clientes?segmento=en-riesgo" : undefined}
+          accion={
+            <AvisoCartera
+              ids={t.missing.map((x) => x.customer.id)}
+              sugerido={avisoCartera(db.business, "te-extranamos")}
+              motivo="te-extranamos"
+              etiqueta="Avisar a todos"
+            />
+          }
         >
           <ul className="divide-y divide-linea">
             {t.missing.slice(0, 5).map((s) => (
               <Row
+                negocio={db.business}
                 key={s.customer.id}
                 s={s}
                 reason="te-extranamos"
@@ -205,7 +234,7 @@ export default function HoyPage() {
         >
           <ul className="divide-y divide-linea">
             {t.newThisWeek.slice(0, 5).map((s) => (
-              <Row key={s.customer.id} s={s} reason="bienvenida" detail={`${s.totalVisits} ${s.totalVisits === 1 ? "visita" : "visitas"}`} />
+              <Row key={s.customer.id} negocio={db.business} s={s} reason="bienvenida" detail={`${s.totalVisits} ${s.totalVisits === 1 ? "visita" : "visitas"}`} />
             ))}
           </ul>
         </Section>
@@ -260,7 +289,7 @@ function Pulse({ label, value }: { label: string; value: number }) {
   );
 }
 
-function Row({ s, reason, detail, pkg }: { s: CustomerStats; reason: ContactReason; detail: React.ReactNode; pkg?: import("@/lib/types").CustomerPackage }) {
+function Row({ s, reason, detail, pkg, negocio }: { s: CustomerStats; reason: ContactReason; detail: React.ReactNode; pkg?: import("@/lib/types").CustomerPackage; negocio: Business }) {
   return (
     <li className="px-5 py-3 flex items-center gap-3">
       <Link href={`/panel/clientes/${s.customer.id}`} className="flex items-center gap-3 flex-1 min-w-0">
@@ -275,6 +304,12 @@ function Row({ s, reason, detail, pkg }: { s: CustomerStats; reason: ContactReas
           <div className="text-sm text-pizarra truncate">{detail}</div>
         </div>
       </Link>
+      <AvisoCartera
+        ids={[s.customer.id]}
+        sugerido={avisoCartera(negocio, reason, s)}
+        motivo={reason}
+        compact
+      />
       <ContactButton stats={s} reason={reason} compact pkg={pkg} />
     </li>
   );

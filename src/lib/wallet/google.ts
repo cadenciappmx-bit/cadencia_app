@@ -12,7 +12,7 @@ import crypto from "node:crypto";
 import type { Business, Customer } from "@/lib/types";
 
 // De la tarjeta solo hace falta esto.
-export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados">;
+export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados" | "aviso">;
 import { programPromise } from "@/lib/loyalty";
 import { recadoFijo } from "@/lib/aviso";
 import { huellaTarjeta } from "@/lib/huella-tarjeta";
@@ -349,6 +349,46 @@ export async function limpiarAvisos(b: Business, origin: string): Promise<{ ok: 
  * de dejarlo escrito en la tarjeta. Va a nivel de programa (la clase), que es
  * justo "todos los clientes de este negocio".
  */
+export async function mandarAvisoPersonal(
+  b: Business,
+  c: Tarjeta,
+  texto: string,
+  hasta: Date,
+): Promise<{ ok: boolean; estado: number | null }> {
+  const cfg = config();
+  if (!cfg) return { ok: false, estado: null };
+  // El mismo mecanismo que el aviso del programa, pero en la tarjeta de esa
+  // persona: Google tiene un endpoint aparte para eso. Guarda hasta 10
+  // mensajes por tarjeta; con uno a la semana como tope, no se llena.
+  const id = idObjeto(cfg.emisor, b, c);
+  const r = await llamar("POST", `loyaltyObject/${encodeURIComponent(id)}/addMessage`, {
+    message: {
+      header: recorta(b.name, 50),
+      body: recorta(texto, 180),
+      id: `personal-${Date.now()}`,
+      messageType: "TEXT_AND_NOTIFY",
+      displayInterval: { start: { date: new Date().toISOString() }, end: { date: hasta.toISOString() } },
+    },
+  });
+  return { ok: !!r?.ok, estado: r?.status ?? null };
+}
+
+/** Quitar de esa tarjeta los mensajes que ya se vencieron. */
+export async function limpiarAvisoPersonal(
+  b: Business,
+  c: Tarjeta,
+  origin: string,
+): Promise<{ ok: boolean; estado: number | null }> {
+  const cfg = config();
+  if (!cfg) return { ok: false, estado: null };
+  const id = idObjeto(cfg.emisor, b, c);
+  const r = await llamar("PATCH", `loyaltyObject/${encodeURIComponent(id)}`, {
+    ...estado(b, c, origin),
+    messages: [],
+  });
+  return { ok: !!r?.ok, estado: r?.status ?? null };
+}
+
 export async function mandarAviso(b: Business, texto: string, hasta: Date): Promise<{ ok: boolean; estado: number | null }> {
   const cfg = config();
   if (!cfg) return { ok: false, estado: null };

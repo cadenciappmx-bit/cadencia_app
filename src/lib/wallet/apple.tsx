@@ -13,13 +13,13 @@ import JSZip from "jszip";
 import { ImageResponse } from "next/og";
 import type { Business, Customer } from "@/lib/types";
 import { expiryRuleText, programPromise } from "@/lib/loyalty";
-import { avisoVigente, recadoFijo, textoAlPasarCerca } from "@/lib/aviso";
+import { avisoDeLaTarjeta, recadoFijo, textoAlPasarCerca } from "@/lib/aviso";
 import { telMostrar } from "@/lib/telefono";
 import { progreso, tiraNodo } from "./tira";
 import { claridadColor, claridadMarca, marcaDelNegocio, mezclaColor, proporcion, tieneAlfa } from "./imagen";
 import { fuentes } from "./fuentes";
 
-export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados">;
+export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados" | "aviso">;
 
 export interface DatosEmisor {
   passTypeId: string; // pass.com.appcadencia.lealtad
@@ -69,7 +69,7 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
   // El aviso vigente del negocio (una promo). Va en un campo con
   // `changeMessage`: iOS enseña ese texto cuando el pase se actualiza, que es
   // la única forma de avisar sin tener una app.
-  const promo = avisoVigente(b);
+  const promo = avisoDeLaTarjeta(b, c);
   // El recado de siempre: no suena, solo se queda escrito.
   const recado = recadoFijo(b);
 

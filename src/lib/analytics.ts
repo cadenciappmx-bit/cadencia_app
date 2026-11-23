@@ -1,5 +1,5 @@
 import { telWhatsApp } from "./telefono";
-import type { Business, ContactLog, Customer, CustomerPackage, DB, Review, Visit } from "./types";
+import type { Business, ContactLog, ContactReason, Customer, CustomerPackage, DB, Review, Visit } from "./types";
 import { saldoTexto, unidadPlural } from "./giros";
 import { amountText, expiryInfo, goalFor, isNearReward, mxnC, type ExpiryInfo } from "./loyalty";
 
@@ -278,6 +278,56 @@ export function whatsappMessage(business: Business, s: CustomerStats, reason: st
     : reason === "queja" ? "Hola {nombre}, soy de {negocio}. Leímos tu comentario y queremos compensarte. ¿Nos das otra oportunidad?"
     : "¡Hola {nombre}! Te saludamos de {negocio}.";
   return fillTemplate(tpl, vars);
+}
+
+/** El texto sugerido para un aviso por la cartera.
+ *
+ *  No es el de WhatsApp. Ahí cabe un saludo con nombre; aquí es una línea que
+ *  aparece en la pantalla de bloqueo, debajo del nombre del negocio, que la
+ *  cartera ya pone. Saludar otra vez y repetir el local es gastar las dos
+ *  únicas líneas que se leen.
+ *
+ *  Con una sola persona se puede ser exacto ("te falta 1 sello"); con una
+ *  lista, el texto tiene que valerle a todos. */
+export function avisoCartera(business: Business, reason: ContactReason, s?: CustomerStats): string {
+  const L = business.loyalty;
+  const uno = (x: string, varios: string) => (s ? x : varios);
+  if (s) {
+    const g = goalFor(L);
+    const have = L.mecanica === "cashback" ? s.customer.saldoCentavos ?? 0 : s.customer.stamps;
+    const left = Math.max(0, g - have);
+    const falta =
+      L.mecanica === "cashback"
+        ? `te faltan ${mxnC(left)}`
+        : L.mecanica === "puntos"
+          ? `te faltan ${left} puntos`
+          : left === 1
+            ? `te falta 1 ${L.unidad}`
+            : `te faltan ${left} ${unidadPlural(L.unidad)}`;
+    if (reason === "cerca-premio") return `Ya casi: ${falta} para ${L.reward || "tu recompensa"}.`;
+    if (reason === "saldo-vence" && s.expiry) {
+      const d = s.expiry.inDays;
+      return `${amountText(L, s.expiry.amount)} ${d === 0 ? "vencen hoy" : d === 1 ? "vencen mañana" : `vencen en ${d} días`}. Ven a usarlos.`;
+    }
+  }
+  switch (reason) {
+    case "cumpleanos":
+      return uno("¡Feliz cumpleaños! Pasa por tu regalo.", "¡Feliz cumpleaños! Pasa por tu regalo.");
+    case "cerca-premio":
+      return `Ya casi llegas a ${L.reward || "tu recompensa"}. Te esperamos.`;
+    case "saldo-vence":
+      return uno("Tu saldo está por vencer. Ven a usarlo.", "Su saldo está por vencer. Los esperamos.");
+    case "te-extranamos":
+      return "Te echamos de menos. Tu tarjeta te espera.";
+    case "bienvenida":
+      return "Gracias por tu primera visita. Tu tarjeta ya está lista.";
+    case "paquete-bajo":
+      return "Te quedan pocas sesiones de tu paquete.";
+    case "paquete-vence":
+      return "Tu paquete está por vencer. Agenda tus sesiones.";
+    default:
+      return "";
+  }
 }
 
 export function waLink(phone: string, text: string) {

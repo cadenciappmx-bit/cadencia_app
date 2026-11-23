@@ -25,7 +25,7 @@ import { columnasSello, pintaSello } from "@/lib/sello-estilo";
 import { canRedeem, goalFor, mxnC, premioPendiente, premiosDe, siguientePremio, unidadPlural } from "@/lib/loyalty";
 import type { Business, Customer } from "@/lib/types";
 
-export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados">;
+export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados" | "aviso">;
 
 const AMBAR = "#E39B2E";
 

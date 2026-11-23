@@ -258,6 +258,9 @@ export interface Customer {
   // Premios de tramo ya entregados en esta tarjeta (las visitas en que caen).
   // Se reinician cuando la tarjeta se cierra.
   premiosUsados?: number[];
+  // El aviso que hoy lleva SU tarjeta, solo suya ("te falta un sello"). Gana
+  // sobre la promo general del negocio: lo personal interesa más.
+  aviso?: { texto: string; hasta: string; enviado: string };
 }
 
 export interface CustomerPackage {

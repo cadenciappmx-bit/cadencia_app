@@ -29,6 +29,7 @@ const toCustomer = (r: Row): Customer => ({
   stamps: r.saldo ?? 0,
   saldoCentavos: r.saldo_centavos ?? 0,
   premiosUsados: (r.premios_usados as number[]) ?? [],
+  aviso: (r.aviso as Customer["aviso"]) ?? undefined,
 });
 
 const toVisit = (r: Row): Visit => ({

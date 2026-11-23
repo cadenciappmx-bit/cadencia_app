@@ -53,6 +53,7 @@ export function Section({
   children,
   empty,
   href,
+  accion,
 }: {
   title: string;
   count?: number;
@@ -60,6 +61,8 @@ export function Section({
   children?: React.ReactNode;
   empty?: string;
   href?: string;
+  // Algo que hacer con la lista entera, no con un renglón.
+  accion?: React.ReactNode;
 }) {
   return (
     <section className="rounded-3xl bg-white border border-linea overflow-hidden">
@@ -67,6 +70,7 @@ export function Section({
         {icon && <span className="size-9 rounded-xl bg-crema grid place-items-center text-noche">{icon}</span>}
         <h2 className="font-semibold flex-1">{title}</h2>
         {count != null && <span className="text-sm text-pizarra tabular">{count}</span>}
+        {accion}
         {href && (
           <Link href={href} className="text-sm font-semibold underline underline-offset-2">
             Ver todos
