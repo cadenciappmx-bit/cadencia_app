@@ -66,6 +66,9 @@ export async function paseDeToken(slug: string, token: string, origin: string): 
   ]);
   const c = tarjeta?.cliente as Fila | undefined;
   if (!fila || !c || c.negocio_id !== fila.id) return null;
+  // El pase se queda con esta llave: de aquí en adelante vale por sí sola,
+  // aunque el cliente cierre su sesión en el navegador.
+  await rpcServidor("apple_llave", { p_token: token, p_serial: `${fila.slug}-${c.codigo}` });
   return armar(fila, c, token, origin, null);
 }
 

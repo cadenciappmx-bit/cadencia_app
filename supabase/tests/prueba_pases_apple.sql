@@ -119,5 +119,36 @@ begin
   update public.clientes set nombre = 'Lucía B.' where id = cli;
   out := out || jsonb_build_object('25_el_nombre_si', (select actualizado_en from public.clientes where id = cli) = now());
 
+  -- 8) Cerrar sesión en el navegador no mata el pase de la cartera
+  --    (era un hueco de verdad: el iPhone recibía 401 para siempre y la
+  --     tarjeta se quedaba congelada en lo que decía ese día)
+  execute 'set local role anon';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  perform public.apple_registrar(tok, ser, apa, 'push-de-lucia-04');
+  perform public.apple_tarjeta(tok, ser);
+  execute 'reset role';
+  out := out || jsonb_build_object('26_el_pase_guardo_su_llave',
+    (select count(*) from public.pases_token where cliente_id = cli));
+
+  execute 'set local role anon';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  perform public.salir(tok);
+  execute 'reset role';
+  out := out || jsonb_build_object(
+    '27_la_sesion_se_fue', (select count(*) from public.sesiones_cliente where cliente_id = cli),
+    '28_pero_el_pase_sigue', public.apple_tarjeta(tok, ser) is not null,
+    '29_y_el_iphone_lo_ve', public.apple_seriales(apa)->'seriales');
+
+  -- 9) Cambiarle el teléfono sí lo tumba: esa tarjeta ya no es de quien la trae
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  emp := public.guardar_personal(n.id, 'Caro', '2468');
+  out := out || jsonb_build_object('29b_cambio', public.cambiar_telefono(cli, '5216621118888', emp, '2468')->'ok');
+  execute 'reset role';
+  out := out || jsonb_build_object(
+    '30_la_llave_se_fue', (select count(*) from public.pases_token where cliente_id = cli),
+    '31_y_el_pase_ya_no_sirve', public.apple_tarjeta(tok, ser) is null,
+    '32_ni_el_registro', (select count(*) from public.pases_apple where cliente_id = cli));
+
   raise exception 'RESULTADO %', jsonb_pretty(out);
 end $$;
