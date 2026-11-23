@@ -79,6 +79,19 @@ tener la tarjeta en las dos carteras y que todo sea real.
   En la lista de lo ya mandado cada renglón dice si está puesto y hasta cuándo, y se puede borrar:
   si todavía se veía, primero sale de las tarjetas. El renglón se marca oculto en lugar de borrarse,
   porque el tope de seis al mes tiene que seguir contándolo.
+- **Lo que se vence, se va a apagar.** El pase de Apple es un archivo que vive en el teléfono: dice lo
+  que decía el día que se bajó y solo cambia si le avisamos. Una promo que llegaba a su fecha se
+  quedaba escrita —y saliendo al pasar cerca del local— hasta la visita siguiente. Ahora pg_cron mira
+  el reloj cada hora y le pide a `/api/cron/avisos` que la apague; la llave de ese aviso vive solo en
+  la base (`ajustes_privados`). **Pendiente de registrar el trabajo de pg_cron** (ver la última parte
+  de `supabase/migrations/20261123000022_avisos_vencidos.sql`): hasta entonces, un aviso vencido se
+  apaga cuando el dueño lo borra desde el panel.
+- **Dos textos de la tarjeta que el dueño manda** (Ajustes → Mensajes): el que se lee en la pantalla
+  de bloqueo al pasar cerca del local (si lo deja vacío se usa la promo puesta, y si no hay, el
+  nombre del negocio; en Android ese texto lo pone Google y no se puede cambiar), y un recado de
+  siempre que vive en la tarjeta sin sonar y sin gastar de los seis avisos del mes. Guardar Ajustes
+  ya les avisa a las carteras: antes el logo o el color nuevos llegaban de rebote, en la visita
+  siguiente.
 - **La tarjeta aparece al pasar cerca:** con la ubicación del local (Ajustes → Negocio), el pase de
   Apple la enseña en la pantalla de bloqueo y Google manda su aviso de cercanía.
 - **Quien trae el pase no vuelve a escribir nada:** el enlace del reverso abre su tarjeta en línea ya
