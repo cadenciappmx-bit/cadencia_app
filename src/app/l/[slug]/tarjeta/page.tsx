@@ -6,7 +6,7 @@ import { useStore } from "@/lib/store";
 import { PackageCard, StampCard } from "@/components/loyalty/StampCard";
 import { QR } from "@/components/ui/QR";
 import { Sheet } from "@/components/ui/Sheet";
-import { IconStar } from "@/components/ui/icons";
+import { IconBack, IconStar } from "@/components/ui/icons";
 import { relDays } from "@/lib/analytics";
 import { amountText, balanceText, canRedeem, earnLabel, expiryInfo, expiryRuleText, mxnC } from "@/lib/loyalty";
 
@@ -127,6 +127,16 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
 
   return (
     <div className="px-5 pt-5">
+      {/* La flecha solo donde hay a dónde volver: los locales cuyo stand abre
+          su página (menú, servicios, Wi-Fi). Si el stand manda directo a la
+          tarjeta, esa página el cliente no la ha visto nunca. */}
+      {(b.standAbre ?? "pagina") === "pagina" && (
+        <Link href={`/l/${b.slug}`} className="inline-flex items-center gap-2 text-pizarra h-11 -ml-1 px-1 max-w-full">
+          <IconBack size={20} />
+          <span className="truncate">{b.name}</span>
+        </Link>
+      )}
+
       {isNew && visits.length === 0 && (
         <div className="mt-3 rounded-2xl bg-ambar-soft p-4 anim-sube">
           <div className="font-bold text-lg">¡Listo, {me.name.split(" ")[0]}! Ya tienes tu tarjeta.</div>

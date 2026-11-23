@@ -19,7 +19,9 @@ import { LADA_POR_OMISION, telCompleto } from "@/lib/telefono";
 import { VerifyCode } from "@/components/local/VerifyCode";
 import { expiryRuleText, programPromise } from "@/lib/loyalty";
 import { PasePreview } from "@/components/loyalty/PasePreview";
+import Link from "next/link";
 import { LogoMark } from "@/components/brand/Logo";
+import { IconBack } from "@/components/ui/icons";
 import { textos, useIdioma } from "@/lib/idioma";
 
 export default function UnirmePage() {
@@ -37,6 +39,9 @@ export default function UnirmePage() {
   const [month, setMonth] = useState("");
   const [privacy, setPrivacy] = useState(false);
   const [touched, setTouched] = useState(false);
+
+  // El stand de este local, ¿abre su página o manda directo aquí?
+  const hayPagina = (b.standAbre ?? "pagina") === "pagina";
 
   const digits = phone.replace(/\D/g, "");
   const completo = telCompleto(lada, digits);
@@ -66,8 +71,19 @@ export default function UnirmePage() {
 
   return (
     <div className="px-4 pt-4 pb-6 text-white">
-      <div className="flex items-center justify-between">
-        <LogoMark size={26} />
+      <div className="flex items-center justify-between gap-3">
+        {/* Arriba a la izquierda va el camino de vuelta cuando lo hay. Si el
+            stand manda directo aquí, no hay a dónde volver y en su lugar va
+            la marca: una flecha a una página que el cliente nunca vio se lee
+            como un botón de administrador. */}
+        {hayPagina ? (
+          <Link href={`/l/${b.slug}`} className="inline-flex items-center gap-2 h-11 -ml-1 px-1 min-w-0 text-white/85 font-semibold">
+            <IconBack size={20} />
+            <span className="truncate">{b.name}</span>
+          </Link>
+        ) : (
+          <LogoMark size={26} />
+        )}
         <div className="flex items-center rounded-full border border-white/25 p-0.5 text-sm font-semibold">
           {(["es", "en"] as const).map((x) => (
             <button
@@ -84,7 +100,9 @@ export default function UnirmePage() {
       </div>
 
       <header className="anim-aparece mt-5 mb-4">
-        <p className="text-[13px] uppercase tracking-[.16em] text-white/60">{b.name}</p>
+        {/* El nombre del local, salvo cuando ya va arriba en la vuelta: dos
+            veces la misma palabra en cuatro centímetros no ayuda a nadie. */}
+        {!hayPagina && <p className="text-[13px] uppercase tracking-[.16em] text-white/60">{b.name}</p>}
         <h1 className="text-[32px] font-bold leading-[1.1] mt-1">{t.obten}</h1>
         <p className="text-white/80 mt-2 text-[17px] leading-snug">
           {programPromise(b.loyalty, idioma)} {expiryRuleText(b.loyalty, idioma)}
