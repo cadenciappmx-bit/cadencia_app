@@ -5,24 +5,28 @@
 // la app arma el número completo y lo manda con "+" adelante, que es la
 // señal para el servidor de que ya trae lada.
 
-export const LADAS: { code: string; label: string }[] = [
-  { code: "52", label: "México" },
-  { code: "1", label: "EE. UU. y Canadá" },
-  { code: "34", label: "España" },
-  { code: "57", label: "Colombia" },
-  { code: "54", label: "Argentina" },
-  { code: "56", label: "Chile" },
-  { code: "51", label: "Perú" },
-  { code: "55", label: "Brasil" },
-  { code: "593", label: "Ecuador" },
-  { code: "502", label: "Guatemala" },
-  { code: "503", label: "El Salvador" },
-  { code: "504", label: "Honduras" },
-  { code: "505", label: "Nicaragua" },
-  { code: "506", label: "Costa Rica" },
-  { code: "507", label: "Panamá" },
-  { code: "598", label: "Uruguay" },
+export const LADAS: { code: string; label: string; bandera: string }[] = [
+  { code: "52", label: "México", bandera: "🇲🇽" },
+  { code: "1", label: "EE. UU. y Canadá", bandera: "🇺🇸" },
+  { code: "34", label: "España", bandera: "🇪🇸" },
+  { code: "57", label: "Colombia", bandera: "🇨🇴" },
+  { code: "54", label: "Argentina", bandera: "🇦🇷" },
+  { code: "56", label: "Chile", bandera: "🇨🇱" },
+  { code: "51", label: "Perú", bandera: "🇵🇪" },
+  { code: "55", label: "Brasil", bandera: "🇧🇷" },
+  { code: "593", label: "Ecuador", bandera: "🇪🇨" },
+  { code: "502", label: "Guatemala", bandera: "🇬🇹" },
+  { code: "503", label: "El Salvador", bandera: "🇸🇻" },
+  { code: "504", label: "Honduras", bandera: "🇭🇳" },
+  { code: "505", label: "Nicaragua", bandera: "🇳🇮" },
+  { code: "506", label: "Costa Rica", bandera: "🇨🇷" },
+  { code: "507", label: "Panamá", bandera: "🇵🇦" },
+  { code: "598", label: "Uruguay", bandera: "🇺🇾" },
 ];
+
+/** La bandera de una lada, para enseñarla junto al número. 🌐 si no es de la
+ *  lista (el campo acepta cualquier país escribiendo la lada a mano). */
+export const banderaDe = (code: string) => LADAS.find((l) => l.code === code)?.bandera ?? "🌐";
 
 export const LADA_POR_OMISION = "52";
 

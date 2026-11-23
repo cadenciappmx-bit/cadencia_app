@@ -19,7 +19,7 @@ import { IconGift } from "@/components/ui/icons";
 /** Qué tan clara es la tinta del logo. Se mide en el navegador, igual que lo
  *  hace el servidor al armar el pase: un logo blanco sobre un círculo blanco
  *  desaparece, y hay que saberlo antes de pintarlo. */
-export function PasePreview({ b, saldo }: { b: Business; saldo?: number }) {
+export function PasePreview({ b, saldo, titular = "Uziel" }: { b: Business; saldo?: number; titular?: string }) {
   const L = b.loyalty;
   const marca = b.brand.primary;
   const tinta = b.brand.onPrimary;
@@ -146,7 +146,7 @@ export function PasePreview({ b, saldo }: { b: Business; saldo?: number }) {
         </div>
         <div className="text-right shrink-0">
           <div className="text-[10px] uppercase tracking-wider opacity-80">Titular</div>
-          <div className="font-semibold">Uziel</div>
+          <div className="font-semibold">{titular}</div>
         </div>
       </div>
 

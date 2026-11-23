@@ -84,8 +84,57 @@ html[data-letra="grande"] {
 }
 .anim-brillo { animation: brillo 1.8s ease-in-out infinite; }
 
+/* El destello que cruza: un brillo que pasa de lado a lado por encima. Va en
+   un hijo con overflow oculto, nunca en el elemento mismo. */
+@keyframes destello {
+  0%   { transform: translateX(-130%) skewX(-18deg); }
+  60%, 100% { transform: translateX(230%) skewX(-18deg); }
+}
+.anim-destello::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.42), transparent);
+  animation: destello 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* La tarjeta respirando: muy poco, lo justo para que se vea viva. */
+@keyframes flota {
+  0%, 100% { transform: translateY(0) rotate(-.4deg); }
+  50%      { transform: translateY(-7px) rotate(.4deg); }
+}
+.anim-flota { animation: flota 5.5s ease-in-out infinite; }
+
+/* La entrada al abrir el enlace: la marca y, enseguida, el registro. */
+@keyframes portada {
+  0%        { opacity: 1; }
+  62%       { opacity: 1; }
+  100%      { opacity: 0; visibility: hidden; }
+}
+.anim-portada { animation: portada 1.25s ease-in forwards; }
+
+@keyframes portada-marca {
+  0%   { opacity: 0; transform: scale(.82); }
+  34%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 1; transform: scale(1.06); }
+}
+.anim-portada-marca { animation: portada-marca 1.25s cubic-bezier(.2,.8,.2,1) forwards; }
+
+@keyframes aparece {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+.anim-aparece { animation: aparece 520ms cubic-bezier(.2,.8,.2,1) both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .anim-estampa, .anim-desbloquea, .anim-sube, .anim-brillo { animation: none; }
+  .anim-estampa, .anim-desbloquea, .anim-sube, .anim-brillo,
+  .anim-flota, .anim-aparece, .anim-portada-marca { animation: none; }
+  .anim-destello::after { display: none; }
+  /* La portada sí se va: si no, se queda tapando el registro. */
+  .anim-portada { animation: portada 1ms linear forwards; }
 }
 
 .skeleton {

@@ -2,8 +2,14 @@
 
 // Campo de celular con su lada. El valor que entrega es el número completo
 // ("+526621234567"), que es lo que entiende el servidor.
+//
+// Lo que se ve cerrado es la bandera y la lada: "🇲🇽 +52". El nombre del país
+// no cabe en el recuadro y cortado no sirve de nada. La lista sí lo lleva, y
+// para eso el <select> de verdad sigue ahí, invisible encima: así el celular
+// abre su rueda de siempre, con los nombres completos, y no una lista nuestra
+// que se portaría distinto en cada teléfono.
 
-import { LADAS, telEscribiendo, telCompleto } from "@/lib/telefono";
+import { LADAS, banderaDe, telEscribiendo, telCompleto } from "@/lib/telefono";
 
 export function TelefonoInput({
   lada,
@@ -23,19 +29,28 @@ export function TelefonoInput({
   const conocida = LADAS.some((l) => l.code === lada);
   return (
     <div className="flex items-center input focus-within:outline focus-within:outline-3 focus-within:outline-ambar">
-      <select
-        value={conocida ? lada : "otra"}
-        onChange={(e) => onLada(e.target.value === "otra" ? "" : e.target.value)}
-        aria-label="País"
-        className="bg-transparent outline-none text-pizarra pr-2 mr-3 border-r border-linea max-w-[6.5rem]"
-      >
-        {LADAS.map((l) => (
-          <option key={l.code + l.label} value={l.code}>
-            +{l.code} {l.label}
-          </option>
-        ))}
-        <option value="otra">Otro país</option>
-      </select>
+      <span className="relative flex items-center gap-1.5 pr-2.5 mr-3 border-r border-linea shrink-0">
+        <span aria-hidden className="text-[19px] leading-none">
+          {conocida ? banderaDe(lada) : "🌐"}
+        </span>
+        {conocida && <span className="tabular text-pizarra">+{lada}</span>}
+        <svg viewBox="0 0 10 6" aria-hidden className="w-2.5 fill-none stroke-current text-pizarra opacity-70">
+          <path d="M1 1l4 4 4-4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <select
+          value={conocida ? lada : "otra"}
+          onChange={(e) => onLada(e.target.value === "otra" ? "" : e.target.value)}
+          aria-label="País"
+          className="absolute inset-0 w-full opacity-0 cursor-pointer"
+        >
+          {LADAS.map((l) => (
+            <option key={l.code + l.label} value={l.code}>
+              {l.bandera} +{l.code} · {l.label}
+            </option>
+          ))}
+          <option value="otra">🌐 Otro país</option>
+        </select>
+      </span>
       {!conocida && (
         <input
           value={lada}

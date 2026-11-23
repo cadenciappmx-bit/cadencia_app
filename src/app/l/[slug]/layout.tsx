@@ -1,11 +1,15 @@
 "use client";
 
 import { use, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { LogoMark } from "@/components/brand/Logo";
 
 export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]">) {
   const { slug } = use(params);
+  // El registro se pinta sobre el color de cadencia, con el formulario en un
+  // recuadro blanco encima. El resto del local es blanco, como siempre.
+  const registro = (usePathname() ?? "").endsWith("/unirme");
   const { ready, db, ensurePublic, loadError, mode, businesses, tap } = useStore();
   const b = db.business;
 
@@ -61,7 +65,7 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
 
   return (
     <div
-      className="flex-1 flex flex-col bg-white sm:bg-crema"
+      className={`flex-1 flex flex-col ${registro ? "bg-noche" : "bg-white sm:bg-crema"}`}
       style={
         {
           "--biz": b.brand.primary,
@@ -70,9 +74,15 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
         } as React.CSSProperties
       }
     >
-      <div className="mx-auto w-full max-w-md flex-1 flex flex-col bg-white sm:my-6 sm:rounded-[32px] sm:overflow-hidden sm:shadow-[0_30px_60px_-30px_rgba(22,35,58,.35)]">
+      <div
+        className={`mx-auto w-full max-w-md flex-1 flex flex-col ${
+          registro ? "" : "bg-white sm:my-6 sm:rounded-[32px] sm:overflow-hidden sm:shadow-[0_30px_60px_-30px_rgba(22,35,58,.35)]"
+        }`}
+      >
         <div className="flex-1">{children}</div>
-        <footer className="py-5 text-center text-xs text-pizarra flex items-center justify-center gap-1.5">
+        <footer
+          className={`py-5 text-center text-xs flex items-center justify-center gap-1.5 ${registro ? "text-white/60" : "text-pizarra"}`}
+        >
           <LogoMark size={14} /> Hecho con cadencia
         </footer>
       </div>
