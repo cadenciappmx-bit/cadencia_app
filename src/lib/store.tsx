@@ -20,6 +20,7 @@ import type {
 import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC, premiosDe } from "./loyalty";
 import { supabase, supabaseConfigured } from "./supabase/client";
 import { businessToRow, loadOwnerData, loadPublicData } from "./remote";
+import { huellaTarjeta } from "./huella-tarjeta";
 
 const KEY = "cadencia.db.v1";
 const ME_KEY = "cadencia.me.v2"; // { [businessId]: customerId } — la tarjeta "en este teléfono"
@@ -735,6 +736,24 @@ async function reloadPublic(slug: string) {
   setRemote({ mode: "publico", full: data.full, meId: data.meId, slug, vence: data.vence, loading: false, error: null });
 }
 
+// Mandarles a las carteras lo que el dueño acaba de cambiar en Ajustes. Es
+// "si se puede": si falla, la tarjeta se pone al día en la visita siguiente.
+function refrescarCarteras(slug: string) {
+  supabase()
+    .auth.getSession()
+    .then(({ data }) => {
+      const t = data.session?.access_token;
+      if (!t) return;
+      fetch("/api/wallet/refrescar", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+        body: JSON.stringify({ slug }),
+        keepalive: true,
+      }).catch(() => {});
+    })
+    .catch(() => {});
+}
+
 // Si el cliente guardó su tarjeta en Google Wallet, ponle el saldo al día.
 // Es "si se puede": nunca detiene ni afecta lo que hizo el personal.
 function avisarWallet(customerId: string) {
@@ -898,7 +917,8 @@ const api = {
 
   async updateBusiness(patch: Partial<Business>) {
     if (remote.mode !== "dueno") return local.updateBusiness(patch);
-    const merged = { ...R().business, ...patch };
+    const antes = R().business;
+    const merged = { ...antes, ...patch };
     const row = businessToRow(merged);
     const { error } = await supabase()
       .from("negocios")
@@ -906,6 +926,10 @@ const api = {
       .eq("id", merged.id);
     if (error) throw new Error(error.message);
     await reloadOwner();
+    // Si cambió algo que se ve en la tarjeta guardada, hay que ir a decírselo
+    // a las carteras: ellas no se enteran solas. Va suelto porque guardar los
+    // ajustes no puede quedarse esperando a Apple ni a Google.
+    if (huellaTarjeta(antes) !== huellaTarjeta(merged)) refrescarCarteras(merged.slug);
   },
 
   async changeLoyalty(loyalty: LoyaltyConfig, conversion: { mode: "convertir"; ticketRef: number } | { mode: "reiniciar" } | { mode: "mantener" }) {

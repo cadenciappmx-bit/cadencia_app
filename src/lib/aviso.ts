@@ -12,3 +12,15 @@ export function avisoVigente(b: Pick<Business, "aviso">): string {
   if (!a?.texto || !a.hasta) return "";
   return new Date(a.hasta).getTime() > Date.now() ? recorta(a.texto, 120) : "";
 }
+
+/** Lo que se lee al pasar cerca del local. El dueño manda; si no escribió
+ *  nada, se usa la promo puesta, y si tampoco hay, el nombre del negocio. */
+export function textoAlPasarCerca(b: Pick<Business, "textoCerca" | "aviso">, nombre: string): string {
+  const suyo = (b.textoCerca ?? "").trim();
+  return recorta(suyo || avisoVigente(b) || `Tu tarjeta de ${nombre}`, 120);
+}
+
+/** El recado fijo del negocio, listo para la tarjeta. "" si no puso ninguno. */
+export function recadoFijo(b: Pick<Business, "avisoFijo">): string {
+  return recorta((b.avisoFijo ?? "").trim(), 60);
+}

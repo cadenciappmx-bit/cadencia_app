@@ -187,6 +187,15 @@ export default function AvisosPage() {
       )}
 
       <p className="text-sm text-pizarra mt-3">
+        Hay otros dos textos en la tarjeta que no son avisos y no gastan de estos seis: el que se lee al pasar cerca del
+        local y el recado de siempre. Se cambian en{" "}
+        <Link href="/panel/ajustes?tab=mensajes" className="underline font-semibold">
+          Ajustes → Mensajes
+        </Link>
+        .
+      </p>
+
+      <p className="text-sm text-pizarra mt-3">
         Uno al día y seis al mes, como máximo. No es por capricho: una lista que recibe promos a diario se apaga sola, y las
         carteras marcan a quien abusa.
       </p>

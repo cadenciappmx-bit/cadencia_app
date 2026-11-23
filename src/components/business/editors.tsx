@@ -1230,8 +1230,59 @@ export function MessagesEditor({ b, up }: StepProps) {
         : balanceText(b, { stamps: 3, saldoCentavos: 4550 }),
     dias: 5,
   });
+  const cerca = (b.textoCerca ?? "").trim();
+  const recado = (b.avisoFijo ?? "").trim();
   return (
     <div className="space-y-6 max-w-xl">
+      {/* Los dos textos de la tarjeta guardada. El de arriba lo dispara la
+          ubicación y el de abajo solo se lee: ninguno gasta avisos del mes. */}
+      <section className="rounded-3xl border border-linea bg-white p-4 space-y-5">
+        <div>
+          <div className="font-semibold">En la tarjeta de la cartera</div>
+          <p className="text-sm text-pizarra mt-0.5">
+            Esto no son avisos: no suenan solos ni gastan los seis del mes. Se quedan puestos hasta que los cambies.
+          </p>
+        </div>
+
+        <Field
+          label="Al pasar cerca del local"
+          hint={
+            b.coords
+              ? "Lo que se lee en la pantalla de bloqueo cuando el cliente pasa a menos de 150 metros. Si lo dejas vacío se usa la promo que tengas puesta, y si no hay, “Tu tarjeta de " +
+                (b.name || "tu negocio") +
+                "”. En Android el texto lo pone Google y no se puede cambiar."
+              : "Para que esto funcione falta poner la ubicación del local, en Ajustes → Negocio."
+          }
+          htmlFor="m-cerca"
+        >
+          <input
+            id="m-cerca"
+            className="input w-full"
+            maxLength={120}
+            value={b.textoCerca ?? ""}
+            onChange={(e) => up({ textoCerca: e.target.value })}
+            placeholder={`Pasa por tu café, ya casi completas tu tarjeta`}
+          />
+          <span className="text-sm text-pizarra">{120 - cerca.length} letras disponibles</span>
+        </Field>
+
+        <Field
+          label="Recado de siempre"
+          hint="Se queda escrito en la tarjeta, junto a la recompensa. Para lo que no cambia: el horario, la promo de siempre, el teléfono. Déjalo vacío si no quieres ninguno."
+          htmlFor="m-recado"
+        >
+          <input
+            id="m-recado"
+            className="input w-full"
+            maxLength={60}
+            value={b.avisoFijo ?? ""}
+            onChange={(e) => up({ avisoFijo: e.target.value })}
+            placeholder="Lun a sáb 9 a 7 · Cita por WhatsApp"
+          />
+          <span className="text-sm text-pizarra">{60 - recado.length} letras disponibles · corto, para que quepa</span>
+        </Field>
+      </section>
+
       <Field
         label="Avisar “te echamos de menos” si no viene en"
         hint={`Punto de partida para ${t.label.toLowerCase()}: ${t.missLabel}. Con más visitas se usa la frecuencia real de cada cliente.`}

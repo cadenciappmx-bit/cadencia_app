@@ -118,6 +118,12 @@ export interface Business {
   // El aviso que hoy viaja en la tarjeta de todos sus clientes (una promo).
   // Se apaga solo al llegar su fecha.
   aviso?: { texto: string; hasta: string; enviado: string };
+  // Lo que se lee en la pantalla de bloqueo cuando el cliente pasa cerca del
+  // local. Vacío: "Tu tarjeta de <negocio>", o la promo si hay una puesta.
+  textoCerca?: string;
+  // Un recado que siempre vive en la tarjeta (horario, la promo de siempre).
+  // No suena en el celular y no gasta avisos del mes: solo se lee.
+  avisoFijo?: string;
   wifi?: { ssid: string; password: string };
   menu: MenuSource;
   services: ServiceItem[];

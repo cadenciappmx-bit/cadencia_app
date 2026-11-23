@@ -8,7 +8,7 @@
 
 import type { Business } from "@/lib/types";
 import { canRedeem, goalFor, mxnC, premiosDe, unidadPlural } from "@/lib/loyalty";
-import { avisoVigente } from "@/lib/aviso";
+import { avisoVigente, recadoFijo } from "@/lib/aviso";
 import { selloDe } from "@/lib/sellos";
 import { useClaridad } from "@/components/loyalty/useClaridad";
 import { conAlfa, marcaPreferida, placaDeLogo } from "@/lib/color";
@@ -150,10 +150,20 @@ export function PasePreview({ b, saldo }: { b: Business; saldo?: number }) {
         </div>
       </div>
 
-      {avisoVigente(b) && (
-        <div className="px-4 pb-3">
-          <div className="text-[10px] uppercase tracking-wider opacity-80">Promoción</div>
-          <div className="font-semibold">{avisoVigente(b)}</div>
+      {(avisoVigente(b) || recadoFijo(b)) && (
+        <div className="px-4 pb-3 flex gap-4">
+          {avisoVigente(b) && (
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] uppercase tracking-wider opacity-80">Promoción</div>
+              <div className="font-semibold">{avisoVigente(b)}</div>
+            </div>
+          )}
+          {recadoFijo(b) && (
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] uppercase tracking-wider opacity-80">Del negocio</div>
+              <div className="font-semibold">{recadoFijo(b)}</div>
+            </div>
+          )}
         </div>
       )}
 

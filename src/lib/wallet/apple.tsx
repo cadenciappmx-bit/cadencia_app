@@ -13,7 +13,7 @@ import JSZip from "jszip";
 import { ImageResponse } from "next/og";
 import type { Business, Customer } from "@/lib/types";
 import { expiryRuleText, programPromise } from "@/lib/loyalty";
-import { avisoVigente } from "@/lib/aviso";
+import { avisoVigente, recadoFijo, textoAlPasarCerca } from "@/lib/aviso";
 import { telMostrar } from "@/lib/telefono";
 import { progreso, tiraNodo } from "./tira";
 import { claridadColor, claridadMarca, marcaDelNegocio, mezclaColor, proporcion, tieneAlfa } from "./imagen";
@@ -70,6 +70,8 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
   // `changeMessage`: iOS enseña ese texto cuando el pase se actualiza, que es
   // la única forma de avisar sin tener una app.
   const promo = avisoVigente(b);
+  // El recado de siempre: no suena, solo se queda escrito.
+  const recado = recadoFijo(b);
 
   const contacto = [b.address, b.phoneWhatsApp ? `WhatsApp ${telMostrar(b.phoneWhatsApp)}` : "", b.hours]
     .filter(Boolean)
@@ -96,7 +98,7 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
             {
               latitude: b.coords.lat,
               longitude: b.coords.lng,
-              relevantText: promo || `Tu tarjeta de ${nombreCorto(b)}`,
+              relevantText: textoAlPasarCerca(b, nombreCorto(b)),
             },
           ],
           maxDistance: 150,
@@ -119,9 +121,13 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
         campo("premio", "Recompensa", recorta(L.reward || "Tu premio", 30)),
         campo("titular", "Titular", c.name.split(" ")[0]),
       ],
-      auxiliaryFields: promo
-        ? [{ key: "aviso", label: "Promoción", value: promo, changeMessage: "%@" }]
-        : [],
+      auxiliaryFields: [
+        // La promo lleva `changeMessage`: eso es lo que hace que iOS la enseñe
+        // como aviso al actualizarse el pase. El recado fijo no lo lleva, a
+        // propósito: no tiene por qué sonarle a nadie.
+        ...(promo ? [{ key: "aviso", label: "Promoción", value: promo, changeMessage: "%@" }] : []),
+        ...(recado ? [{ key: "recado", label: "Del negocio", value: recado }] : []),
+      ],
       backFields: [
         campo("programa", "Cómo funciona", programPromise(L)),
         campo("usar", "Para usarla", "Muestra el código de esta tarjeta al pagar y te suman tu visita."),

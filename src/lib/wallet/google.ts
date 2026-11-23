@@ -14,6 +14,7 @@ import type { Business, Customer } from "@/lib/types";
 // De la tarjeta solo hace falta esto.
 export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos" | "premiosUsados">;
 import { programPromise } from "@/lib/loyalty";
+import { recadoFijo } from "@/lib/aviso";
 import { progreso, VERSION_TIRA } from "./tira";
 import { nombreCorto } from "./apple";
 
@@ -95,6 +96,9 @@ export function clase(b: Business, origin: string) {
     // dispara nada; este es el que sirve.
     ...(b.coords ? { merchantLocations: [{ latitude: b.coords.lat, longitude: b.coords.lng }] } : {}),
     reviewStatus: "UNDER_REVIEW",
+    // El recado de siempre va aquí, en el programa, y no en cada tarjeta: así
+    // un solo cambio lo cambia para todos los clientes a la vez.
+    textModulesData: recadoFijo(b) ? [{ id: "recado", header: "Del negocio", body: recadoFijo(b) }] : [],
     linksModuleData: {
       uris: [{ uri: `${origin}/l/${b.slug}`, description: "Ver el local", id: "local" }],
     },
