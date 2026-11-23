@@ -122,6 +122,21 @@ Después del *redeploy*, esta dirección dice si quedó
 https://www.appcadencia.com/api/wallet/apple?revisar=1
 ```
 
+Con `&slug=SU-LOCAL` dice además qué textos lleva hoy la tarjeta de ese negocio
+(la promo vigente, el de pasar cerca, el recado) y cómo van sus pases: cuántos
+son, cuándo preguntaron por cambios y cuándo se llevaron la versión nueva.
+
+```
+https://www.appcadencia.com/api/wallet/apple?revisar=1&slug=SU-LOCAL
+```
+
+Eso separa las dos preguntas que se confunden cuando alguien dice *«me sigue
+saliendo la promo vieja»*: **qué manda el servidor** y **si el teléfono vino por
+ella**. Un pase es un archivo que vive en el iPhone: si `promo` dice `(ninguna)`
+y `se_lo_llevaron` va subiendo, el servidor hizo lo suyo y lo que falta es que
+ese teléfono se despierte. Un iPhone apagado, sin red o con la cartera cerrada
+puede tardar; abrir la cartera y jalar la tarjeta hacia abajo lo fuerza.
+
 Y la prueba de verdad: entra a la tarjeta de un cliente desde un iPhone y toca
 **Agregar a Apple Wallet**. El pase debe abrirse con el nombre del local, el
 saldo y el mismo QR que lee el escáner.
