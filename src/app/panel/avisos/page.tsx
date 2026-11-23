@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { PageTitle } from "@/components/panel/bits";
 import { PasePreview } from "@/components/loyalty/PasePreview";
-import { IconBack, IconCard } from "@/components/ui/icons";
+import { IconBack, IconCard, IconTrash } from "@/components/ui/icons";
 import { relDays } from "@/lib/analytics";
 import type { Aviso } from "@/lib/types";
 
@@ -28,12 +28,13 @@ const DIAS = [
 ];
 
 export default function AvisosPage() {
-  const { db, enviarAviso, quitarAviso, listarAvisos, mode } = useStore();
+  const { db, enviarAviso, quitarAviso, borrarAviso, listarAvisos, mode } = useStore();
   const b = db.business;
   const [texto, setTexto] = useState("");
   const [dias, setDias] = useState(7);
   const [mandando, setMandando] = useState(false);
   const [quitando, setQuitando] = useState(false);
+  const [borrando, setBorrando] = useState("");
   const [resultado, setResultado] = useState<{ bien: boolean; texto: string } | null>(null);
   const [historial, setHistorial] = useState<Aviso[]>([]);
   // Una sola marca de tiempo para la vista previa: no se recalcula en cada pintada.
@@ -57,6 +58,26 @@ export default function AvisosPage() {
     setResultado(
       r.ok
         ? { bien: true, texto: "Quitado. Deja de verse en las tarjetas; la notificación que ya salió no se puede desenviar." }
+        : { bien: false, texto: r.reason },
+    );
+    recargar();
+  };
+
+  const borrar = async (a: Aviso) => {
+    const puesto = new Date(a.hasta).getTime() > ahora;
+    if (puesto && !confirm("Esto lo quita de las tarjetas de tus clientes y lo borra de tu lista. ¿Seguimos?")) return;
+    setBorrando(a.id);
+    setResultado(null);
+    const r = await borrarAviso(a.id);
+    setBorrando("");
+    setResultado(
+      r.ok
+        ? {
+            bien: true,
+            texto: r.quitado
+              ? "Borrado, y ya salió de las tarjetas. La notificación que salió ese día no se puede desenviar."
+              : "Borrado de tu lista. En las tarjetas ya no estaba, porque se había vencido.",
+          }
         : { bien: false, texto: r.reason },
     );
     recargar();
@@ -180,17 +201,36 @@ export default function AvisosPage() {
         <section className="mt-8">
           <h2 className="font-semibold mb-2">Lo que ya mandaste</h2>
           <ul className="divide-y divide-linea rounded-3xl border border-linea overflow-hidden bg-white">
-            {historial.map((a) => (
-              <li key={a.id} className="px-4 py-3">
-                <div className="font-medium">{a.texto}</div>
-                <div className="text-sm text-pizarra mt-0.5">
-                  {relDays(new Date(a.enviadoEn))}
-                  {a.enviadoPor ? ` · ${a.enviadoPor}` : ""}
-                  {a.apple ? ` · ${a.apple} iPhone${a.apple === 1 ? "" : "s"}` : ""}
-                  {a.google === "enviado" ? " · Google ✓" : a.google && a.google !== "apagado" ? ` · Google: ${a.google}` : ""}
-                </div>
-              </li>
-            ))}
+            {historial.map((a) => {
+              const puesto = new Date(a.hasta).getTime() > ahora;
+              return (
+                <li key={a.id} className="px-4 py-3 flex items-start gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium">{a.texto}</div>
+                    <div className="text-sm text-pizarra mt-0.5">
+                      {relDays(new Date(a.enviadoEn))}
+                      {a.enviadoPor ? ` · ${a.enviadoPor}` : ""}
+                      {a.apple ? ` · ${a.apple} iPhone${a.apple === 1 ? "" : "s"}` : ""}
+                      {a.google === "enviado" ? " · Google ✓" : a.google && a.google !== "apagado" ? ` · Google: ${a.google}` : ""}
+                    </div>
+                    <div className={`text-sm mt-0.5 ${puesto ? "text-exito" : "text-pizarra"}`}>
+                      {puesto
+                        ? `En sus tarjetas hasta el ${new Date(a.hasta).toLocaleDateString("es-MX", { day: "numeric", month: "long" })}`
+                        : "Ya se venció: no se ve en ninguna tarjeta"}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => borrar(a)}
+                    disabled={borrando === a.id}
+                    aria-label={puesto ? "Quitar de las tarjetas y borrar" : "Borrar de la lista"}
+                    title={puesto ? "Quitar de las tarjetas y borrar" : "Borrar de la lista"}
+                    className="shrink-0 h-11 w-11 -mr-2 rounded-full grid place-items-center text-pizarra hover:text-alerta disabled:opacity-40"
+                  >
+                    {borrando === a.id ? "…" : <IconTrash size={18} />}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

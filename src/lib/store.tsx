@@ -543,6 +543,14 @@ const local = {
     return b.aviso ? [{ id: "demo", texto: b.aviso.texto, hasta: b.aviso.hasta, enviadoEn: b.aviso.enviado }] : [];
   },
 
+  // En la demo solo hay un aviso a la vez, así que no hace falta el id.
+  async borrarAviso(): Promise<{ ok: true; quitado: boolean }> {
+    const a = active().business.aviso;
+    const vivo = !!a && new Date(a.hasta).getTime() > Date.now();
+    local.updateBusiness({ aviso: undefined });
+    return { ok: true, quitado: vivo };
+  },
+
   tap(button: TapEvent["button"]) {
     const businessId = active().business.id;
     setFull((f) => ({ ...f, taps: [...f.taps, { businessId, at: new Date().toISOString(), button }] }));
@@ -1126,6 +1134,27 @@ const api = {
     }
   },
 
+  /** Borrar un aviso de la lista; si todavía estaba puesto, sale de las tarjetas. */
+  async borrarAviso(id: string): Promise<{ ok: true; quitado: boolean } | { ok: false; reason: string }> {
+    if (remote.mode !== "dueno") return local.borrarAviso();
+    const slug = R().business.slug;
+    try {
+      const { data } = await supabase().auth.getSession();
+      const t = data.session?.access_token;
+      if (!t) return { ok: false, reason: "Vuelve a entrar a tu cuenta." };
+      const r = await fetch(`/api/wallet/aviso?slug=${slug}&aviso=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${t}` },
+      });
+      const d = (await r.json()) as { ok?: boolean; motivo?: string; google?: string };
+      if (!d.ok) return { ok: false, reason: d.motivo ?? "No pudimos borrarlo." };
+      await reloadOwner();
+      return { ok: true, quitado: d.google !== "nada que limpiar" };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
   /** Los avisos que ya se mandaron, para no repetirse. */
   async listarAvisos(): Promise<Aviso[]> {
     if (remote.mode !== "dueno") return local.avisos();
@@ -1133,6 +1162,7 @@ const api = {
       .from("avisos")
       .select("id, texto, hasta, enviado_en, enviado_por, google, apple")
       .eq("negocio_id", R().business.id)
+      .is("oculto", null)
       .order("enviado_en", { ascending: false })
       .limit(12);
     return (data ?? []).map((a: Record<string, unknown>) => ({

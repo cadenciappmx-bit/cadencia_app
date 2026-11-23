@@ -85,28 +85,50 @@ export async function POST(req: Request) {
   return Response.json({ ok: true, google, apple: avisados, hasta: hasta.toISOString() });
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Quitar el aviso de las tarjetas. No desenvía la notificación —eso no existe—
- * pero la promo deja de verse: se quita del pase de Apple y se borran los
- * mensajes del programa de Google.
+ * Quitar el aviso de las tarjetas, y de paso borrarlo de la lista del dueño si
+ * viene el id de uno. No desenvía la notificación —eso no existe— pero la promo
+ * deja de verse: se quita del pase de Apple y se borran los mensajes del
+ * programa de Google.
  */
 export async function DELETE(req: Request) {
   const auth = req.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!token) return Response.json({ ok: false }, { status: 401 });
 
-  const slug = new URL(req.url).searchParams.get("slug") ?? "";
+  const q = new URL(req.url).searchParams;
+  const slug = q.get("slug") ?? "";
+  const aviso = q.get("aviso") ?? "";
   if (!SLUG.test(slug)) return Response.json({ ok: false }, { status: 400 });
+  if (aviso && !UUID.test(aviso)) return Response.json({ ok: false }, { status: 400 });
 
   const fila = await rpcServidor<Fila>("pagina_publica", { p_slug: slug });
   if (!fila) return Response.json({ ok: false }, { status: 404 });
 
-  const quitado = await rpcServidor<{ ok: boolean; texto?: string; avisos_cerrados?: number }>(
-    "quitar_aviso",
-    { p_negocio: fila.id },
-    token,
-  );
-  if (!quitado?.ok) return Response.json({ ok: false, motivo: "No pudimos quitarlo." }, { status: 403 });
+  // Con id: borra ese de la lista (y lo saca de las tarjetas si seguía puesto).
+  // Sin id: solo lo quita de las tarjetas.
+  let tocaLimpiar = true;
+  if (aviso) {
+    const r = await rpcServidor<{ ok: boolean; motivo?: string; quitado?: boolean }>(
+      "borrar_aviso",
+      { p_aviso: aviso },
+      token,
+    );
+    if (!r?.ok) return Response.json({ ok: false, motivo: r?.motivo ?? "No pudimos borrarlo." }, { status: 403 });
+    // Si ya estaba vencido, en las tarjetas no hay nada que limpiar.
+    tocaLimpiar = !!r.quitado;
+  } else {
+    const r = await rpcServidor<{ ok: boolean; texto?: string; avisos_cerrados?: number }>(
+      "quitar_aviso",
+      { p_negocio: fila.id },
+      token,
+    );
+    if (!r?.ok) return Response.json({ ok: false, motivo: "No pudimos quitarlo." }, { status: 403 });
+  }
+
+  if (!tocaLimpiar) return Response.json({ ok: true, google: "nada que limpiar", apple: 0 });
 
   const b = rowToBusiness(fila);
   const origin = origenDe(req);

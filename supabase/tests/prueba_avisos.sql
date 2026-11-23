@@ -111,5 +111,42 @@ begin
     out := out || jsonb_build_object('30_otro_dueno_quita', 'sin permiso');
   end;
 
+  execute 'reset role';
+
+  -- 9) Borrar un aviso de la lista del dueño
+  --    El que quedó vigente se quita de las tarjetas además de esconderse.
+  insert into public.avisos (negocio_id, texto, hasta) values (n.id, 'uno que sigue vivo', now() + interval '3 days') returning id into v_id;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  out := out || jsonb_build_object('31_borrar_vigente', public.borrar_aviso(v_id) - 'negocio');
+  execute 'reset role';
+  out := out || jsonb_build_object(
+    '32_ya_no_sale_en_la_lista', (select oculto is not null from public.avisos where id = v_id),
+    '33_y_salio_de_las_tarjetas', (select hasta <= now() from public.avisos where id = v_id));
+
+  -- El que ya estaba vencido solo se esconde
+  insert into public.avisos (negocio_id, texto, hasta, enviado_en)
+  values (n.id, 'uno ya vencido', now() - interval '1 day', now() - interval '8 days') returning id into v_id;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  out := out || jsonb_build_object('34_borrar_vencido', public.borrar_aviso(v_id)->'quitado');
+  execute 'reset role';
+
+  -- Sigue contando para el tope del mes: borrar no regala avisos
+  out := out || jsonb_build_object('35_el_tope_lo_sigue_contando',
+    (select count(*) from public.avisos where negocio_id = n.id and enviado_en > now() - interval '30 days'));
+
+  -- Y el negocio de al lado no puede borrar lo que no es suyo
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
+  begin
+    perform public.borrar_aviso(v_id);
+    out := out || jsonb_build_object('36_otro_dueno_borra', 'lo dejó');
+  exception when insufficient_privilege then
+    out := out || jsonb_build_object('36_otro_dueno_borra', 'sin permiso');
+  end;
+  execute 'reset role';
+  out := out || jsonb_build_object('37_uno_que_no_existe', public.borrar_aviso(gen_random_uuid())->>'motivo');
+
   raise exception 'RESULTADO %', jsonb_pretty(out);
 end $$;
