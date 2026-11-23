@@ -3,6 +3,7 @@
 // se entera (401), igual que si alguien reparte el archivo por ahí.
 
 import { appleListo, origenDe, paseDeSerial, TOKEN } from "@/lib/wallet/apple-pase";
+import { rpcServidor } from "@/lib/supabase/servidor";
 import { emisorApple } from "@/lib/wallet/apple";
 
 export const runtime = "nodejs";
@@ -25,6 +26,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/wallet/apple/v1/
   if (desde && cambio && new Date(desde).getTime() >= Math.floor(cambio.getTime() / 1000) * 1000) {
     return new Response(null, { status: 304 });
   }
+
+  // Para saber después si el iPhone de verdad vino por la versión nueva.
+  void rpcServidor("apple_bajado", { p_serial: serial });
 
   return new Response(new Uint8Array(pase.zip), {
     headers: {

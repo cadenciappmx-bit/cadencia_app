@@ -6,10 +6,11 @@
 
 import { cookies } from "next/headers";
 import { rpcServidor } from "@/lib/supabase/servidor";
-import type { Fila } from "@/lib/fila";
+import { rowToBusiness, type Fila } from "@/lib/fila";
+import { avisoVigente, recadoFijo, textoAlPasarCerca } from "@/lib/aviso";
 import { revisarCertificado } from "@/lib/wallet/apple-firma";
 import { appleListo, origenDe, paseDeToken, SLUG, TOKEN } from "@/lib/wallet/apple-pase";
-import { emisorApple } from "@/lib/wallet/apple";
+import { emisorApple, nombreCorto } from "@/lib/wallet/apple";
 
 export const runtime = "nodejs";
 
@@ -30,11 +31,31 @@ async function tokenDeCookie(slug: string): Promise<string | null> {
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
 
-  // ?revisar=1 dice qué falta, sin soltar nada secreto.
+  // ?revisar=1 dice qué falta, sin soltar nada secreto. Con &slug= dice además
+  // qué textos lleva hoy la tarjeta de ese negocio y cuándo vino por ella cada
+  // iPhone: eso es lo que se quiere ver cuando alguien dice "me sigue saliendo
+  // la promo vieja".
   if (sp.get("revisar") === "1") {
+    const quien = sp.get("slug");
+    let tarjeta: Record<string, unknown> | null = null;
+    if (quien && SLUG.test(quien)) {
+      const fila = await rpcServidor<Fila>("pagina_publica", { p_slug: quien });
+      if (fila) {
+        const b = rowToBusiness(fila);
+        tarjeta = {
+          promo: avisoVigente(b) || "(ninguna)",
+          al_pasar_cerca: textoAlPasarCerca(b, nombreCorto(b)),
+          recado: recadoFijo(b) || "(ninguno)",
+          aviso_guardado: b.aviso ?? null,
+          con_ubicacion: Boolean(b.coords),
+          pases: await rpcServidor("apple_pases_estado", { p_slug: quien }),
+        };
+      }
+    }
     const e = emisorApple();
     const r = revisarCertificado();
     return Response.json({
+      ...(tarjeta ? { tarjeta } : {}),
       listo: appleListo(),
       emisor: Boolean(e),
       passTypeId: e?.passTypeId ?? null,
