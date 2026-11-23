@@ -79,6 +79,13 @@ tener la tarjeta en las dos carteras y que todo sea real.
   En la lista de lo ya mandado cada renglón dice si está puesto y hasta cuándo, y se puede borrar:
   si todavía se veía, primero sale de las tarjetas. El renglón se marca oculto en lugar de borrarse,
   porque el tope de seis al mes tiene que seguir contándolo.
+- **Avisos a una persona, o a una lista.** Aparte de la promo para todos, cada renglón del tablero
+  trae su botón junto al de WhatsApp, y las listas que más lo piden (a una visita del premio, saldos
+  por vencer, frecuentes que no han vuelto) traen uno para toda la lista. En Apple va en el pase de
+  esa persona; en Google, por `loyaltyObject/{id}/addMessage`, que guarda hasta 10 por tarjeta, así
+  que al mandar uno nuevo se vacía la lista antes. El texto viene sugerido según la lista, corto y
+  sin saludo: la cartera ya pone el nombre del local. Freno aparte del de la promo general: **una vez
+  por semana y por persona**, y a quien le toca esperar se queda fuera del envío en vez de tirarlo.
 - **Red de seguridad para las carteras.** Cada cliente lleva cuándo se le avisó por última vez a su
   cartera (`clientes.carteras_en`). Si su tarjeta cambió después de eso, la limpieza de la hora lo
   recoge, le pone el saldo al día en Google y le avisa a sus iPhones. No importa quién lo cambió ni
