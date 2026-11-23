@@ -77,7 +77,21 @@ export function earnRuleText(L: LoyaltyConfig) {
 }
 
 // La promesa que ve el cliente antes de unirse.
-export function programPromise(L: LoyaltyConfig) {
+// La promesa del programa. En inglés se traduce lo que escribimos nosotros;
+// el premio y la unidad son palabras del dueño y se quedan como él las puso.
+export function programPromise(L: LoyaltyConfig, idioma: "es" | "en" = "es") {
+  if (idioma === "en") {
+    switch (L.mecanica) {
+      case "puntos":
+        return L.canje === "descuento"
+          ? `Earn ${earnRuleText(L)}; each point is worth ${mxnC(L.valorPuntoCentavos)} on your next purchase.`
+          : `Earn ${earnRuleText(L)} and get ${L.reward} when you reach ${L.goal}.`;
+      case "cashback":
+        return `We give you back ${L.cashbackPct}% of every purchase, to use whenever you like.`;
+      default:
+        return `Collect ${L.goal} ${unidadPlural(L.unidad)} and get ${L.reward}.`;
+    }
+  }
   switch (L.mecanica) {
     case "puntos":
       return L.canje === "descuento"
@@ -253,8 +267,14 @@ export function balanceOf(L: LoyaltyConfig, c: Pick<Customer, "stamps" | "saldoC
 }
 
 // Texto de la regla para el cliente: "Tus puntos vencen si no vienes en 90 días."
-export function expiryRuleText(L: LoyaltyConfig) {
+export function expiryRuleText(L: LoyaltyConfig, idioma: "es" | "en" = "es") {
   if (!L.vence.activo) return "";
+  if (idioma === "en") {
+    const what = L.mecanica === "cashback" ? "Your balance expires" : L.mecanica === "puntos" ? "Your points expire" : `Your ${unidadPlural(L.unidad)} expire`;
+    return L.vence.modo === "inactividad"
+      ? `${what} if you don't come back within ${L.vence.dias} days.`
+      : `${what} ${L.vence.dias} days after you earn them.`;
+  }
   const que = L.mecanica === "cashback" ? "Tu saldo vence" : L.mecanica === "puntos" ? "Tus puntos vencen" : `Tus ${unidadPlural(L.unidad)} vencen`;
   return L.vence.modo === "inactividad"
     ? `${que} si no vienes en ${L.vence.dias} días.`

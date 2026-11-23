@@ -7,6 +7,9 @@
 // cualquier salida —volver al local, "¿ya tienes tarjeta?"— es una puerta para
 // perderlo. Y la de entrar con su celular sobra, porque si ese número ya tiene
 // tarjeta este mismo formulario se da cuenta y lo lleva por su código.
+//
+// El recuadro blanco guarda solo el formulario. El nombre del local y la
+// promesa van afuera, sobre el color de cadencia, que es donde se leen.
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,11 +20,12 @@ import { VerifyCode } from "@/components/local/VerifyCode";
 import { expiryRuleText, programPromise } from "@/lib/loyalty";
 import { PasePreview } from "@/components/loyalty/PasePreview";
 import { LogoMark } from "@/components/brand/Logo";
-
-const MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+import { textos, useIdioma } from "@/lib/idioma";
 
 export default function UnirmePage() {
   const { db, join, requestCode } = useStore();
+  const [idioma, setIdioma] = useIdioma();
+  const t = textos(idioma);
   const [existing, setExisting] = useState<Extract<CodeRequest, { ok: true }> | null>(null);
   const [codeError, setCodeError] = useState("");
   const router = useRouter();
@@ -37,10 +41,10 @@ export default function UnirmePage() {
   const digits = phone.replace(/\D/g, "");
   const completo = telCompleto(lada, digits);
   const errors = {
-    name: name.trim().length < 2 ? "Escribe tu nombre" : "",
-    phone: lada === "52" ? (digits.length !== 10 ? "Tu celular debe tener 10 dígitos" : "") : digits.length < 6 ? "Escribe tu número completo" : "",
-    birthday: !day || !month ? "Elige día y mes" : "",
-    privacy: !privacy ? "Necesitamos tu permiso para guardar tu tarjeta" : "",
+    name: name.trim().length < 2 ? t.errNombre : "",
+    phone: lada === "52" ? (digits.length !== 10 ? t.errTel10 : "") : digits.length < 6 ? t.errTel : "",
+    birthday: !day || !month ? t.errCumple : "",
+    privacy: !privacy ? t.errAviso : "",
   };
   const valid = !Object.values(errors).some(Boolean);
 
@@ -61,14 +65,37 @@ export default function UnirmePage() {
   };
 
   return (
-    <div className="px-4 pt-4 pb-6">
-      <Portada />
+    <div className="px-4 pt-4 pb-6 text-white">
+      <div className="flex items-center justify-between">
+        <LogoMark size={26} />
+        <div className="flex items-center rounded-full border border-white/25 p-0.5 text-sm font-semibold">
+          {(["es", "en"] as const).map((x) => (
+            <button
+              key={x}
+              type="button"
+              onClick={() => setIdioma(x)}
+              aria-pressed={idioma === x}
+              className={`h-8 px-3 rounded-full transition-colors ${idioma === x ? "bg-white text-noche" : "text-white/70"}`}
+            >
+              {x === "es" ? "ES" : "EN"}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <div className="anim-aparece rounded-[28px] bg-white p-5 shadow-[0_24px_50px_-28px_rgba(0,0,0,.55)]">
+      <header className="anim-aparece mt-5 mb-4">
+        <p className="text-[13px] uppercase tracking-[.16em] text-white/60">{b.name}</p>
+        <h1 className="text-[32px] font-bold leading-[1.1] mt-1">{t.obten}</h1>
+        <p className="text-white/80 mt-2 text-[17px] leading-snug">
+          {programPromise(b.loyalty, idioma)} {expiryRuleText(b.loyalty, idioma)}
+        </p>
+      </header>
+
+      <div className="anim-aparece rounded-[28px] bg-white text-noche p-5 shadow-[0_24px_50px_-28px_rgba(0,0,0,.55)]">
         {existing ? (
           <>
-            <h1 className="text-[26px] font-bold leading-tight">Ya tienes tarjeta, {existing.firstName}</h1>
-            <p className="text-pizarra mt-1 mb-6">Ese número ya está registrado en {b.name}. Confirma que es tuyo para ver tus sellos.</p>
+            <h2 className="text-[22px] font-bold leading-tight">{t.yaTienes(existing.firstName)}</h2>
+            <p className="text-pizarra mt-1 mb-6">{t.yaTienesPie(b.name)}</p>
             <VerifyCode
               phone={completo}
               initial={existing}
@@ -78,44 +105,41 @@ export default function UnirmePage() {
           </>
         ) : (
           <>
-            <h1 className="text-[26px] font-bold leading-tight">Tu tarjeta de {b.name}</h1>
-            <p className="text-pizarra mt-1">
-              {programPromise(b.loyalty)} {expiryRuleText(b.loyalty)}
-            </p>
+            <p className="text-pizarra text-[15px]">{t.llena}</p>
             {codeError && (
               <p className="text-alerta text-sm mt-2" role="alert">
                 {codeError}
               </p>
             )}
 
-            <form onSubmit={submit} className="mt-5 space-y-5" noValidate>
-              <Field label="¿Cómo te llamas?" error={touched ? errors.name : ""}>
+            <form onSubmit={submit} className="mt-4 space-y-5" noValidate>
+              <Field label={t.nombre} error={touched ? errors.name : ""}>
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   autoComplete="given-name"
-                  placeholder="Tu nombre"
+                  placeholder={t.nombrePista}
                   className="input"
                 />
               </Field>
 
-              <Field label="Tu celular" hint="Para encontrar tu tarjeta si cambias de teléfono" error={touched ? errors.phone : ""}>
+              <Field label={t.celular} hint={t.celularPista} error={touched ? errors.phone : ""}>
                 <TelefonoInput lada={lada} numero={phone} onLada={setLada} onNumero={setPhone} />
               </Field>
 
-              <Field label="Tu cumpleaños" hint="Te tenemos un regalo ese día" error={touched ? errors.birthday : ""}>
+              <Field label={t.cumple} hint={t.cumplePista} error={touched ? errors.birthday : ""}>
                 <div className="grid grid-cols-2 gap-3">
-                  <select value={day} onChange={(e) => setDay(e.target.value)} className="input" aria-label="Día">
-                    <option value="">Día</option>
+                  <select value={day} onChange={(e) => setDay(e.target.value)} className="input" aria-label={t.dia}>
+                    <option value="">{t.dia}</option>
                     {Array.from({ length: 31 }, (_, i) => (
                       <option key={i} value={String(i + 1)}>
                         {i + 1}
                       </option>
                     ))}
                   </select>
-                  <select value={month} onChange={(e) => setMonth(e.target.value)} className="input" aria-label="Mes">
-                    <option value="">Mes</option>
-                    {MONTHS.map((m, i) => (
+                  <select value={month} onChange={(e) => setMonth(e.target.value)} className="input" aria-label={t.mes}>
+                    <option value="">{t.mes}</option>
+                    {t.meses.map((m, i) => (
                       <option key={m} value={String(i + 1)}>
                         {m}
                       </option>
@@ -132,11 +156,11 @@ export default function UnirmePage() {
                   className="mt-0.5 size-6 accent-[var(--noche)] shrink-0"
                 />
                 <span className="text-[15px] text-pizarra leading-snug">
-                  Acepto el{" "}
+                  {t.aceptoA}{" "}
                   <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="underline text-noche">
-                    aviso de privacidad
+                    {t.aviso}
                   </a>{" "}
-                  de {b.name} y que me escriban por WhatsApp sobre mi tarjeta.
+                  {t.aceptoB(b.name)}
                   {touched && errors.privacy && <span className="block text-alerta mt-1">{errors.privacy}</span>}
                 </span>
               </label>
@@ -146,50 +170,23 @@ export default function UnirmePage() {
                 disabled={sending}
                 className="anim-destello relative overflow-hidden w-full h-14 rounded-full bg-noche text-white text-lg font-semibold active:scale-[.98] transition-transform disabled:opacity-60"
               >
-                {sending ? "Un momento…" : "Obtener mi tarjeta"}
+                {sending ? t.botonEspera : t.boton}
               </button>
             </form>
           </>
         )}
       </div>
 
-      {!existing && <Muestra />}
-    </div>
-  );
-}
-
-/** La tarjeta que va a recibir, con el premio de este local y su diseño.
- *  Es la misma maqueta que ve el dueño al configurar: lo que se promete aquí
- *  es exactamente lo que va a aparecer en su cartera. */
-function Muestra() {
-  const { db } = useStore();
-  const b = db.business;
-  return (
-    <section className="mt-7 text-center">
-      <p className="text-white/70 text-sm">Así se va a ver en tu celular</p>
-      <div className="anim-flota mt-3 flex justify-center">
-        <div className="anim-destello relative overflow-hidden rounded-[18px]">
-          <PasePreview b={b} titular="Tu nombre" />
-        </div>
-      </div>
-      <p className="text-white font-semibold mt-4 text-[15px] px-4">{programPromise(b.loyalty)}</p>
-    </section>
-  );
-}
-
-/** La entrada: la marca un instante y, enseguida, el registro. Se va sola con
- *  la animación —sin estado ni temporizadores— para que no quede nunca
- *  tapando la pantalla si algo sale mal. */
-function Portada() {
-  return (
-    <div
-      aria-hidden
-      className="anim-portada pointer-events-none fixed inset-0 z-50 grid place-items-center bg-noche"
-    >
-      <span className="anim-portada-marca flex flex-col items-center gap-3 text-white">
-        <LogoMark size={64} />
-        <span className="text-xl font-bold tracking-tight">cadencia</span>
-      </span>
+      {!existing && (
+        <section className="mt-7 text-center">
+          <p className="text-white/70 text-sm">{t.asiSeVe}</p>
+          <div className="anim-flota mt-3 flex justify-center">
+            <div className="anim-destello relative overflow-hidden rounded-[18px]">
+              <PasePreview b={b} titular={t.tuNombre} />
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

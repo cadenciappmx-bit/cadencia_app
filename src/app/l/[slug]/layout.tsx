@@ -4,6 +4,7 @@ import { use, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { LogoMark } from "@/components/brand/Logo";
+import { Portada } from "@/components/local/Portada";
 
 export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]">) {
   const { slug } = use(params);
@@ -30,6 +31,7 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
     tap("abrir");
   }, [ready, b.slug, slug, tap]);
 
+  const contenido = (() => {
   if (loadError === "notfound" || (mode === "demo" && ready && !businesses.some((x) => x.slug === slug))) {
     return (
       <div className="mx-auto max-w-md p-8 text-center">
@@ -51,7 +53,11 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
   }
 
   if (!ready || b.slug !== slug) {
-    return (
+    // En el registro no hay esqueleto: la portada está encima y lo único que
+    // se vería de él es un parpadeo gris antes de la marca.
+    return registro ? (
+      <div className="flex-1 bg-noche" aria-busy="true" />
+    ) : (
       <div className="mx-auto w-full max-w-md p-5 space-y-4" aria-busy="true">
         <div className="skeleton h-44" />
         <div className="skeleton h-16" />
@@ -87,5 +93,16 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
         </footer>
       </div>
     </div>
+  );
+  })();
+
+  // La portada va fuera de todas las ramas y en el mismo lugar del árbol: si
+  // estuviera dentro, al terminar de cargar React la montaría de nuevo y la
+  // animación volvería a empezar.
+  return (
+    <>
+      {registro && <Portada />}
+      {contenido}
+    </>
   );
 }
