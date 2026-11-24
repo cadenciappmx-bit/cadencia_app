@@ -9,6 +9,7 @@ import type { ContactReason } from "@/lib/types";
 import { Avatar, PageTitle, SegmentBadge } from "@/components/panel/bits";
 import { ContactButton } from "@/components/panel/ContactButton";
 import { AvisoCartera } from "@/components/panel/AvisoCartera";
+import { descargarCsv } from "@/lib/exportar";
 import { IconDownload, IconSearch } from "@/components/ui/icons";
 
 type Orden = "ultima" | "visitas" | "gasto" | "nombre";
@@ -67,13 +68,7 @@ export default function ClientesPage({ searchParams }: PageProps<"/panel/cliente
         SEGMENT_LABEL[s.segment],
       ]),
     ];
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `clientes-${db.business.slug}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    descargarCsv(`clientes-${db.business.slug}`, rows);
   };
 
   const segs: (Segment | "todos")[] = ["todos", "frecuente", "nuevo", "en-riesgo", "ocasional", "perdido"];

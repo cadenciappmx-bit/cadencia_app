@@ -209,9 +209,16 @@ export function porSucursal(db: DB, sucursalId: string | null): DB {
   };
 }
 
-export function panelMetrics(db: DB, now = new Date()): PanelMetrics {
-  const from = now.getTime() - 30 * DAY;
-  const v30 = db.visits.filter((v) => new Date(v.at).getTime() >= from);
+/** Los números de un periodo. Sin periodo, los últimos 30 días, que es como
+ *  nació y es lo que el tablero de Hoy sigue queriendo. */
+export function panelMetrics(db: DB, now = new Date(), rango?: { desde: Date; hasta: Date }): PanelMetrics {
+  const from = rango ? rango.desde.getTime() : now.getTime() - 30 * DAY;
+  const to = rango ? rango.hasta.getTime() : now.getTime();
+  const dentro = (iso: string) => {
+    const t = new Date(iso).getTime();
+    return t >= from && t <= to;
+  };
+  const v30 = db.visits.filter((v) => dentro(v.at));
   const perCustomer = new Map<string, number>();
   v30.forEach((v) => perCustomer.set(v.customerId, (perCustomer.get(v.customerId) ?? 0) + 1));
   const spent = v30.filter((v) => v.spent != null);
@@ -226,26 +233,27 @@ export function panelMetrics(db: DB, now = new Date()): PanelMetrics {
   const segments: Record<Segment, number> = { frecuente: 0, nuevo: 0, "en-riesgo": 0, perdido: 0, ocasional: 0 };
   stats.forEach((s) => segments[s.segment]++);
   const taps30: Record<string, number> = {};
-  db.taps.filter((t) => new Date(t.at).getTime() >= from).forEach((t) => (taps30[t.button] = (taps30[t.button] ?? 0) + 1));
-  const ratings = db.reviews.filter((r) => new Date(r.at).getTime() >= from);
+  db.taps.filter((t) => dentro(t.at)).forEach((t) => (taps30[t.button] = (taps30[t.button] ?? 0) + 1));
+  const ratings = db.reviews.filter((r) => dentro(r.at));
+  const nuevos = db.customers.filter((c) => dentro(c.joinedAt)).length;
 
   return {
     members: db.customers.length,
-    newMembers30: db.customers.filter((c) => new Date(c.joinedAt).getTime() >= from).length,
+    newMembers30: nuevos,
     visits30: v30.length,
     returning30: [...perCustomer.values()].filter((n) => n >= 2).length,
-    redeemed30: db.redemptions.filter((r) => r.tipo !== "vencimiento" && new Date(r.at).getTime() >= from).length,
+    redeemed30: db.redemptions.filter((r) => r.tipo !== "vencimiento" && dentro(r.at)).length,
     avgTicket: spent.length ? Math.round(spent.reduce((s, v) => s + (v.spent ?? 0), 0) / spent.length) : undefined,
     peakHour: v30.length ? byHour.indexOf(Math.max(...byHour)) : undefined,
     peakDay: v30.length ? byWeekday.indexOf(Math.max(...byWeekday)) : undefined,
     segments,
     taps30,
     opens30: taps30.abrir ?? 0,
-    conversion30: taps30.abrir ? Math.round((db.customers.filter((c) => new Date(c.joinedAt).getTime() >= from).length / taps30.abrir) * 1000) / 10 : null,
+    conversion30: taps30.abrir ? Math.round((nuevos / taps30.abrir) * 1000) / 10 : null,
     byHour,
     byWeekday,
     returnedThanksToContact: stats.filter(
-      (s) => s.returnedAfterContact != null && s.lastContact && new Date(s.lastContact.at).getTime() >= from,
+      (s) => s.returnedAfterContact != null && s.lastContact && dentro(s.lastContact.at),
     ).length,
     avgRating: ratings.length ? Math.round((ratings.reduce((s, r) => s + r.rating, 0) / ratings.length) * 10) / 10 : undefined,
   };

@@ -1,11 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
-import { mxn, panelMetrics, SEGMENT_LABEL, staffReport, todayView, WEEKDAYS, type Segment } from "@/lib/analytics";
+import { mxn, panelMetrics, porSucursal, SEGMENT_LABEL, staffReport, todayView, WEEKDAYS, type Segment } from "@/lib/analytics";
 import { earnLabel, mxnC } from "@/lib/loyalty";
 import { PageTitle, Stat } from "@/components/panel/bits";
+import { IconDownload } from "@/components/ui/icons";
+import { comoArchivo, comoPeriodo, RANGOS, rangoDe, type ClaveRango } from "@/lib/rango";
+import { descargarCsv, diaDe, horaDe } from "@/lib/exportar";
+
+const segOrdenFijo: Segment[] = ["frecuente", "nuevo", "ocasional", "en-riesgo", "perdido"];
 
 const TAP_LABEL: Record<string, string> = {
   abrir: "Abrieron la página",
@@ -22,14 +27,95 @@ const TAP_LABEL: Record<string, string> = {
 export default function AnalisisPage() {
   const { db } = useStore();
   const now = useMemo(() => new Date(), []);
-  const m = useMemo(() => panelMetrics(db, now), [db, now]);
-  const t = useMemo(() => todayView(db, now), [db, now]);
-  const staff = useMemo(() => staffReport(db, now), [db, now]);
+
+  // El periodo que se está mirando, y de qué local.
+  const [clave, setClave] = useState<ClaveRango>("30");
+  const [desde, setDesde] = useState("");
+  const [hasta, setHasta] = useState("");
+  const rango = useMemo(() => rangoDe(clave, now, desde, hasta), [clave, now, desde, hasta]);
+
+  const sucursales = (db.business.sucursales ?? []).filter((x) => x.activa);
+  const esDueno = (db.business.rol ?? "dueno") === "dueno";
+  const [suc, setSuc] = useState<string | null>(null);
+  const vista = useMemo(() => porSucursal(db, suc), [db, suc]);
+
+  const m = useMemo(() => panelMetrics(vista, now, rango), [vista, now, rango]);
+  const t = useMemo(() => todayView(vista, now), [vista, now]);
+  const staff = useMemo(() => staffReport(vista, now), [vista, now]);
+
+  // Las visitas del periodo, que son la materia prima de todo lo de arriba.
+  const visitas = useMemo(
+    () =>
+      vista.visits
+        .filter((v) => {
+          const x = new Date(v.at).getTime();
+          return x >= rango.desde.getTime() && x <= rango.hasta.getTime();
+        })
+        .sort((a, b) => b.at.localeCompare(a.at)),
+    [vista.visits, rango],
+  );
+
+  const nombreDe = (id: string) => vista.customers.find((c) => c.id === id)?.name ?? "—";
+  const sucursalDe = (id?: string) => sucursales.find((x) => x.id === id)?.name ?? "";
+  const comoArchivoNombre = (que: string) =>
+    `${que}-${db.business.slug}-${comoArchivo(rango.desde)}_a_${comoArchivo(rango.hasta)}`;
+
+  // Dos archivos, no uno: el resumen es para pegar en un mensaje y el detalle
+  // es para hacerle tablas dinámicas. Mezclarlos deja un archivo que no
+  // sirve para ninguna de las dos cosas.
+  const bajarResumen = () =>
+    descargarCsv(comoArchivoNombre("resumen"), [
+      ["Negocio", db.business.name],
+      ["Periodo", comoPeriodo(rango)],
+      ["Sucursal", suc ? sucursalDe(suc) : "Todas"],
+      [],
+      ["Dato", "Valor"],
+      ["Inscritos (total)", m.members],
+      ["Nuevos en el periodo", m.newMembers30],
+      ["Visitas", m.visits30],
+      ["Clientes que regresaron", m.returning30],
+      ["Premios canjeados", m.redeemed30],
+      ["Ticket promedio", m.avgTicket ?? ""],
+      ["Calificación promedio", m.avgRating ?? ""],
+      ["Hora pico", m.peakHour != null ? `${m.peakHour}:00` : ""],
+      ["Día más fuerte", m.peakDay != null ? WEEKDAYS[m.peakDay] : ""],
+      ["Abrieron la página", m.opens30],
+      ["De abrir a inscribirse (%)", m.conversion30 ?? ""],
+      [],
+      ["Clientes por segmento", "Cuántos"],
+      ...segOrdenFijo.map((x) => [SEGMENT_LABEL[x], m.segments[x]] as (string | number)[]),
+      [],
+      ["Visitas por día de la semana", "Cuántas"],
+      ...[1, 2, 3, 4, 5, 6, 0].map((d) => [WEEKDAYS[d], m.byWeekday[d]] as (string | number)[]),
+      [],
+      ["Visitas por hora", "Cuántas"],
+      ...m.byHour.map((v, h) => [`${h}:00`, v] as (string | number)[]),
+      [],
+      // El reporte por empleado siempre mira los últimos 30 días, no el
+      // periodo elegido: su gracia es comparar contra el ritmo de cada quien.
+      ["Quién atendió (últimos 30 días)", "Visitas", "Canjes", "Deshechas", "Promedio al día"],
+      ...staff.map((e) => [e.name, e.last30, e.redemptions30, e.undone30, e.avgDaily] as (string | number)[]),
+    ]);
+
+  const bajarVisitas = () =>
+    descargarCsv(comoArchivoNombre("visitas"), [
+      ["Fecha", "Hora", "Cliente", "Atendió", "Sucursal", "Gastó", "Ganó", "Ticket"],
+      ...visitas.map((v) => [
+        diaDe(v.at),
+        horaDe(v.at),
+        nombreDe(v.customerId),
+        v.staff ?? "",
+        sucursalDe(v.sucursalId),
+        v.spent ?? "",
+        v.packageId ? "sesión de paquete" : earnLabel(db.business.loyalty, v.stamps),
+        v.ticket ?? "",
+      ]),
+    ]);
 
   // Resumen en lenguaje simple. En v3 lo redacta la IA; por ahora son reglas.
   const lines = useMemo(() => {
     const out: string[] = [];
-    out.push(`En los últimos 30 días hubo ${m.visits30} visitas y ${m.returning30} clientes regresaron más de una vez.`);
+    out.push(`En este periodo hubo ${m.visits30} visitas y ${m.returning30} clientes regresaron más de una vez.`);
     if (t.missing.length) out.push(`${t.missing.length} clientes frecuentes no vienen desde hace más del doble de lo normal.`);
     const complaints = db.reviews.filter((r) => r.rating < db.business.reviews.threshold && r.comment);
     const espera = complaints.filter((r) => /espera|tard/i.test(r.comment ?? "")).length;
@@ -39,15 +125,77 @@ export default function AnalisisPage() {
     return out;
   }, [m, t, db.reviews, db.business.reviews.threshold]);
 
+
   const maxHour = Math.max(...m.byHour.slice(6, 23), 1);
   const maxDay = Math.max(...m.byWeekday, 1);
-  const segOrder: Segment[] = ["frecuente", "nuevo", "ocasional", "en-riesgo", "perdido"];
+  const segOrder = segOrdenFijo;
   const tapEntries = Object.entries(m.taps30).sort((a, b) => b[1] - a[1]);
   const maxTap = Math.max(...tapEntries.map((e) => e[1]), 1);
 
   return (
     <div>
-      <PageTitle title="Análisis" subtitle="Últimos 30 días" />
+      <PageTitle
+        title="Análisis"
+        subtitle={comoPeriodo(rango)}
+        action={
+          <span className="flex gap-2">
+            <button
+              onClick={bajarResumen}
+              className="h-11 px-4 rounded-full border border-linea bg-white font-semibold text-sm flex items-center gap-2"
+            >
+              <IconDownload size={18} /> <span className="hidden sm:inline">Resumen</span>
+            </button>
+            <button
+              onClick={bajarVisitas}
+              className="h-11 px-4 rounded-full border border-linea bg-white font-semibold text-sm flex items-center gap-2"
+            >
+              <IconDownload size={18} /> <span className="hidden sm:inline">Visitas</span>
+            </button>
+          </span>
+        }
+      />
+
+      <div className="flex lg:flex-wrap gap-2 overflow-x-auto lg:overflow-visible -mx-1 px-1 pb-1 mb-2">
+        {RANGOS.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            onClick={() => setClave(r.id)}
+            aria-pressed={clave === r.id}
+            className={`h-10 px-4 rounded-full border font-semibold text-sm whitespace-nowrap ${
+              clave === r.id ? "bg-noche text-white border-noche" : "bg-white border-linea"
+            }`}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+
+      {clave === "personalizado" && (
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} aria-label="Desde" className="input max-w-44" />
+          <span className="text-pizarra">a</span>
+          <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} aria-label="Hasta" className="input max-w-44" />
+        </div>
+      )}
+
+      {esDueno && sucursales.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 mb-4">
+          {[{ id: null as string | null, name: "Todas" }, ...sucursales].map((x) => (
+            <button
+              key={x.id ?? "todas"}
+              type="button"
+              onClick={() => setSuc(x.id)}
+              aria-pressed={suc === x.id}
+              className={`h-10 px-4 rounded-full border font-semibold text-sm whitespace-nowrap ${
+                suc === x.id ? "bg-noche text-white border-noche" : "bg-white border-linea"
+              }`}
+            >
+              {x.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       <section className="rounded-3xl bg-noche text-white p-6 mb-6">
         <div className="text-sm text-white/60 font-semibold uppercase tracking-wider">Resumen</div>
@@ -65,7 +213,7 @@ export default function AnalisisPage() {
       </section>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Inscritos" value={m.members} hint={`+${m.newMembers30} este mes`} />
+        <Stat label="Inscritos" value={m.members} hint={`+${m.newMembers30} en el periodo`} />
         <Stat label="Visitas" value={m.visits30} />
         <Stat label="Regresaron" value={m.returning30} hint="2 o más visitas" />
         <Stat label="Premios canjeados" value={m.redeemed30} />
