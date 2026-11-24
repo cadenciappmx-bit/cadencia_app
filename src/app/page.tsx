@@ -40,8 +40,8 @@ export default function Home() {
   return (
     <div className="flex-1 bg-crema text-noche">
       {/* ---------- Portada ---------- */}
-      <header className="bg-noche text-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-8">
+      <header className="fondo-noche luz-hero grano relative overflow-hidden text-white">
+        <div className="sobre-luz max-w-6xl mx-auto px-4 sm:px-8">
           <nav className="flex items-center justify-between gap-4 h-[72px] border-b border-white/10" aria-label="Principal">
             <Link href="/" aria-label="cadencia, inicio">
               <Logo size={30} />
@@ -72,28 +72,28 @@ export default function Home() {
             </div>
           </nav>
 
-          <div className="grid lg:grid-cols-[1.15fr_.85fr] gap-12 lg:gap-8 items-center py-12 sm:py-16 lg:py-20">
+          <div className="grid lg:grid-cols-[1.12fr_.88fr] gap-12 lg:gap-10 items-center py-12 sm:py-16 lg:py-14">
             <div>
               <p className="text-[12px] sm:text-[13px] font-semibold tracking-[.22em] text-white/70 uppercase">Más conexión en cada visita</p>
-              <h1 className="mt-5 text-[46px] leading-[.98] sm:text-[64px] lg:text-[76px] font-bold tracking-[-.045em] text-balance">
+              <h1 className="mt-5 text-[clamp(2.75rem,7.2vw,4.75rem)] leading-[1.04] font-bold tracking-[-.04em] text-balance">
                 Un toque y tus clientes <span className="text-ambar">regresan.</span>
               </h1>
-              <p className="mt-6 text-[18px] sm:text-[20px] leading-relaxed text-white/80 max-w-xl">
+              <p className="mt-6 text-[18px] sm:text-[20px] leading-relaxed text-white/85 max-w-xl text-pretty">
                 Tu menú o servicios, Wi-Fi y tarjeta de lealtad en uno. Una experiencia conectada, desde el celular de tus clientes, con un
                 panel que te dice a quién atender.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-                <Link
-                  href="/demo"
-                  className="h-14 px-7 rounded-2xl bg-ambar text-noche font-bold text-[17px] inline-flex items-center gap-3 hover:brightness-105"
-                >
+                <Link href="/demo" className="cta cta-ambar h-14 px-7 font-bold text-[17px] inline-flex items-center gap-3">
                   Explorar la demo <IconArrow size={18} className="-rotate-45" />
                 </Link>
-                <a href="#como-funciona" className="h-14 inline-flex items-center gap-2 text-[17px] text-white/90 hover:text-white">
+                <a
+                  href="#como-funciona"
+                  className="h-14 inline-flex items-center gap-2 text-[17px] text-white/90 hover:text-white transition-colors duration-150"
+                >
                   Cómo funciona <IconArrow size={16} className="rotate-90 text-ambar" />
                 </a>
               </div>
-              <p className="mt-6 flex items-center gap-2 text-[15px] text-white/65">
+              <p className="mt-6 flex items-center gap-2 text-[15px] text-white/75">
                 <span className="size-1.5 rounded-full bg-ambar" aria-hidden /> En la mesa, el mostrador o la recepción.
               </p>
             </div>
@@ -101,7 +101,7 @@ export default function Home() {
           </div>
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-6 border-t border-white/10">
-            <p className="text-[15px] text-white/70">Para negocios que viven de volver a verte.</p>
+            <p className="text-[15px] text-white/75">Para negocios que viven de volver a verte.</p>
             <ul className="flex gap-2 md:gap-6 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 text-[15px] text-white/90 [scrollbar-width:none]">
               {["Cafeterías", "Restaurantes", "Barberías", "Salones", "Clínicas", "Gimnasios", "Y tu negocio"].map((g) => (
                 <li key={g} className="shrink-0 rounded-full border border-white/15 px-3 py-1.5 md:border-0 md:p-0">
@@ -167,7 +167,7 @@ export default function Home() {
                 ["Cada visita suma", "Sellos, puntos por gasto, cashback en pesos o paquetes de sesiones. Tú eliges y lo cambias cuando quieras."],
                 ["Tú sabes qué hacer", "Tu vista Hoy te dice a quién escribir. Cada semana, un resumen en lenguaje simple con lo que pasó."],
               ].map(([t, d], i) => (
-                <li key={t} className="rounded-3xl bg-crema p-6">
+                <li key={t} className="tarjeta-crema p-6">
                   <span className="size-10 rounded-full bg-noche text-white grid place-items-center font-bold tabular">{i + 1}</span>
                   <h3 className="mt-5 text-[19px] font-bold tracking-tight">{t}</h3>
                   <p className="mt-2 text-pizarra text-[15px] leading-relaxed">{d}</p>
@@ -182,7 +182,7 @@ export default function Home() {
           <div className="grid lg:grid-cols-[.8fr_1.2fr] gap-10 lg:gap-16">
             <div>
               <p className="text-[13px] font-semibold tracking-[.2em] text-pizarra uppercase">Por qué cadencia</p>
-              <h2 className="mt-3 text-[34px] sm:text-[44px] leading-[1.05] font-bold tracking-[-.035em] text-balance">
+              <h2 className="mt-3 text-[clamp(1.95rem,3.1vw,2.5rem)] leading-[1.08] font-bold tracking-[-.035em] text-balance">
                 Hecho para negocios donde el cliente tiene nombre.
               </h2>
               <p className="mt-5 text-pizarra text-[17px] leading-relaxed">
@@ -214,8 +214,8 @@ export default function Home() {
         </section>
 
         {/* ---------- Giros ---------- */}
-        <section id="giros" className="scroll-mt-6 bg-noche text-white">
-          <div className="max-w-6xl mx-auto px-4 sm:px-8 py-16 sm:py-24">
+        <section id="giros" className="scroll-mt-6 fondo-noche grano relative overflow-hidden text-white">
+          <div className="sobre-luz max-w-6xl mx-auto px-4 sm:px-8 py-16 sm:py-24">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
               <div>
                 <p className="text-[13px] font-semibold tracking-[.2em] text-white/60 uppercase">Plantillas por giro</p>
@@ -223,14 +223,14 @@ export default function Home() {
                   Empieza con lo que funciona en tu giro.
                 </h2>
               </div>
-              <p className="text-white/70 max-w-sm">Cada plantilla trae su página, su premio y sus mensajes. Cambias lo que quieras en minutos.</p>
+              <p className="text-white/75 max-w-sm text-pretty">Cada plantilla trae su página, su premio y sus mensajes. Cambias lo que quieras en minutos.</p>
             </div>
             <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {(["cafeteria", "barberia", "estetica", "restaurante", "gimnasio", "clinica"] as Giro[]).map((g) => (
                 <GiroCard key={g} giro={g} />
               ))}
             </div>
-            <p className="mt-6 text-white/60 text-[15px]">También panaderías, neverías, spas, autolavados, veterinarias y tiendas.</p>
+            <p className="mt-6 text-white/70 text-[15px]">También panaderías, neverías, spas, autolavados, veterinarias y tiendas.</p>
           </div>
         </section>
 
@@ -276,11 +276,11 @@ export default function Home() {
                 <details key={q} className="group py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-semibold [&::-webkit-details-marker]:hidden">
                     {q}
-                    <span className="size-8 shrink-0 rounded-full border border-linea grid place-items-center transition-transform group-open:rotate-45" aria-hidden>
+                    <span className="faq-signo size-8 shrink-0 rounded-full border border-linea grid place-items-center" aria-hidden>
                       +
                     </span>
                   </summary>
-                  <p className="mt-3 text-pizarra text-[16px] leading-relaxed">{a}</p>
+                  <p className="faq-cuerpo mt-3 text-pizarra text-[16px] leading-relaxed text-pretty">{a}</p>
                 </details>
               ))}
             </div>
@@ -289,19 +289,18 @@ export default function Home() {
 
         {/* ---------- Cierre ---------- */}
         <section className="max-w-6xl mx-auto px-4 sm:px-8 py-16 sm:py-24">
-          <div className="rounded-[32px] bg-noche text-white px-6 py-12 sm:px-12 sm:py-16 relative overflow-hidden">
-            <div className="absolute -right-24 -top-24 size-80 rounded-full bg-ambar/15" aria-hidden />
-            <div className="relative max-w-2xl">
+          <div className="fondo-noche halo-cierre grano rounded-[var(--r-bloque)] text-white px-6 py-12 sm:px-12 sm:py-16 relative overflow-hidden">
+            <div className="sobre-luz max-w-2xl">
               <LogoMark size={44} />
               <h2 className="mt-6 text-[34px] sm:text-[48px] leading-[1.02] font-bold tracking-[-.04em] text-balance">
                 Que cada visita sea el motivo de la siguiente.
               </h2>
-              <p className="mt-4 text-white/75 text-[17px]">Pruébalo tú mismo en la demo con tres teléfonos, o crea tu cuenta y da de alta tu negocio.</p>
+              <p className="mt-4 text-white/80 text-[17px] text-pretty">Pruébalo tú mismo en la demo con tres teléfonos, o crea tu cuenta y da de alta tu negocio.</p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/demo" className="h-14 px-7 rounded-2xl bg-ambar text-noche font-bold text-[17px] inline-flex items-center gap-3">
+                <Link href="/demo" className="cta cta-ambar h-14 px-7 font-bold text-[17px] inline-flex items-center gap-3">
                   Explorar la demo <IconArrow size={18} className="-rotate-45" />
                 </Link>
-                <Link href={registroHref} className="h-14 px-7 rounded-2xl border border-white/25 text-white font-semibold text-[17px] inline-flex items-center">
+                <Link href={registroHref} className="cta cta-contorno h-14 px-7 font-semibold text-[17px] inline-flex items-center">
                   {session ? "Dar de alta mi negocio" : "Crear mi cuenta"}
                 </Link>
               </div>
@@ -360,11 +359,11 @@ export default function Home() {
               ))}
             </nav>
             <div className="mt-6 grid gap-3">
-              <Link href="/demo" className="h-14 rounded-2xl bg-ambar text-noche font-bold text-[17px] grid place-items-center">
+              <Link href="/demo" className="cta cta-ambar h-14 font-bold text-[17px] grid place-items-center">
                 Explorar la demo
               </Link>
               {supabaseConfigured && (
-                <Link href={cuentaHref} className="h-14 rounded-2xl border border-white/25 font-semibold text-[17px] grid place-items-center">
+                <Link href={cuentaHref} className="cta cta-contorno h-14 font-semibold text-[17px] grid place-items-center">
                   {cuentaLabel}
                 </Link>
               )}
@@ -404,7 +403,9 @@ function Experience({ n, who, title, body, icon }: { n: string; who: string; tit
 function Feature({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
     <div>
-      <span className="size-11 rounded-2xl bg-white border border-linea grid place-items-center text-noche">{icon}</span>
+      <span className="size-11 rounded-[var(--r-control)] bg-white border border-linea grid place-items-center text-noche shadow-[var(--sombra-tarjeta)]">
+        {icon}
+      </span>
       <h3 className="mt-4 text-[18px] font-bold tracking-tight">{title}</h3>
       <p className="mt-1.5 text-pizarra text-[15px] leading-relaxed">{children}</p>
     </div>
@@ -422,13 +423,13 @@ function GiroCard({ giro }: { giro: Giro }) {
           ? `Paquetes de sesiones · ${t.reward}`
           : `Cashback en pesos`;
   return (
-    <div className="rounded-3xl bg-noche-2 border border-white/10 p-6 flex flex-col">
+    <div className="tarjeta-oscura p-6 flex flex-col">
       <div className="flex items-center gap-1.5" aria-hidden>
         <span className="size-4 rounded-full" style={{ background: t.colors.primary, boxShadow: "0 0 0 2px rgba(255,255,255,.25)" }} />
         <span className="size-4 rounded-full" style={{ background: t.colors.accent }} />
       </div>
       <h3 className="mt-4 text-[20px] font-bold">{t.label}</h3>
-      <p className="text-white/60 text-[14px]">{t.ejemplos}</p>
+      <p className="text-white/70 text-[14px]">{t.ejemplos}</p>
       <ul className="mt-5 space-y-2 text-[15px]">
         <li className="flex gap-2">
           <IconCheck size={18} className="text-ambar shrink-0 mt-0.5" /> {premio}
@@ -446,12 +447,18 @@ function GiroCard({ giro }: { giro: Giro }) {
 
 function Plan({ name, pitch, items, featured }: { name: string; pitch: string; items: string[]; featured?: boolean }) {
   return (
-    <div className={`rounded-3xl p-7 flex flex-col ${featured ? "bg-noche text-white ring-2 ring-ambar" : "bg-white border border-linea"}`}>
+    <div
+      className={`p-7 flex flex-col rounded-[var(--r-tarjeta)] ${
+        featured
+          ? "fondo-noche text-white border border-ambar/70 shadow-[var(--sombra-alta)]"
+          : "tarjeta"
+      }`}
+    >
       <div className="flex items-center justify-between">
         <h3 className="text-[22px] font-bold">{name}</h3>
         {featured && <span className="text-xs font-bold bg-ambar text-noche rounded-full px-2.5 py-1">Recomendado</span>}
       </div>
-      <p className={`mt-1 ${featured ? "text-white/70" : "text-pizarra"}`}>{pitch}</p>
+      <p className={`mt-1 ${featured ? "text-white/75" : "text-pizarra"}`}>{pitch}</p>
       <ul className="mt-6 space-y-3 text-[15px] flex-1">
         {items.map((i) => (
           <li key={i} className="flex gap-2.5">

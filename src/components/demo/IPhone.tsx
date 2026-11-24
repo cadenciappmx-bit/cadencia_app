@@ -24,7 +24,7 @@ export const IPhone = forwardRef<HTMLIFrameElement, {
     <div style={{ width: outerW * scale, height: outerH * scale }} className="shrink-0">
       <div
         style={{ width: outerW, height: outerH, transform: `scale(${scale})`, transformOrigin: "top left", padding: BEZEL }}
-        className="relative rounded-[62px] bg-[#0d0d0f] shadow-[0_40px_80px_-30px_rgba(22,35,58,.55),inset_0_0_0_2px_#3a3a3f]"
+        className="relative rounded-[62px] bg-[#0d0d0f] shadow-[0_50px_110px_-40px_rgba(0,0,0,.75),0_18px_40px_-24px_rgba(0,0,0,.5),inset_0_0_0_2px_#3a3a3f,inset_0_1px_0_0_rgba(255,255,255,.14)]"
       >
         {/* botones laterales */}
         <span className="absolute -left-[3px] top-[170px] h-8 w-[3px] rounded-l bg-[#2a2a2e]" aria-hidden />

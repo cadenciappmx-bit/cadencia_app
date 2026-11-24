@@ -21,16 +21,19 @@ const PHONE_H = SCREEN_H + BEZEL * 2;
 export function HeroPhone() {
   const [vista, setVista] = useState<Vista>("cliente");
   const wrap = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.78);
+  const [scale, setScale] = useState(0.7);
 
-  // Tamaño real del iPhone, reducido solo lo necesario para caber en pantalla.
+  // Tamaño real del iPhone, reducido solo lo necesario para caber en
+  // pantalla. El tope es .88 y no 1: a tamaño completo el teléfono le ganaba
+  // la portada al titular, que es lo que la gente viene a leer. Lo que se
+  // encoge es el marco; el contenido se sigue viendo como en un celular.
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
     const measure = () => {
       const byWidth = el.clientWidth / PHONE_W;
-      const byHeight = (window.innerHeight * (window.innerWidth >= 1024 ? 0.76 : 0.9)) / PHONE_H;
-      setScale(Math.max(0.6, Math.min(1, byWidth, byHeight)));
+      const byHeight = (window.innerHeight * (window.innerWidth >= 1024 ? 0.67 : 0.84)) / PHONE_H;
+      setScale(Math.max(0.6, Math.min(0.88, byWidth, byHeight)));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -44,15 +47,17 @@ export function HeroPhone() {
 
   return (
     <div className="flex flex-col items-center w-full">
-      <div className="inline-flex rounded-full border border-white/15 bg-white/[.04] p-1" role="tablist" aria-label="Qué ve cada quien">
+      <div className="inline-flex rounded-full border border-white/15 bg-white/[.05] p-1" role="tablist" aria-label="Qué ve cada quien">
         {VISTAS.map((v) => (
           <button
             key={v.id}
             role="tab"
             aria-selected={vista === v.id}
             onClick={() => setVista(v.id)}
-            className={`h-10 px-4 sm:px-5 rounded-full text-[15px] transition-colors ${
-              vista === v.id ? "bg-crema text-noche font-semibold" : "text-white/75 hover:text-white"
+            className={`h-10 px-4 sm:px-5 rounded-full text-[15px] font-semibold transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(.2,.8,.2,1)] ${
+              vista === v.id
+                ? "bg-crema text-noche shadow-[0_1px_2px_rgba(0,0,0,.25)]"
+                : "text-white/70 hover:text-white hover:bg-white/5"
             }`}
           >
             {v.label}
@@ -60,15 +65,17 @@ export function HeroPhone() {
         ))}
       </div>
 
-      <div ref={wrap} className="relative mt-6 w-full flex justify-center">
-        <div className="absolute inset-x-10 top-10 bottom-10 rounded-full bg-ambar/10 blur-3xl" aria-hidden />
+      {/* El resplandor ámbar es un degradado, no un desenfoque: una caja de
+          este tamaño con `blur` se repinta en cada cuadro y aquí no hay nada
+          que repintar. */}
+      <div ref={wrap} className="halo-ambar relative mt-6 w-full flex justify-center">
         {VISTAS.map((v) => (
-          <div key={v.id} className={`relative ${vista === v.id ? "" : "hidden"}`}>
+          <div key={v.id} className={`sobre-luz ${vista === v.id ? "" : "hidden"}`}>
             <IPhone src={appUrl(v.path)} title={`App de cadencia: ${v.label}`} statusBg={v.bg} statusFg={v.fg} scale={scale} />
           </div>
         ))}
       </div>
-      <p className="mt-4 text-sm text-white/60 text-center">Es la app real con datos de demostración. Tócala.</p>
+      <p className="mt-4 text-[15px] text-white/75 text-center">Es la app real con datos de demostración. Tócala.</p>
     </div>
   );
 }

@@ -6,12 +6,33 @@
   --noche-2: #22324f;
   --ambar: #e39b2e;
   --ambar-soft: #f8e6c6;
-  --crema: #f7f5f0;
+  --crema: #f7f6f2;
   --pizarra: #5b6475;
   --linea: #e4e0d6;
   --blanco: #ffffff;
   --exito: #2f7d5b;
   --alerta: #b4452f;
+
+  /* --- Superficies, radios, sombras y movimiento ---------------------
+     Viven aquí y no en cada pantalla: si el acabado se decide en veinte
+     lugares, a la tercera semana hay veinte acabados. */
+
+  /* El azul se apaga un poco hacia abajo. Es casi imperceptible de cerca y
+     es lo que hace que una sección oscura no se lea como una plasta. */
+  --noche-bajo: #101b2e;
+
+  --r-control: 16px;   /* botones y campos */
+  --r-tarjeta: 24px;   /* tarjetas */
+  --r-bloque: 32px;    /* bloques grandes */
+
+  /* Dos sombras, no diez. La primera para apoyar una tarjeta en el papel;
+     la segunda para lo que de verdad flota. */
+  --sombra-tarjeta: 0 1px 2px rgba(22, 35, 58, .04), 0 10px 28px -18px rgba(22, 35, 58, .20);
+  --sombra-alta: 0 2px 6px rgba(22, 35, 58, .06), 0 28px 56px -28px rgba(22, 35, 58, .30);
+
+  --t-rapida: 160ms;
+  --t-media: 200ms;
+  --curva: cubic-bezier(.2, .8, .2, 1);
 
   /* Variables de marca del negocio (se sobreescriben por local) */
   --biz: var(--noche);
@@ -37,6 +58,35 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+}
+
+/* Barras de desplazamiento discretas, sin dejar de existir: el pulgar se ve
+   y se agarra, pero no le roba atención a la pantalla del teléfono de la
+   portada, que es donde se mira. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(22, 35, 58, .22) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(22, 35, 58, .22);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(22, 35, 58, .38);
+}
+
+/* Que siempre se vea dónde está el teclado. */
+:focus-visible {
+  outline: 3px solid var(--ambar);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 body {
@@ -166,6 +216,155 @@ textarea.input { height: auto; padding: 14px 16px; }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
+}
+
+/* =====================================================================
+   Acabado de la portada
+   =====================================================================
+   Todo es decorativo y nada captura clics. Se hace con degradados y no
+   con desenfoques: un `blur` grande sobre una caja grande se repinta en
+   cada cuadro, y aquí no hay nada que repintar. */
+
+/* El azul no es plano: se apaga hacia abajo. */
+.fondo-noche {
+  background: linear-gradient(180deg, var(--noche) 0%, var(--noche-bajo) 100%);
+}
+
+/* Las capas de luz. El contenido va encima con `.sobre-luz`. */
+.luz-hero::before,
+.halo-ambar::before,
+.halo-cierre::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Portada: una luz azul grisácea que entra por arriba a la izquierda. */
+.luz-hero::before {
+  background: radial-gradient(60% 55% at 12% 0%, rgba(160, 185, 220, .13), transparent 70%);
+}
+
+/* Y un resplandor ámbar detrás del teléfono, sin bordes que se noten. */
+.halo-ambar::before {
+  background: radial-gradient(42% 46% at 50% 44%, rgba(227, 155, 46, .20), rgba(227, 155, 46, .06) 55%, transparent 76%);
+}
+
+/* El mismo idioma en el bloque de cierre, más bajito. */
+.halo-cierre::before {
+  background: radial-gradient(45% 70% at 88% 6%, rgba(227, 155, 46, .22), rgba(227, 155, 46, .05) 55%, transparent 78%);
+}
+
+.sobre-luz {
+  position: relative;
+  z-index: 1;
+}
+
+/* Grano finísimo, solo sobre azul. Quita el aire de degradado digital sin
+   que nadie sepa por qué. Al 1.6% no se ve: se nota si se quita. */
+.grano::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .016;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='r'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23r)'/></svg>");
+}
+
+/* ---------- Tarjetas ---------- */
+.tarjeta {
+  border-radius: var(--r-tarjeta);
+  background: var(--blanco);
+  border: 1px solid var(--linea);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+/* La misma tarjeta, en marfil: para cuando el fondo de la sección ya es
+   blanco y una tarjeta blanca se perdería en él. La alternancia clara es lo
+   que ordena la página y no conviene borrarla por unificar. */
+.tarjeta-crema {
+  border-radius: var(--r-tarjeta);
+  background: var(--crema);
+  border: 1px solid var(--linea);
+}
+
+/* Sobre azul: una diferencia mínima de luz entre arriba y abajo, y el borde
+   de arriba apenas encendido, como si la luz viniera de ahí. */
+.tarjeta-oscura {
+  border-radius: var(--r-tarjeta);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .018));
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-top-color: rgba(255, 255, 255, .17);
+}
+
+/* ---------- Botones ---------- */
+/* Se nombran las propiedades que se mueven. `transition: all` también anima
+   lo que uno no sabe que existe, y eso se paga en cuadros perdidos. */
+.cta {
+  border-radius: var(--r-control);
+  transition:
+    background-color var(--t-rapida) var(--curva),
+    border-color var(--t-rapida) var(--curva),
+    box-shadow var(--t-media) var(--curva),
+    color var(--t-rapida) var(--curva),
+    transform var(--t-rapida) var(--curva);
+}
+.cta:hover {
+  transform: translateY(-1px);
+}
+.cta:active {
+  transform: translateY(0);
+}
+
+.cta-ambar {
+  background: var(--ambar);
+  color: var(--noche);
+  box-shadow: 0 1px 2px rgba(22, 35, 58, .18), 0 12px 24px -14px rgba(227, 155, 46, .7);
+}
+.cta-ambar:hover {
+  background: #eaa53c;
+  box-shadow: 0 2px 4px rgba(22, 35, 58, .2), 0 18px 32px -14px rgba(227, 155, 46, .8);
+}
+
+.cta-contorno {
+  border: 1px solid rgba(255, 255, 255, .25);
+  color: #fff;
+}
+.cta-contorno:hover {
+  border-color: rgba(255, 255, 255, .5);
+  background: rgba(255, 255, 255, .06);
+}
+
+/* ---------- Preguntas frecuentes ---------- */
+.faq-signo {
+  transition:
+    transform var(--t-media) var(--curva),
+    background-color var(--t-rapida) var(--curva),
+    border-color var(--t-rapida) var(--curva);
+}
+details[open] > summary .faq-signo {
+  transform: rotate(45deg);
+  background: var(--noche);
+  border-color: var(--noche);
+  color: #fff;
+}
+details > summary:hover .faq-signo {
+  border-color: var(--pizarra);
+}
+.faq-cuerpo {
+  animation: faq-abre var(--t-media) var(--curva) both;
+}
+@keyframes faq-abre {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cta:hover, .cta:active { transform: none; }
+  .faq-cuerpo { animation: none; }
+  .faq-signo { transition: none; }
 }
 
 /* Al imprimir "Tu stand", solo sale el cartelito */
