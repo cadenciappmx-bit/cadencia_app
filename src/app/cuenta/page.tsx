@@ -9,7 +9,6 @@ import { codigoGuardado, guardarCodigo } from "@/lib/codigo-alta";
 import { useStore } from "@/lib/store";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { Pantalla } from "@/components/ui/Cabecera";
-import { CargaMarca } from "@/components/brand/CargaMarca";
 import { IconArrow, IconLock, IconMail, IconEye, IconEyeOff, IconKey } from "@/components/ui/icons";
 
 type Vista = "entrar" | "registro" | "olvide" | "nueva";
@@ -27,9 +26,10 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
   const [codigo, setCodigo] = useState("");
   const [busy, setBusy] = useState(false);
   const [verPass, setVerPass] = useState(false);
-  // Credenciales buenas: de aquí al panel hay una carga real (el negocio,
-  // sus clientes, sus visitas). En vez de dejar el botón diciendo "Un
-  // momento…", la marca se arma mientras tanto y el panel abre ya hecho.
+  // Credenciales buenas: el botón se queda trabajando hasta que esta pantalla
+  // desaparece, y la marca que se arma mientras se prepara el panel la pone
+  // el panel mismo. Una sola pantalla de entrada, sin que la secuencia se
+  // reinicie a la mitad del camino.
   const [entrando, setEntrando] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState(sp.confirmado === "1" ? "¡Correo confirmado! Ya puedes entrar." : "");
@@ -64,7 +64,13 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
     if (vista === "entrar") {
       const r = await signIn(mail, pass);
       if (!r.ok) setError(r.reason);
-      else setEntrando(true);
+      else {
+        // Sin apagar el botón: lo siguiente que pasa es que esta pantalla se
+        // va, y un botón que vuelve a decir "Entrar" por un cuadro se lee
+        // como que no pasó nada.
+        setEntrando(true);
+        return;
+      }
     } else if (vista === "registro") {
       // Crear cuenta también pide el código de cadencia: si no, cualquiera se
       // registra y la puerta del alta solo estorba al que sí fue invitado.
@@ -192,13 +198,13 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
         )}
         <button
           type="submit"
-          disabled={busy || (pideCodigo && codigo.length !== 6)}
-          aria-busy={busy}
+          disabled={busy || entrando || (pideCodigo && codigo.length !== 6)}
+          aria-busy={busy || entrando}
           className="boton boton-principal w-full h-15 text-lg !h-[60px]"
         >
-          {busy ? <span className="rueda" aria-hidden /> : null}
-          {busy ? "Un momento…" : boton[vista]}
-          {!busy && <IconArrow size={20} />}
+          {busy || entrando ? <span className="rueda" aria-hidden /> : null}
+          {busy || entrando ? "Un momento…" : boton[vista]}
+          {!busy && !entrando && <IconArrow size={20} />}
         </button>
       </form>
 
@@ -231,9 +237,7 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
         )}
       </div>
 
-      {/* Se queda puesta hasta que esta pantalla se desmonta, que es cuando
-          el panel ya tomó su lugar. */}
-      {entrando && <CargaMarca listo={false} noche mensaje="Preparando tu panel…" />}
+
     </Shell>
   );
 }

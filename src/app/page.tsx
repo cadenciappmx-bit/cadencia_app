@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { Logo, LogoMark } from "@/components/brand/Logo";
+import { CargaMarca, useCarga } from "@/components/brand/CargaMarca";
 import { HeroPhone } from "@/components/landing/HeroPhone";
 import { GIROS, unidadPlural } from "@/lib/giros";
 import { supabaseConfigured } from "@/lib/supabase/client";
@@ -37,11 +38,18 @@ export default function Home() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menu]);
 
+  const entrando = useCarga(true, undefined, "portada");
+
   return (
     // La portada es la cara pública de cadencia: no sigue el tema que el
     // dueño eligió para su panel, igual que un folleto impreso no cambia de
     // color porque quien lo lee tenga el teléfono en oscuro.
     <div className="siempre-claro flex-1 !bg-crema text-noche">
+      {/* Lo primero que se ve al llegar: la marca armándose. La portada no
+          tiene datos que esperar, así que aquí el tiempo lo pone la propia
+          secuencia —entrar, no esperar—. Y solo en la primera carga: volver
+          desde el panel no vuelve a pasar por la puerta. */}
+      {entrando && <CargaMarca listo />}
       {/* ---------- Portada ---------- */}
       <header className="fondo-noche luz-hero grano relative overflow-hidden text-white">
         <div className="sobre-luz max-w-6xl mx-auto px-4 sm:px-8">

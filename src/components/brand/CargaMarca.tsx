@@ -1,37 +1,59 @@
 "use client";
 
-// La pantalla de carga de cadencia: la "C" de puntos armándose.
+// La pantalla de entrada de cadencia: la "C" de puntos armándose.
 //
-// Es un solo componente para los tres momentos en que aparece —abrir la app,
-// entrar al panel después de iniciar sesión, y abrir el registro del local—,
-// porque tres implementaciones del mismo gesto son, a la tercera semana, tres
-// gestos distintos.
+// Es un solo componente para los cuatro momentos en que aparece —abrir la
+// portada, abrir la app, entrar al panel después de iniciar sesión y abrir el
+// registro del local—, porque cuatro implementaciones del mismo gesto son, a
+// la tercera semana, cuatro gestos distintos.
 //
-// La geometría no se reinventa: los puntos se calculan con la misma fórmula
-// que LogoMark (mismo centro, mismo radio, mismos ángulos, mismos tamaños).
-// Lo único que agrega la animación es *cuándo* aparece cada uno.
+// La geometría no se reinventa: los puntos los da `puntosDelLogo`, los mismos
+// cinco que dibuja el logotipo de la cabecera. Lo único que agrega la
+// animación es *cuándo* aparece cada uno.
 //
-// Dos reglas que parecen detalles y no lo son:
+// Tres reglas que parecen detalles y no lo son:
 //
-//   · Se queda hasta que los datos están, pero nunca menos de lo que tarda
-//     en leerse. Sin ese mínimo, una carga rápida es un parpadeo —peor que
-//     no poner nada—; con un máximo artificial, es una espera inventada.
-//   · No se muestra esqueleto antes. El esqueleto sirve para una pantalla
-//     que ya conoces; esto es la puerta de entrada.
+//   · Se queda el tiempo que tarda en leerse, aunque los datos ya estén. No
+//     es una espera inventada: es la entrada, y una entrada que parpadea no
+//     es una entrada. Si los datos tardan más, se queda más.
+//   · No se muestra esqueleto antes. El esqueleto sirve para una pantalla que
+//     ya conoces; esto es la puerta.
+//   · Solo sale la primera vez en cada carga de la página. Volver a la
+//     portada desde el panel no es entrar: es regresar.
 
 import { useEffect, useRef, useState } from "react";
+import { puntosDelLogo } from "@/components/brand/Logo";
 
-/** Los siete puntos del símbolo, con la fórmula del logotipo. */
-function puntos() {
-  const n = 7;
-  const R = 34;
-  return Array.from({ length: n }, (_, i) => {
-    const t = i / (n - 1);
-    const ang = ((48 + t * 264) * Math.PI) / 180;
-    const r = 4.2 + t * 8.6;
-    const round = (v: number) => Math.round(v * 100) / 100;
-    return { x: round(50 + R * Math.cos(ang)), y: round(50 - R * Math.sin(ang)), r: round(r), sello: i === n - 1 };
-  });
+/** Lo que dura la secuencia completa, hasta que el destello se apaga.
+ *  Vive aquí y no repartido en el CSS para que el mínimo y la animación no se
+ *  desincronicen: si uno dura menos que la otra, se ve cortada. */
+export const DURA_LA_MARCA = 1700;
+
+/** Desde cuándo se cuenta el tiempo de esta pantalla.
+ *
+ *  La animación la mueve el CSS, y el CSS arranca cuando el navegador pinta
+ *  —no cuando React hidrata—. Si el reloj de salida arrancara al montar, la
+ *  pantalla duraría lo suyo *más* lo que haya tardado la hidratación, y en un
+ *  teléfono lento eso son otros ochocientos milisegundos de logo.
+ *
+ *  Por eso, si esto se monta junto con la página, el origen es la carga; y si
+ *  se monta después (al navegar dentro de la app), el origen es el montaje,
+ *  que es cuando empieza la animación. */
+function origenDelTiempo(): number {
+  try {
+    const desdeLaCarga = performance.now();
+    return desdeLaCarga < 1500 ? 0 : desdeLaCarga;
+  } catch {
+    return 0;
+  }
+}
+
+function yaPasaron(origen: number): number {
+  try {
+    return performance.now() - origen;
+  } catch {
+    return 0;
+  }
 }
 
 export function CargaMarca({
@@ -40,11 +62,11 @@ export function CargaMarca({
   /** Un recado discreto. Solo sale si la espera llega a justificarlo. */
   mensaje,
   /** A partir de cuándo una espera "se justifica". */
-  recadoMs = 1500,
+  recadoMs = 2800,
   /** Sobre azul, para cuando la pantalla que viene detrás también lo es. */
   noche,
-  /** Lo mínimo que se queda en pantalla, para que no sea un parpadeo. */
-  minimoMs = 1150,
+  /** Lo mínimo que se queda en pantalla. */
+  minimoMs = DURA_LA_MARCA,
   /** Qué hacer cuando ya se fue del todo (para desmontarla). */
   alSalir,
 }: {
@@ -56,14 +78,13 @@ export function CargaMarca({
   alSalir?: () => void;
 }) {
   const [yendose, setYendose] = useState(false);
-  // El recado no sale de entrada: sale cuando la espera se hace larga. Si
-  // saliera siempre, diría "esto tarda" también cuando no tarda.
   const [tardando, setTardando] = useState(false);
-  // La hora de nacimiento se apunta en un efecto y no al pintar: leer el
-  // reloj durante el render no es puro y React lo marca con razón.
-  const nacio = useRef<number | null>(null);
+
+  // El origen se apunta en un efecto y no al pintar: leer el reloj durante
+  // el render no es puro y React lo marca con razón.
+  const origen = useRef<number | null>(null);
   useEffect(() => {
-    nacio.current = Date.now();
+    origen.current = origenDelTiempo();
   }, []);
 
   useEffect(() => {
@@ -74,7 +95,7 @@ export function CargaMarca({
 
   useEffect(() => {
     if (!listo) return;
-    const falta = Math.max(0, minimoMs - (Date.now() - (nacio.current ?? Date.now())));
+    const falta = Math.max(0, minimoMs - yaPasaron(origen.current ?? 0));
     const t = setTimeout(() => setYendose(true), falta);
     return () => clearTimeout(t);
   }, [listo, minimoMs]);
@@ -83,9 +104,12 @@ export function CargaMarca({
   // cuadro del desvanecido se corta en seco.
   useEffect(() => {
     if (!yendose || !alSalir) return;
-    const t = setTimeout(alSalir, 320);
+    const t = setTimeout(alSalir, 340);
     return () => clearTimeout(t);
   }, [yendose, alSalir]);
+
+  const puntos = puntosDelLogo();
+  const sello = puntos[puntos.length - 1];
 
   return (
     <div
@@ -96,19 +120,25 @@ export function CargaMarca({
       aria-busy={!listo}
     >
       <div className="sobre-luz flex flex-col items-center gap-4 px-6 text-center">
-        <svg width={88} height={88} viewBox="0 0 100 100" aria-hidden="true">
-          {puntos().map((d, i) => (
-            <circle
-              key={i}
-              cx={d.x}
-              cy={d.y}
-              r={d.r}
-              fill={d.sello ? "var(--ambar)" : "currentColor"}
-              className={d.sello ? "carga-sello" : "carga-punto"}
-              style={d.sello ? undefined : ({ "--i": i } as React.CSSProperties)}
-            />
-          ))}
-        </svg>
+        <span className="carga-simbolo">
+          <svg width={96} height={96} viewBox="0 0 100 100" aria-hidden="true">
+            {puntos.map((d, i) => (
+              <circle
+                key={i}
+                cx={d.x}
+                cy={d.y}
+                r={d.r}
+                fill={d.sello ? "var(--ambar)" : "currentColor"}
+                className={d.sello ? "carga-sello" : "carga-punto"}
+                style={d.sello ? undefined : ({ "--i": i } as React.CSSProperties)}
+              />
+            ))}
+          </svg>
+          {/* El destello: una luz que sale del punto ámbar cuando el símbolo
+              queda cerrado. Es ámbar y no blanca porque sobre marfil una luz
+              blanca no se vería, y porque ese punto es la marca. */}
+          <span className="carga-destello" style={{ left: `${sello.x}%`, top: `${sello.y}%` }} aria-hidden />
+        </span>
 
         <span className="carga-palabra text-[26px] font-bold tracking-[-.03em] leading-none">cadencia</span>
 
@@ -121,21 +151,28 @@ export function CargaMarca({
   );
 }
 
+// Qué entradas ya se vieron en esta carga de la página.
+const yaVistas = new Set<string>();
+
 /**
- * ¿Sigue haciendo falta la pantalla de carga?
+ * ¿Sigue haciendo falta la pantalla de entrada?
  *
  * Devuelve `true` hasta que los datos están y además pasó el mínimo. Se usa
  * para dejar de montarla; la animación de salida la maneja ella misma.
+ *
+ * `llave` marca una entrada que solo se enseña una vez por carga de página:
+ * volver a la portada desde el panel no la vuelve a disparar.
  */
-export function useCarga(listo: boolean, minimoMs = 1100) {
-  const [mostrar, setMostrar] = useState(true);
-  const nacio = useRef<number | null>(null);
+export function useCarga(listo: boolean, minimoMs = DURA_LA_MARCA, llave?: string) {
+  const [mostrar, setMostrar] = useState(() => !llave || !yaVistas.has(llave));
+  const origen = useRef<number | null>(null);
   useEffect(() => {
-    nacio.current = Date.now();
-  }, []);
+    origen.current = origenDelTiempo();
+    if (llave) yaVistas.add(llave);
+  }, [llave]);
   useEffect(() => {
     if (!listo) return;
-    const falta = Math.max(0, minimoMs - (Date.now() - (nacio.current ?? Date.now()))) + 340;
+    const falta = Math.max(0, minimoMs - yaPasaron(origen.current ?? 0)) + 360;
     const t = setTimeout(() => setMostrar(false), falta);
     return () => clearTimeout(t);
   }, [listo, minimoMs]);

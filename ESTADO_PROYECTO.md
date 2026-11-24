@@ -46,13 +46,18 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - **Cinco tamaños de texto con nombre** —`titulo-pantalla`, `titulo-bloque`, `titulo-seccion`,
   `cuerpo`, `menudo`, más `cifra` y `rotulo`— y ninguna pantalla inventa el suyo. Conforme crece la
   letra el interlineado se cierra y las letras se juntan.
-- **La pantalla de carga de la marca** (`CargaMarca`): los siete puntos del símbolo apareciendo en
-  orden, el ámbar al final con su escala, la palabra subiendo tres pixeles, y después un latido
-  lento en el punto ámbar mientras se espera. La geometría es la misma fórmula del logotipo: nada
-  rota, nada se deforma. Sale en los tres momentos en que de verdad hay una carga —abrir la app,
-  entrar al panel tras iniciar sesión, y abrir el registro del local— y no antes de ella hay
-  esqueleto. Se queda hasta que los datos están, con un mínimo para que no sea un parpadeo, y el
-  recado ("Preparando tu espacio…") solo sale si la espera pasa de un segundo y medio.
+- **La pantalla de entrada de la marca** (`CargaMarca`): los cinco puntos del símbolo apareciendo
+  en orden, el ámbar al final con su escala, la palabra subiendo tres pixeles y, al cerrarse la
+  "C", un destello ámbar que sale de ese punto. Después, si todavía se espera, el punto late
+  despacio. La geometría no se copia: la da `puntosDelLogo`, la misma que dibuja el logotipo de la
+  cabecera, así que el símbolo que se arma y el que está arriba son el mismo. Sale en cuatro
+  momentos —abrir la portada, abrir la app, entrar al panel tras iniciar sesión y abrir el registro
+  del local— y nunca con esqueleto antes. Dura **1.7 s contados desde que arranca la página**, no
+  desde que React hidrata: la animación la mueve el CSS, que empieza al pintar, y si el reloj de
+  salida arrancara al montar, en un teléfono lento la entrada duraría casi un segundo de más. En la
+  portada va dentro del HTML del servidor para que sea lo primero que se ve, con un `<noscript>`
+  que la esconde si no hay JavaScript, y solo sale una vez por carga de página: volver desde el
+  panel no es entrar, es regresar.
 - **El cambio de tema, en la primera pantalla:** un botón de sol/luna en la cabecera del panel y en
   la de las páginas sueltas. Las tres opciones (claro, oscuro, el del sistema) siguen en Ajustes.
 

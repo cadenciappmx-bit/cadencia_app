@@ -36,6 +36,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Antes del primer pintado: si eligió oscuro, que nunca vea el
             destello blanco de la pantalla clara. */}
         <script dangerouslySetInnerHTML={{ __html: GUION_TEMA }} />
+        {/* La pantalla de entrada viene ya en el HTML, para que sea lo
+            primero que se vea y no aparezca encima a medio camino. Si no hay
+            JavaScript, nadie la va a quitar: mejor que ni salga. */}
+        <noscript>
+          <style>{`.carga-marca{display:none!important}`}</style>
+        </noscript>
       </head>
       <body className="min-h-full flex flex-col">
         <StoreProvider>

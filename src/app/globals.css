@@ -412,6 +412,8 @@ h1, h2, h3 {
    fondo oscuro no lo lee ninguna cámara, y el cartel del stand se imprime
    en papel blanco pase lo que pase. */
 .siempre-claro {
+  --fondo: var(--crema);
+  --fondo-hondo: var(--crema-honda);
   --superficie: var(--blanco);
   --superficie-2: var(--crema);
   --superficie-alta: var(--blanco);
@@ -1232,12 +1234,26 @@ details > summary:hover .faq-signo { border-color: var(--pizarra); }
   pointer-events: none;
 }
 
+/* El símbolo, con sitio para el destello. */
+.carga-simbolo {
+  position: relative;
+  display: block;
+  line-height: 0;
+  animation: respira 640ms var(--curva) 940ms both;
+}
+/* Al encenderse el destello, el símbolo toma aire: tres centésimas de
+   escala, lo justo para que la luz se sienta que sale de ahí. */
+@keyframes respira {
+  0%, 100% { transform: scale(1); }
+  40%      { transform: scale(1.035); }
+}
+
 /* Los puntos, uno tras otro. El retraso lo pone cada círculo con --i. */
 .carga-punto {
   transform-box: fill-box;
   transform-origin: center;
-  animation: punto-entra 260ms var(--curva) both;
-  animation-delay: calc(var(--i) * 60ms);
+  animation: punto-entra 300ms var(--curva) both;
+  animation-delay: calc(var(--i) * 110ms);
 }
 @keyframes punto-entra {
   from { opacity: 0; transform: scale(.35); }
@@ -1250,8 +1266,8 @@ details > summary:hover .faq-signo { border-color: var(--pizarra); }
   transform-box: fill-box;
   transform-origin: center;
   animation:
-    sello-entra 400ms var(--curva) 480ms both,
-    sello-late 1.9s ease-in-out 1000ms infinite;
+    sello-entra 440ms var(--curva) 600ms both,
+    sello-late 1.9s ease-in-out 1800ms infinite;
 }
 @keyframes sello-entra {
   0%   { opacity: 0; transform: scale(.3); }
@@ -1265,9 +1281,27 @@ details > summary:hover .faq-signo { border-color: var(--pizarra); }
   50%      { opacity: .5; }
 }
 
+/* El destello: una luz ámbar que sale del punto que cierra la "C", justo
+   cuando el símbolo queda armado. Es la firma de la marca encendiéndose. */
+.carga-destello {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ambar) 72%, transparent) 0%, color-mix(in srgb, var(--ambar) 22%, transparent) 42%, transparent 72%);
+  animation: destello-marca 700ms var(--curva-suave) 940ms both;
+}
+@keyframes destello-marca {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(.3); }
+  30%  { opacity: .9; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.8); }
+}
+
 /* La palabra: aparece y sube tres pixeles. */
 .carga-palabra {
-  animation: palabra-entra 320ms var(--curva) 720ms both;
+  animation: palabra-entra 340ms var(--curva) 900ms both;
 }
 @keyframes palabra-entra {
   from { opacity: 0; transform: translateY(6px); }
@@ -1279,14 +1313,23 @@ details > summary:hover .faq-signo { border-color: var(--pizarra); }
   animation: palabra-entra 300ms var(--curva) 60ms both;
 }
 
+/* Al salir, la marca se va un pelo hacia arriba: se siente que da paso a lo
+   que viene, en vez de desaparecer. */
+.carga-marca[data-yendose="si"] .sobre-luz {
+  transform: translateY(-6px) scale(.98);
+  transition: transform var(--t-modal) var(--curva-suave);
+}
+
 /* Con movimiento reducido no hay secuencia: está el logotipo, completo y
    quieto, desde el primer cuadro. Quien pidió menos movimiento no pidió
    menos información. */
 @media (prefers-reduced-motion: reduce) {
-  .carga-punto, .carga-sello, .carga-palabra, .carga-recado {
+  .carga-punto, .carga-sello, .carga-palabra, .carga-recado, .carga-simbolo {
     animation: none;
     opacity: 1;
     transform: none;
   }
+  .carga-destello { display: none; }
+  .carga-marca[data-yendose="si"] .sobre-luz { transform: none; transition: none; }
   .carga-marca { transition: opacity 1ms linear, visibility 1ms; }
 }
