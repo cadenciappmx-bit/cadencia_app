@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
-import { avisoCartera, panelMetrics, relDays, staffReport, todayView, type CustomerStats } from "@/lib/analytics";
+import { avisoCartera, panelMetrics, porSucursal, relDays, staffReport, todayView, type CustomerStats } from "@/lib/analytics";
 import { saldoTexto } from "@/lib/giros";
 import type { Business, ContactReason } from "@/lib/types";
 import { Avatar, PageTitle, Section, SegmentBadge } from "@/components/panel/bits";
@@ -29,9 +29,15 @@ export default function HoyPage() {
   // Una sola marca de tiempo por pintada, para saber si la promo sigue viva.
   const [ahora] = useState(() => Date.now());
   const now = useMemo(() => new Date(), []);
-  const t = useMemo(() => todayView(db, now), [db, now]);
-  const m = useMemo(() => panelMetrics(db, now), [db, now]);
-  const flagged = useMemo(() => staffReport(db, now).filter((s) => s.flagged), [db, now]);
+  // Con sucursales, el tablero se puede mirar de un local a la vez. Un
+  // encargado no elige: las reglas de la base ya le dieron solo lo suyo.
+  const sucursales = (db.business.sucursales ?? []).filter((x) => x.activa);
+  const esDueno = (db.business.rol ?? "dueno") === "dueno";
+  const [suc, setSuc] = useState<string | null>(null);
+  const vista = useMemo(() => porSucursal(db, suc), [db, suc]);
+  const t = useMemo(() => todayView(vista, now), [vista, now]);
+  const m = useMemo(() => panelMetrics(vista, now), [vista, now]);
+  const flagged = useMemo(() => staffReport(vista, now).filter((s) => s.flagged), [vista, now]);
 
   const fecha = now.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
   const pendientes =
@@ -55,6 +61,24 @@ export default function HoyPage() {
             {flagged.map((s) => `${s.name} lleva ${s.today} (su promedio es ${s.avgDaily})`).join("; ")}. Revisa el detalle en Análisis.
           </span>
         </Link>
+      )}
+
+      {esDueno && sucursales.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 mb-4">
+          {[{ id: null as string | null, name: "Todas" }, ...sucursales].map((x) => (
+            <button
+              key={x.id ?? "todas"}
+              type="button"
+              onClick={() => setSuc(x.id)}
+              aria-pressed={suc === x.id}
+              className={`h-10 px-4 rounded-full border font-semibold text-sm whitespace-nowrap ${
+                suc === x.id ? "bg-noche text-white border-noche" : "bg-white border-linea"
+              }`}
+            >
+              {x.name}
+            </button>
+          ))}
+        </div>
       )}
 
       {/* Pulso rápido */}

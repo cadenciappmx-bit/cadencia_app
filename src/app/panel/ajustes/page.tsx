@@ -13,6 +13,8 @@ import { PageTitle } from "@/components/panel/bits";
 import {
   LoyaltyEditor, MessagesEditor, NumField, RulesEditor, StaffEditor, StepDatos, StepMarca, StepMenu, StepWifi,
 } from "@/components/business/editors";
+import { SucursalesEditor } from "@/components/business/SucursalesEditor";
+import { AccesosEditor } from "@/components/business/AccesosEditor";
 import { IconCheck } from "@/components/ui/icons";
 import { RemoteStaffEditor } from "@/components/panel/RemoteStaffEditor";
 import { StandQR } from "@/components/panel/StandQR";
@@ -26,6 +28,8 @@ const TABS = [
   { id: "pagina", label: "Página" },
   { id: "mensajes", label: "Mensajes" },
   { id: "personal", label: "Personal" },
+  { id: "sucursales", label: "Sucursales" },
+  { id: "accesos", label: "Accesos" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -53,7 +57,14 @@ export default function AjustesPage() {
   }
 
   const up = (p: Partial<Business>) => setDraft((d) => ({ ...d, ...p }));
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  // Las sucursales, el personal y el rol se guardan solos, en sus tablas: no
+  // son parte del borrador y no pueden contar como "cambios sin guardar".
+  const soloLoDelBorrador = (x: Business) => {
+    const { sucursales, staffMembers, staff, rol, miSucursal, ...resto } = x;
+    void sucursales; void staffMembers; void staff; void rol; void miSucursal;
+    return resto;
+  };
+  const dirty = JSON.stringify(soloLoDelBorrador(draft)) !== JSON.stringify(soloLoDelBorrador(saved));
   const earningChanged = !sameEarning(saved.loyalty, draft.loyalty);
 
   const stats = useMemo(() => allStats(db), [db]);
@@ -172,6 +183,8 @@ export default function AjustesPage() {
       )}
       {tab === "mensajes" && <MessagesEditor b={draft} up={up} />}
       {tab === "personal" && (appMode === "dueno" ? <RemoteStaffEditor /> : <StaffEditor b={draft} up={up} />)}
+      {tab === "sucursales" && <SucursalesEditor b={draft} up={up} />}
+      {tab === "accesos" && <AccesosEditor />}
 
       {/* Confirmación al cambiar de mecánica */}
       {confirming && (

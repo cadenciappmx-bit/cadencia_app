@@ -142,7 +142,23 @@ export interface Business {
   loyalty: LoyaltyConfig;
   rules: AntiFraudRules;
   staff: string[];
-  staffMembers?: { id: string; name: string }[]; // en modo real: personal con PIN
+  staffMembers?: { id: string; name: string; sucursalId?: string }[]; // en modo real: personal con PIN
+  // Los locales de este negocio. Vacío o uno solo = un negocio de un local,
+  // que es como nacen todos.
+  sucursales?: Sucursal[];
+  // Quién está mirando: el dueño ve todo; un encargado, lo de su sucursal.
+  rol?: "dueno" | "gerente";
+  miSucursal?: string;
+  // Cómo trabajan entre ellas. Lo elige el dueño, porque no hay una respuesta
+  // buena para todos: una cadena propia y una franquicia quieren lo contrario.
+  sucursal?: {
+    // Quién puede sellar: cualquiera a cualquier cliente, o cada quien a los
+    // que atendió primero.
+    sellar: "todas" | "propias";
+    // Un cliente que va a las dos, ¿sale en las listas de ambas o solo en la
+    // de donde lo atendieron la primera vez?
+    cliente: "ambas" | "primera";
+  };
   // Solo pruebas: el código de verificación del cliente se muestra en pantalla
   // en lugar de enviarse por SMS/WhatsApp. Quitarlo antes de abrir a clientes reales.
   modoDemo?: boolean;
@@ -218,10 +234,19 @@ export interface Aviso {
   apple?: number;
 }
 
+export interface Sucursal {
+  id: string;
+  name: string;
+  address?: string;
+  coords?: { lat: number; lng: number };
+  activa: boolean;
+}
+
 export interface Visit {
   id: string;
   customerId: string;
   at: string;
+  sucursalId?: string;
   spent?: number;
   stamps: number; // lo ganado: sellos, puntos o centavos de cashback
   staff: string;
@@ -258,6 +283,8 @@ export interface Customer {
   // Premios de tramo ya entregados en esta tarjeta (las visitas en que caen).
   // Se reinician cuando la tarjeta se cierra.
   premiosUsados?: number[];
+  // Dónde lo atendieron la primera vez.
+  sucursalId?: string;
   // El aviso que hoy lleva SU tarjeta, solo suya ("te falta un sello"). Gana
   // sobre la promo general del negocio: lo personal interesa más.
   aviso?: { texto: string; hasta: string; enviado: string };

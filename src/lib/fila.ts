@@ -11,10 +11,12 @@ export type Fila = Record<string, any>;
 export interface StaffMember {
   id: string;
   name: string;
+  sucursalId?: string;
 }
 
 // Campos de Business que tienen columna propia; el resto va en "config".
-const PROPIOS = ["id", "slug", "name", "giro", "loyalty", "rules", "packages", "staff", "staffMembers", "createdAt", "zona"] as const;
+const PROPIOS = ["id", "slug", "name", "giro", "loyalty", "rules", "packages", "staff", "staffMembers",
+                 "createdAt", "zona", "sucursales", "rol", "miSucursal"] as const;
 
 export function businessToRow(b: Business) {
   const config: Fila = { ...b };
@@ -25,7 +27,7 @@ export function businessToRow(b: Business) {
            ...(b.zona ? { zona_horaria: b.zona } : {}) };
 }
 
-export function rowToBusiness(r: Fila, staff: StaffMember[] = []): Business {
+export function rowToBusiness(r: Fila, staff: StaffMember[] = [], extra: Partial<Business> = {}): Business {
   const config = (r.config ?? {}) as Partial<Business>;
   return {
     ...(config as Business),
@@ -40,5 +42,6 @@ export function rowToBusiness(r: Fila, staff: StaffMember[] = []): Business {
     staffMembers: staff,
     zona: r.zona_horaria ?? undefined,
     createdAt: r.creado_en ?? new Date().toISOString(),
+    ...extra,
   };
 }

@@ -7,7 +7,7 @@ import { supabase } from "./supabase/client";
 import { rowToBusiness } from "./fila";
 import { DB_VERSION } from "./seed";
 import type {
-  ContactLog, Customer, CustomerPackage, FullDB, Redemption, Review, TapEvent, Visit,
+  ContactLog, Customer, CustomerPackage, FullDB, Redemption, Review, Sucursal, TapEvent, Visit,
 } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -30,12 +30,22 @@ const toCustomer = (r: Row): Customer => ({
   saldoCentavos: r.saldo_centavos ?? 0,
   premiosUsados: (r.premios_usados as number[]) ?? [],
   aviso: (r.aviso as Customer["aviso"]) ?? undefined,
+  sucursalId: r.sucursal_id ?? undefined,
+});
+
+const toSucursal = (r: Row): Sucursal => ({
+  id: r.id,
+  name: r.nombre,
+  address: r.direccion ?? undefined,
+  coords: r.lat != null && r.lng != null ? { lat: Number(r.lat), lng: Number(r.lng) } : undefined,
+  activa: r.activa ?? true,
 });
 
 const toVisit = (r: Row): Visit => ({
   id: r.id,
   customerId: r.cliente_id,
   at: r.en,
+  sucursalId: r.sucursal_id ?? undefined,
   spent: r.gasto == null ? undefined : Number(r.gasto),
   stamps: r.ganado,
   staff: r.personal_nombre,
@@ -101,9 +111,9 @@ async function all<T>(q: PromiseLike<{ data: T[] | null; error: { message: strin
 export async function loadOwnerData(activeId?: string): Promise<FullDB> {
   const sb = supabase();
   const since = new Date(Date.now() - 400 * 86_400_000).toISOString();
-  const [negocios, personal, clientes, visitas, canjes, paquetes, opiniones, contactos, toques] = await Promise.all([
+  const [negocios, personal, clientes, visitas, canjes, paquetes, opiniones, contactos, toques, sucursales, miembros] = await Promise.all([
     all<Row>(sb.from("negocios").select("*").order("creado_en")),
-    all<Row>(sb.from("personal").select("id, negocio_id, nombre, activo").eq("activo", true).order("creado_en")),
+    all<Row>(sb.from("personal").select("id, negocio_id, nombre, activo, sucursal_id").eq("activo", true).order("creado_en")),
     all<Row>(sb.from("clientes").select("*")),
     all<Row>(sb.from("visitas").select("*").gte("en", since).order("en")),
     all<Row>(sb.from("canjes").select("*").gte("en", since)),
@@ -111,10 +121,25 @@ export async function loadOwnerData(activeId?: string): Promise<FullDB> {
     all<Row>(sb.from("opiniones").select("*").gte("en", since)),
     all<Row>(sb.from("contactos").select("*").gte("en", since)),
     all<Row>(sb.from("toques").select("*").gte("en", new Date(Date.now() - 31 * 86_400_000).toISOString())),
+    all<Row>(sb.from("sucursales").select("*").order("creada_en")),
+    all<Row>(sb.from("miembros").select("negocio_id, rol, sucursal_id")),
   ]);
-  const businesses = negocios.map((n) =>
-    rowToBusiness(n, personal.filter((p) => p.negocio_id === n.id).map((p) => ({ id: p.id, name: p.nombre }))),
-  );
+  const businesses = negocios.map((n) => {
+    // El rol y la sucursal de quien está mirando: las reglas de la base solo
+    // le enseñan su propia fila de miembros, así que esto es suyo.
+    const yo = miembros.find((m) => m.negocio_id === n.id);
+    return rowToBusiness(
+      n,
+      personal
+        .filter((p) => p.negocio_id === n.id)
+        .map((p) => ({ id: p.id, name: p.nombre, sucursalId: p.sucursal_id ?? undefined })),
+      {
+        sucursales: sucursales.filter((s) => s.negocio_id === n.id).map(toSucursal),
+        rol: (yo?.rol as "dueno" | "gerente") ?? "dueno",
+        miSucursal: yo?.sucursal_id ?? undefined,
+      },
+    );
+  });
   return {
     version: DB_VERSION,
     activeBusinessId: businesses.find((b) => b.id === activeId)?.id ?? businesses[0]?.id ?? "",

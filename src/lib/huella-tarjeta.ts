@@ -13,6 +13,9 @@ export function huellaTarjeta(b: Business): string {
     b.avisoFijo ?? "",
     b.coords?.lat,
     b.coords?.lng,
+    // Las sucursales también: de ellas salen los puntos donde la tarjeta
+    // aparece al pasar cerca.
+    (b.sucursales ?? []).filter((s) => s.activa).map((s) => [s.name, s.coords?.lat, s.coords?.lng]),
     b.brand?.primary,
     b.brand?.onPrimary,
     b.brand?.accent,

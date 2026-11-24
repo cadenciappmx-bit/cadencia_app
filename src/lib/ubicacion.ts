@@ -49,3 +49,30 @@ export const esEnlaceCorto = (texto: string) =>
 export const puntoComoTexto = (p: Punto) => `${p.lat}, ${p.lng}`;
 
 export const enlaceDeMapa = (p: Punto) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+
+/** Todos los puntos de un negocio: el del local y los de sus sucursales.
+ *
+ *  Apple admite hasta diez y Google varios; con uno solo, un negocio con
+ *  sucursales dejaba fuera a todas menos una. Se quitan los repetidos a ojo
+ *  de cuatro decimales, que son unos diez metros: dos sucursales no están a
+ *  diez metros, pero el punto del negocio y el de su local principal sí
+ *  suelen ser el mismo escrito dos veces.
+ */
+export function puntosDelNegocio(b: {
+  coords?: { lat: number; lng: number };
+  sucursales?: { coords?: { lat: number; lng: number }; activa: boolean }[];
+}): { lat: number; lng: number }[] {
+  const todos = [
+    ...(b.coords ? [b.coords] : []),
+    ...(b.sucursales ?? []).filter((s) => s.activa && s.coords).map((s) => s.coords!),
+  ];
+  const vistos = new Set<string>();
+  const unicos: { lat: number; lng: number }[] = [];
+  for (const p of todos) {
+    const llave = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+    if (vistos.has(llave)) continue;
+    vistos.add(llave);
+    unicos.push(p);
+  }
+  return unicos.slice(0, 10);
+}

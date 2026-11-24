@@ -545,6 +545,39 @@ const local = {
   },
 
   // En la demo solo hay un aviso a la vez, así que no hace falta el id.
+  // En la demo las sucursales viven en el negocio, como todo lo demás.
+  async guardarSucursal(x: { id?: string; name: string; address?: string; coords?: { lat: number; lng: number } }) {
+    const lista = active().business.sucursales ?? [];
+    const una = { id: x.id ?? newId("suc"), name: x.name, address: x.address, coords: x.coords, activa: true };
+    local.updateBusiness({ sucursales: x.id ? lista.map((s) => (s.id === x.id ? { ...s, ...una } : s)) : [...lista, una] });
+    return { ok: true as const };
+  },
+  async cerrarSucursal(id: string) {
+    local.updateBusiness({
+      sucursales: (active().business.sucursales ?? []).map((s) => (s.id === id ? { ...s, activa: false } : s)),
+    });
+    return { ok: true as const };
+  },
+  async asignarPersonal(personalId: string, sucursalId: string | null) {
+    local.updateBusiness({
+      staffMembers: (active().business.staffMembers ?? []).map((m) =>
+        m.id === personalId ? { ...m, sucursalId: sucursalId ?? undefined } : m,
+      ),
+    });
+    return { ok: true as const };
+  },
+  async accesos(): Promise<Acceso[]> {
+    return [{ userId: "demo", email: "tú", name: "Dueño", rol: "dueno", desde: new Date().toISOString() }];
+  },
+  // En la demo no hay cuentas de verdad: el código es de adorno y no hay a
+  // quién quitarle nada.
+  async invitar() {
+    return { ok: true as const, codigo: "DEMO12" };
+  },
+  async quitarAcceso() {
+    return { ok: false as const, reason: "En la demo no hay cuentas que quitar." };
+  },
+
   async avisarPersonal(ids: string[], texto: string, dias = 7): Promise<{ ok: true; avisados: number; esperando: number } | { ok: false; reason: string }> {
     const t = texto.trim();
     if (t.length < 3) return { ok: false, reason: "Escribe el aviso." };
@@ -574,6 +607,16 @@ const local = {
     set(() => ({ full: createSeed(), me: {} }));
   },
 };
+
+/** Quién tiene acceso al panel de un negocio. */
+export interface Acceso {
+  userId: string;
+  email: string;
+  name: string;
+  rol: "dueno" | "gerente";
+  sucursalId?: string;
+  desde: string;
+}
 
 // =====================================================================
 // Modo real (Supabase). Las pantallas usan las mismas acciones; aquí se
@@ -1192,6 +1235,104 @@ const api = {
       if (!d.ok) return { ok: false, reason: d.motivo ?? "No pudimos borrarlo." };
       await reloadOwner();
       return { ok: true, quitado: d.google === "limpio" };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  // ----- sucursales y accesos -----
+  async guardarSucursal(
+    s: { id?: string; name: string; address?: string; coords?: { lat: number; lng: number } },
+  ): Promise<Result> {
+    if (remote.mode !== "dueno") return local.guardarSucursal(s);
+    try {
+      await rpc("guardar_sucursal", {
+        p_negocio: R().business.id,
+        p_id: s.id ?? null,
+        p_nombre: s.name,
+        p_direccion: s.address ?? null,
+        p_lat: s.coords?.lat ?? null,
+        p_lng: s.coords?.lng ?? null,
+      });
+      await reloadOwner();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async cerrarSucursal(id: string): Promise<Result> {
+    if (remote.mode !== "dueno") return local.cerrarSucursal(id);
+    try {
+      await rpc("cerrar_sucursal", { p_negocio: R().business.id, p_id: id });
+      await reloadOwner();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async asignarPersonal(personalId: string, sucursalId: string | null): Promise<Result> {
+    if (remote.mode !== "dueno") return local.asignarPersonal(personalId, sucursalId);
+    try {
+      await rpc("asignar_personal", { p_negocio: R().business.id, p_personal: personalId, p_sucursal: sucursalId });
+      await reloadOwner();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async accesos(): Promise<Acceso[]> {
+    if (remote.mode !== "dueno") return local.accesos();
+    const r = await rpc<Record<string, unknown>[]>("accesos_del_negocio", { p_negocio: R().business.id });
+    return (r ?? []).map((a) => ({
+      userId: String(a.user_id),
+      email: String(a.correo ?? ""),
+      name: String(a.nombre ?? ""),
+      rol: (a.rol as "dueno" | "gerente") ?? "gerente",
+      sucursalId: (a.sucursal_id as string) ?? undefined,
+      desde: String(a.desde ?? ""),
+    }));
+  },
+
+  async invitar(correo: string, sucursalId: string | null): Promise<{ ok: true; codigo: string } | { ok: false; reason: string }> {
+    if (remote.mode !== "dueno") return local.invitar();
+    try {
+      const r = await rpc<Record<string, unknown>>("crear_invitacion", {
+        p_negocio: R().business.id,
+        p_correo: correo || null,
+        p_sucursal: sucursalId,
+      });
+      return { ok: true, codigo: String(r?.codigo ?? "") };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async quitarAcceso(userId: string): Promise<Result> {
+    if (remote.mode !== "dueno") return local.quitarAcceso();
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("quitar_acceso", {
+        p_negocio: R().business.id,
+        p_user: userId,
+      });
+      if (!r?.ok) return { ok: false, reason: r?.motivo ?? "No se pudo." };
+      await reloadOwner();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async aceptarInvitacion(codigo: string): Promise<{ ok: true; negocio: string } | { ok: false; reason: string }> {
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string; negocio?: string }>("aceptar_invitacion", {
+        p_codigo: codigo.trim().toUpperCase(),
+      });
+      if (!r?.ok) return { ok: false, reason: r?.motivo ?? "No se pudo." };
+      await reloadOwner();
+      return { ok: true, negocio: r.negocio ?? "" };
     } catch (e) {
       return { ok: false, reason: msg(e) };
     }

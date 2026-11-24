@@ -38,6 +38,10 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
     };
   }, [mode, esAdmin]);
   const admin = mode === "dueno" && esDeCadencia === "si";
+  // Un encargado entra al mismo panel, pero Ajustes no es suyo: la base no le
+  // dejaría cambiar nada de ahí. Enseñarle la puerta solo sería prometerle
+  // algo que al empujarla no se abre.
+  const esDueno = (db.business.rol ?? "dueno") === "dueno";
   // Con sesión: el negocio real. Sin sesión: la demo con datos de prueba.
   useEffect(() => {
     if (!authChecked) return;
@@ -94,12 +98,15 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
             </select>
           )}
         </div>
-        <Link
-          href={altaHref(session)}
-          className="mt-3 flex items-center gap-2 h-11 px-3 rounded-xl border border-dashed border-white/25 text-white/85 hover:bg-noche-2 text-sm font-semibold"
-        >
-          <IconPlus size={18} /> Dar de alta un negocio
-        </Link>
+        {esDueno && (
+          <Link
+            href={altaHref(session)}
+            className="mt-3 flex items-center gap-2 h-11 px-3 rounded-xl border border-dashed border-white/25 text-white/85 hover:bg-noche-2 text-sm font-semibold"
+            title="Abrir otro negocio pide un código de cadencia. Si es otra sucursal del mismo, va en Ajustes → Sucursales."
+          >
+            <IconPlus size={18} /> Dar de alta un negocio
+          </Link>
+        )}
         <nav className="mt-6 space-y-1">
           {NAV.map((n) => (
             <Link
@@ -117,15 +124,17 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
             </Link>
           ))}
         </nav>
-        <Link
-          href="/panel/ajustes"
-          className={`mt-1 flex items-center gap-3 h-12 px-3 rounded-xl transition-colors ${
-            active("/panel/ajustes") ? "bg-white text-noche font-semibold" : "text-white/80 hover:bg-noche-2"
-          }`}
-        >
-          <IconSettings size={20} />
-          <span className="flex-1">Ajustes</span>
-        </Link>
+        {esDueno && (
+          <Link
+            href="/panel/ajustes"
+            className={`mt-1 flex items-center gap-3 h-12 px-3 rounded-xl transition-colors ${
+              active("/panel/ajustes") ? "bg-white text-noche font-semibold" : "text-white/80 hover:bg-noche-2"
+            }`}
+          >
+            <IconSettings size={20} />
+            <span className="flex-1">Ajustes</span>
+          </Link>
+        )}
         {/* Solo para la plataforma: el tablero de todos los negocios. */}
         {admin && (
           <Link
@@ -155,7 +164,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
               </Link>
             )
           )}
-          {suyo && (
+          {suyo && esDueno && (
             <>
               <Link
                 href="/panel/ajustes?tab=stand"
@@ -198,13 +207,15 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
           ) : (
             <span className="text-sm text-white/75 truncate">{titulo}</span>
           )}
-          <Link
-            href="/panel/ajustes"
-            aria-label="Ajustes"
-            className={`size-10 grid place-items-center rounded-full shrink-0 ${active("/panel/ajustes") ? "bg-white text-noche" : "text-white"}`}
-          >
-            <IconSettings size={20} />
-          </Link>
+          {esDueno && (
+            <Link
+              href="/panel/ajustes"
+              aria-label="Ajustes"
+              className={`size-10 grid place-items-center rounded-full shrink-0 ${active("/panel/ajustes") ? "bg-white text-noche" : "text-white"}`}
+            >
+              <IconSettings size={20} />
+            </Link>
+          )}
           </span>
         </header>
 
@@ -242,6 +253,15 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
               <Link href="/alta" className="mt-6 inline-flex h-14 px-8 items-center rounded-full bg-noche text-white font-semibold">
                 Dar de alta mi negocio
               </Link>
+              {/* Aquí cae también quien fue invitado a trabajar en el negocio
+                  de alguien más: acaba de crear su cuenta y lo que trae en la
+                  mano no es un negocio, es un código. */}
+              <p className="text-[15px] text-pizarra mt-5">
+                ¿Te invitaron a un negocio?{" "}
+                <Link href="/invitacion" className="underline font-semibold text-noche">
+                  Escribe tu código
+                </Link>
+              </p>
               <p className="text-sm text-pizarra mt-4">Sesión: {session?.email}</p>
             </div>
           ) : ready ? (

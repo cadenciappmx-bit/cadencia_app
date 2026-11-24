@@ -179,6 +179,36 @@ export interface PanelMetrics {
   avgRating?: number;
 }
 
+/** La misma vista, pero de un solo local.
+ *
+ *  Las visitas y los canjes se filtran sin discusión: cada uno ocurrió en un
+ *  lugar. Los clientes no tienen lugar propio —su tarjeta es del negocio— así
+ *  que se usa la regla que eligió el dueño: los que pasaron por ahí alguna
+ *  vez, o solo los que atendieron ahí la primera vez.
+ *
+ *  Ojo al sumar: con la primera regla, quien va a las dos cuenta en las dos.
+ */
+export function porSucursal(db: DB, sucursalId: string | null): DB {
+  if (!sucursalId) return db;
+  const visitasAqui = db.allVisits.filter((v) => v.sucursalId === sucursalId);
+  const pasaronPorAqui = new Set(visitasAqui.map((v) => v.customerId));
+  const regla = db.business.sucursal?.cliente ?? "ambas";
+  const customers = db.customers.filter(
+    (c) => c.sucursalId === sucursalId || (regla === "ambas" && pasaronPorAqui.has(c.id)),
+  );
+  const ids = new Set(customers.map((c) => c.id));
+  return {
+    ...db,
+    customers,
+    visits: db.visits.filter((v) => v.sucursalId === sucursalId),
+    allVisits: visitasAqui,
+    redemptions: db.redemptions.filter((r) => ids.has(r.customerId)),
+    packages: db.packages.filter((p) => ids.has(p.customerId)),
+    contacts: db.contacts.filter((c) => ids.has(c.customerId)),
+    reviews: db.reviews.filter((r) => !r.customerId || ids.has(r.customerId)),
+  };
+}
+
 export function panelMetrics(db: DB, now = new Date()): PanelMetrics {
   const from = now.getTime() - 30 * DAY;
   const v30 = db.visits.filter((v) => new Date(v.at).getTime() >= from);

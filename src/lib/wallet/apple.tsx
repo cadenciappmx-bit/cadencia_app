@@ -15,6 +15,7 @@ import type { Business, Customer } from "@/lib/types";
 import { expiryRuleText, programPromise } from "@/lib/loyalty";
 import { avisoDeLaTarjeta, recadoFijo, textoAlPasarCerca } from "@/lib/aviso";
 import { telMostrar } from "@/lib/telefono";
+import { puntosDelNegocio } from "@/lib/ubicacion";
 import { progreso, tiraNodo } from "./tira";
 import { claridadColor, claridadMarca, marcaDelNegocio, mezclaColor, proporcion, tieneAlfa } from "./imagen";
 import { fuentes } from "./fuentes";
@@ -92,15 +93,16 @@ export function passJson(b: Business, c: Tarjeta, e: DatosEmisor, origin: string
     labelColor: rgb(b.brand?.onPrimary),
     // Que la tarjeta aparezca en la pantalla de bloqueo al pasar cerca del
     // local. Sin coordenadas, esto no se activa y el pase funciona igual.
-    ...(b.coords
+    // Que la tarjeta aparezca al pasar cerca de cualquiera de sus locales.
+    // Apple acepta hasta diez puntos; con uno solo, un negocio con sucursales
+    // dejaba fuera a todas menos una.
+    ...(puntosDelNegocio(b).length
       ? {
-          locations: [
-            {
-              latitude: b.coords.lat,
-              longitude: b.coords.lng,
-              relevantText: textoAlPasarCerca(b, nombreCorto(b)),
-            },
-          ],
+          locations: puntosDelNegocio(b).map((p) => ({
+            latitude: p.lat,
+            longitude: p.lng,
+            relevantText: textoAlPasarCerca(b, nombreCorto(b)),
+          })),
           maxDistance: 150,
         }
       : {}),

@@ -16,6 +16,7 @@ export type Tarjeta = Pick<Customer, "code" | "name" | "stamps" | "saldoCentavos
 import { programPromise } from "@/lib/loyalty";
 import { recadoFijo } from "@/lib/aviso";
 import { huellaTarjeta } from "@/lib/huella-tarjeta";
+import { puntosDelNegocio } from "@/lib/ubicacion";
 import { progreso, VERSION_TIRA } from "./tira";
 import { nombreCorto } from "./apple";
 
@@ -107,7 +108,9 @@ export function clase(b: Business, origin: string) {
     // Google avisa cuando el cliente se queda un rato dentro de un radio que
     // fija Google. El campo viejo (`locations`) quedó deprecado y ya no
     // dispara nada; este es el que sirve.
-    ...(b.coords ? { merchantLocations: [{ latitude: b.coords.lat, longitude: b.coords.lng }] } : {}),
+    ...(puntosDelNegocio(b).length
+      ? { merchantLocations: puntosDelNegocio(b).map((p) => ({ latitude: p.lat, longitude: p.lng })) }
+      : {}),
     reviewStatus: "UNDER_REVIEW",
     // El recado de siempre va aquí, en el programa, y no en cada tarjeta: así
     // un solo cambio lo cambia para todos los clientes a la vez.
