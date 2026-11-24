@@ -79,6 +79,21 @@ tener la tarjeta en las dos carteras y que todo sea real.
   En la lista de lo ya mandado cada renglón dice si está puesto y hasta cuándo, y se puede borrar:
   si todavía se veía, primero sale de las tarjetas. El renglón se marca oculto en lugar de borrarse,
   porque el tope de seis al mes tiene que seguir contándolo.
+- **Facturación: el cobro existe aunque nadie lo pague.** Antes solo se guardaba el pago, y un negocio
+  "debía" si no tenía pago de este mes: eso se cae con uno que arrancó el día 20, con uno que lleva
+  tres meses sin pagar y con uno que estuvo en pausa. Ahora el cobro se crea solo, mes con mes, desde
+  que el negocio arrancó, y el pago lo salda. El tablero enseña cuánto debe cada quien, cuántos meses
+  y desde cuándo, con una franja para los atrasados y el estado de cuenta mes por mes (método, folio,
+  y perdonar un mes dejando escrito por qué). Es idempotente; un negocio sin precio o en pausa no
+  acumula nada. **El primer mes se cobra completo** aunque arranque el día 20: a prorrata suena justo
+  y solo genera dudas por veinte pesos; si no se quiere cobrar, se perdona.
+  - **El cobro se sigue haciendo a mano** (transferencia o efectivo, anotado en el tablero), y con dos
+    clientes está bien así. Cuando toque automatizarlo, el proveedor elegido es **Mercado Pago**
+    (`POST /preapproval`, checkout alojado, reintentos): no por la tecnología —Stripe está mejor
+    documentado— sino porque un dueño de local en México ya lo tiene y paga con débito. Falta
+    verificar sus comisiones en el panel: sus páginas de tarifas no se dejan leer. **Ojo: en México
+    nadie puede cobrar solo por OXXO ni SPEI** —son pagos que empuja el cliente—, así que automático
+    quiere decir tarjeta. Conekta es el plan B, el único que ofrece domiciliación.
 - **Sucursales, si el negocio las tiene** (Ajustes → Sucursales). Al agregar la primera se pregunta lo
   único que decide todo lo demás: si comparten tarjeta —una sola, el cliente junta en todas y canjea
   en cualquiera, un cobro— o si es un negocio aparte, que se da de alta por su cuenta. Cada visita y
