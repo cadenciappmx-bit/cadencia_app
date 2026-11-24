@@ -9,6 +9,7 @@ import { codigoGuardado, guardarCodigo } from "@/lib/codigo-alta";
 import { useStore } from "@/lib/store";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { Pantalla } from "@/components/ui/Cabecera";
+import { CargaMarca } from "@/components/brand/CargaMarca";
 import { IconArrow, IconLock, IconMail, IconEye, IconEyeOff, IconKey } from "@/components/ui/icons";
 
 type Vista = "entrar" | "registro" | "olvide" | "nueva";
@@ -26,6 +27,10 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
   const [codigo, setCodigo] = useState("");
   const [busy, setBusy] = useState(false);
   const [verPass, setVerPass] = useState(false);
+  // Credenciales buenas: de aquí al panel hay una carga real (el negocio,
+  // sus clientes, sus visitas). En vez de dejar el botón diciendo "Un
+  // momento…", la marca se arma mientras tanto y el panel abre ya hecho.
+  const [entrando, setEntrando] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState(sp.confirmado === "1" ? "¡Correo confirmado! Ya puedes entrar." : "");
 
@@ -59,6 +64,7 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
     if (vista === "entrar") {
       const r = await signIn(mail, pass);
       if (!r.ok) setError(r.reason);
+      else setEntrando(true);
     } else if (vista === "registro") {
       // Crear cuenta también pide el código de cadencia: si no, cualquiera se
       // registra y la puerta del alta solo estorba al que sí fue invitado.
@@ -115,7 +121,7 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
       </p>
 
       {aviso && (
-        <p className="mt-5 rounded-[var(--r-tarjeta)] bg-exito/10 border border-exito/25 text-exito p-4 text-[15px] font-semibold" role="status">
+        <p className="anim-asoma mt-5 rounded-[var(--r-tarjeta)] bg-exito/10 border border-exito/25 text-exito p-4 cuerpo font-semibold" role="status">
           {aviso}
         </p>
       )}
@@ -180,7 +186,7 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
           </Campo>
         )}
         {error && (
-          <p className="text-alerta text-sm" role="alert">
+          <p className="text-alerta text-sm anim-sacude" role="alert">
             {error}
           </p>
         )}
@@ -224,6 +230,10 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
           </button>
         )}
       </div>
+
+      {/* Se queda puesta hasta que esta pantalla se desmonta, que es cuando
+          el panel ya tomó su lugar. */}
+      {entrando && <CargaMarca listo={false} noche mensaje="Preparando tu panel…" />}
     </Shell>
   );
 }

@@ -32,10 +32,13 @@ export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
 
 export function PageTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 mb-6">
-      <div className="min-w-0">
-        <h1 className="text-[32px] sm:text-[34px] font-bold leading-[1.1]">{title}</h1>
-        {subtitle && <p className="text-tinta-2 mt-1.5 text-[16px] leading-snug max-w-xl">{subtitle}</p>}
+    // El título no se estruja: pide más de la mitad del renglón y lo que
+    // venga al lado se baja solo. Antes "Análisis" se cortaba para dejarle
+    // sitio a dos botones de exportar.
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 mb-7">
+      <div className="flex-1 min-w-[55%]">
+        <h1 className="titulo-pantalla">{title}</h1>
+        {subtitle && <p className="subtitulo mt-2 max-w-xl">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -74,19 +77,21 @@ export function Section({
     <section className="tarjeta overflow-hidden">
       {/* Cuando no hay nada que atender, la sección es un renglón que lo
           dice y ya: el hueco en blanco debajo de un título no informa. */}
-      <header className={`flex items-center gap-3 px-4 sm:px-5 ${vacia ? "py-4" : "pt-4 pb-3"}`}>
+      <header className={`flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 sm:px-5 ${vacia ? "py-4" : "pt-4 pb-3"}`}>
         {icon && <IconoCaja>{icon}</IconoCaja>}
-        <div className="flex-1 min-w-0">
-          <h2 className="font-semibold leading-tight">{title}</h2>
-          {vacia && <p className="text-tinta-2 text-[14px] leading-snug mt-0.5">{empty}</p>}
+        {/* El título manda: pide más de la mitad del renglón, así que lo que
+            venga después se baja solo en vez de estrujarlo. */}
+        <div className="flex-1 min-w-[58%]">
+          <h2 className="titulo-seccion">{title}</h2>
+          {vacia && <p className="menudo mt-1">{empty}</p>}
         </div>
-        {accion}
         {count != null && <span className={`tabular ${vacia ? "text-tinta-3 text-lg font-semibold" : "text-tinta-2 text-sm"}`}>{count}</span>}
         {href && (
           <Link href={href} className="inline-flex items-center h-11 px-1 text-sm font-semibold underline underline-offset-2">
             Ver todos
           </Link>
         )}
+        {accion && <div className="ml-auto">{accion}</div>}
       </header>
       {!vacia && children}
     </section>
@@ -95,12 +100,12 @@ export function Section({
 
 /** Una cifra con su nombre. El número va primero y grande: es lo que se
  *  viene a ver, y el nombre es para confirmar qué se está viendo. */
-export function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
+export function Stat({ label, value, hint, i = 0 }: { label: string; value: React.ReactNode; hint?: string; i?: number }) {
   return (
-    <div className="tarjeta p-4 sm:p-5">
-      <div className="text-[28px] sm:text-[30px] font-bold tabular leading-none">{value}</div>
-      <div className="text-[13px] sm:text-sm text-tinta-2 mt-2 leading-snug">{label}</div>
-      {hint && <div className="text-[13px] text-tinta-3 mt-1 leading-snug">{hint}</div>}
+    <div className="tarjeta-alta anim-entra p-4 sm:p-5" style={{ "--i": i } as React.CSSProperties}>
+      <div className="cifra">{value}</div>
+      <div className="menudo mt-2 !text-tinta-2">{label}</div>
+      {hint && <div className="menudo mt-1 !text-tinta-3">{hint}</div>}
     </div>
   );
 }
@@ -143,11 +148,11 @@ export function Minigrafica({ serie, alto = 34 }: { serie: number[]; alto?: numb
 /** La tarjeta de una cifra del pulso, con su curva abajo. */
 export function Pulso({ label, value, serie, icon, i = 0 }: { label: string; value: number; serie?: number[]; icon?: React.ReactNode; i?: number }) {
   return (
-    <div className="tarjeta anim-entra overflow-hidden flex flex-col" style={{ "--i": i } as React.CSSProperties}>
+    <div className="tarjeta-alta anim-entra overflow-hidden flex flex-col" style={{ "--i": i } as React.CSSProperties}>
       <div className="p-3 sm:p-4 flex-1">
         {icon && <IconoCaja size={34}>{icon}</IconoCaja>}
-        <div className="text-[26px] sm:text-[30px] font-bold tabular leading-none mt-2.5">{value}</div>
-        <div className="text-[12px] sm:text-[13px] text-tinta-2 leading-tight mt-1.5">{label}</div>
+        <div className="cifra mt-3">{value}</div>
+        <div className="menudo mt-2 !text-[12px] sm:!text-[13px]">{label}</div>
       </div>
       {serie && <Minigrafica serie={serie} />}
     </div>
@@ -163,8 +168,8 @@ export function Vacio({ icon, titulo, pie, accion }: { icon?: React.ReactNode; t
           {icon}
         </span>
       )}
-      <p className="font-semibold text-tinta text-[17px]">{titulo}</p>
-      {pie && <p className="mt-1 text-[15px] max-w-sm mx-auto">{pie}</p>}
+      <p className="titulo-seccion text-tinta">{titulo}</p>
+      {pie && <p className="cuerpo mt-1.5 max-w-sm mx-auto">{pie}</p>}
       {accion && <div className="mt-5">{accion}</div>}
     </div>
   );

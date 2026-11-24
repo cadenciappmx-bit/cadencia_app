@@ -91,7 +91,7 @@ export function StandQR() {
           <div className="flex justify-center">
             <BizLogo b={b} size={56} radius={14} fondo="#FFFFFF" />
           </div>
-          <h3 className="mt-3 text-[22px] font-bold leading-tight">{b.name}</h3>
+          <h3 className="titulo-bloque mt-3">{b.name}</h3>
           {suc && <p className="text-[15px] font-semibold text-tinta-2">{suc.name}</p>}
           <p className="mt-1 text-[15px] text-tinta-2 leading-snug">{programPromise(b.loyalty)}</p>
           <div className="mt-4 flex justify-center rounded-2xl bg-superficie p-2">

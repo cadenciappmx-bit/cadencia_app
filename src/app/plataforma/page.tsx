@@ -49,7 +49,7 @@ export default function PlataformaPage() {
   if (!admin) {
     return (
       <div className="px-5 pt-8 max-w-md">
-        <h1 className="text-xl font-bold">Esta parte no es para tu negocio</h1>
+        <h1 className="titulo-bloque">Esta parte no es para tu negocio</h1>
         <p className="text-tinta-2 mt-2">Es el tablero de cadencia. Si crees que deberías verlo, escríbenos.</p>
         <Link href="/panel" className="boton boton-principal mt-6 h-12 px-6">
           Ir a mi panel
@@ -122,7 +122,7 @@ export default function PlataformaPage() {
 
       {/* Código de alta */}
       <section className="realce-azul luz-cabecera grano relative overflow-hidden mt-6 rounded-[var(--r-bloque)] p-5 shadow-[var(--sombra-3)]">
-        <h2 className="font-semibold">Dar de alta un negocio</h2>
+        <h2 className="titulo-seccion">Dar de alta un negocio</h2>
         <p className="text-white/70 text-[15px] mt-1">
           Genera un código y dícteselo a quien va a registrarse. Dura 15 minutos y sirve una sola vez.
         </p>
@@ -159,7 +159,7 @@ export default function PlataformaPage() {
 
       {/* Los negocios */}
       <section className="mt-8">
-        <h2 className="font-semibold mb-2">Negocios</h2>
+        <h2 className="titulo-seccion mb-2">Negocios</h2>
         <ul className="space-y-3">
           {negocios.map((n) => (
             <li key={n.id} className={`rounded-3xl border p-4 bg-superficie ${n.activo ? "border-borde" : "border-alerta/25 bg-alerta-soft"}`}>
@@ -252,7 +252,7 @@ function Detalle({
     <div className="mt-3 border-t border-borde pt-3 grid sm:grid-cols-2 gap-3">
       <label className="block">
         <span className="block text-sm font-semibold mb-1">Cuánto paga al mes</span>
-        <div className="flex items-center input">
+        <div className="flex items-center input min-w-0">
           <span className="text-tinta-2 mr-1">$</span>
           <input
             value={precio}

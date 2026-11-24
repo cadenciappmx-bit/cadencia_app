@@ -4,7 +4,7 @@ import { use, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { LogoMark } from "@/components/brand/Logo";
-import { Portada } from "@/components/local/Portada";
+import { CargaMarca, useCarga } from "@/components/brand/CargaMarca";
 
 export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]">) {
   const { slug } = use(params);
@@ -31,6 +31,12 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
     tap("abrir");
   }, [ready, b.slug, slug, tap]);
 
+  // El registro es la puerta de entrada del cliente: ahí la marca se arma
+  // mientras llega la página del local, sin esqueleto antes. En el resto de
+  // las pantallas del local sí hay esqueleto, porque ya se viene de dentro.
+  const asentado = (ready && b.slug === slug) || Boolean(loadError);
+  const cargando = useCarga(asentado);
+
   const contenido = (() => {
   if (loadError === "notfound" || (mode === "demo" && ready && !businesses.some((x) => x.slug === slug))) {
     return (
@@ -56,7 +62,7 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
     // En el registro no hay esqueleto: la portada está encima y lo único que
     // se vería de él es un parpadeo gris antes de la marca.
     return registro ? (
-      <div className="flex-1 bg-noche" aria-busy="true" />
+      <div className="flex-1 bg-noche" />
     ) : (
       <div className="siempre-claro mx-auto w-full max-w-md p-5 space-y-4" aria-busy="true" aria-label="Cargando">
         <div className="skeleton h-44 rounded-[var(--r-tarjeta)]" />
@@ -101,8 +107,8 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
   // animación volvería a empezar.
   return (
     <>
-      {registro && <Portada />}
       {contenido}
+      {registro && cargando && <CargaMarca listo={asentado} noche mensaje="Preparando tu tarjeta…" />}
     </>
   );
 }

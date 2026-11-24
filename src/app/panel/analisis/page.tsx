@@ -7,6 +7,7 @@ import { mxn, panelMetrics, porSucursal, SEGMENT_LABEL, staffReport, todayView, 
 import { earnLabel, mxnC } from "@/lib/loyalty";
 import { PageTitle, Stat } from "@/components/panel/bits";
 import { IconDownload } from "@/components/ui/icons";
+import { FilaPestanas } from "@/components/ui/Pestanas";
 import { comoArchivo, comoPeriodo, RANGOS, rangoDe, type ClaveRango } from "@/lib/rango";
 import { descargarCsv, diaDe, horaDe } from "@/lib/exportar";
 
@@ -155,7 +156,7 @@ export default function AnalisisPage() {
         }
       />
 
-      <div className="flex lg:flex-wrap gap-2 overflow-x-auto sin-barra lg:overflow-visible -mx-1 px-1 pb-3 mb-2">
+      <FilaPestanas etiqueta="Periodo" className="lg:flex-wrap lg:overflow-visible -mx-1 px-1 pb-3 mb-2">
         {RANGOS.map((r) => (
           <button
             key={r.id}
@@ -167,7 +168,7 @@ export default function AnalisisPage() {
             {r.label}
           </button>
         ))}
-      </div>
+      </FilaPestanas>
 
       {clave === "personalizado" && (
         <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -209,14 +210,14 @@ export default function AnalisisPage() {
       </section>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat label="Inscritos" value={m.members} hint={`+${m.newMembers30} en el periodo`} />
-        <Stat label="Visitas" value={m.visits30} />
-        <Stat label="Regresaron" value={m.returning30} hint="2 o más visitas" />
-        <Stat label="Premios canjeados" value={m.redeemed30} />
-        <Stat label="Ticket promedio" value={m.avgTicket ? mxn(m.avgTicket) : "—"} />
-        <Stat label="Calificación" value={m.avgRating ? `${m.avgRating} ★` : "—"} />
-        <Stat label="Hora pico" value={m.peakHour != null ? `${m.peakHour}:00` : "—"} />
-        <Stat label="Día más fuerte" value={m.peakDay != null ? WEEKDAYS[m.peakDay] : "—"} />
+        <Stat i={0} label="Inscritos" value={m.members} hint={`+${m.newMembers30} en el periodo`} />
+        <Stat i={1} label="Visitas" value={m.visits30} />
+        <Stat i={2} label="Regresaron" value={m.returning30} hint="2 o más visitas" />
+        <Stat i={3} label="Premios canjeados" value={m.redeemed30} />
+        <Stat i={4} label="Ticket promedio" value={m.avgTicket ? mxn(m.avgTicket) : "—"} />
+        <Stat i={5} label="Calificación" value={m.avgRating ? `${m.avgRating} ★` : "—"} />
+        <Stat i={6} label="Hora pico" value={m.peakHour != null ? `${m.peakHour}:00` : "—"} />
+        <Stat i={7} label="Día más fuerte" value={m.peakDay != null ? WEEKDAYS[m.peakDay] : "—"} />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-4 mt-4">
@@ -311,7 +312,7 @@ export default function AnalisisPage() {
       </div>
 
       <section className="tarjeta p-5 mt-4">
-        <h2 className="font-semibold">Por empleado</h2>
+        <h2 className="titulo-seccion">Por empleado</h2>
         <p className="text-sm text-tinta-2 mt-0.5 mb-4">
           Últimos 30 días. Se marca en alerta si hoy registra más de {db.business.rules.alertaFactor}× su promedio diario.
         </p>
@@ -356,7 +357,7 @@ export default function AnalisisPage() {
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="tarjeta p-5">
-      <h2 className="font-semibold mb-4">{title}</h2>
+      <h2 className="titulo-seccion mb-4">{title}</h2>
       {children}
     </section>
   );

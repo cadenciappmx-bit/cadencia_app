@@ -112,7 +112,7 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
       {db.business.packages.length > 0 && (
         <section className="tarjeta p-5 mt-4">
           <div className="flex items-center justify-between gap-3 mb-3">
-            <h2 className="font-semibold">Paquetes</h2>
+            <h2 className="titulo-seccion">Paquetes</h2>
             {!selling && (
               <button onClick={() => setSelling(true)} className="boton boton-suave h-10 px-4 text-sm">
                 Vender paquete
@@ -155,7 +155,7 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
 
       <div className="grid lg:grid-cols-2 gap-4 mt-4">
         <section className="tarjeta p-5">
-          <h2 className="font-semibold mb-3">Historial de visitas</h2>
+          <h2 className="titulo-seccion mb-3">Historial de visitas</h2>
           {s.visits.length === 0 ? (
             <p className="text-tinta-2">Sin visitas aún.</p>
           ) : (
@@ -179,7 +179,7 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
 
         <div className="space-y-4">
           <section className="tarjeta p-5">
-            <h2 className="font-semibold mb-3">Contactos</h2>
+            <h2 className="titulo-seccion mb-3">Contactos</h2>
             {contacts.length === 0 ? (
               <p className="text-tinta-2 text-[15px]">Aún no le has escrito.</p>
             ) : (
@@ -204,7 +204,7 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
           </section>
 
           <section className="tarjeta p-5">
-            <h2 className="font-semibold mb-3">Opiniones</h2>
+            <h2 className="titulo-seccion mb-3">Opiniones</h2>
             {s.reviews.length === 0 ? (
               <p className="text-tinta-2 text-[15px]">Sin opiniones.</p>
             ) : (

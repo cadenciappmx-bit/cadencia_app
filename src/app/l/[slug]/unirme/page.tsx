@@ -134,7 +134,7 @@ export default function UnirmePage() {
           <>
             <p className="text-tinta-2 text-[15px]">{t.llena}</p>
             {codeError && (
-              <p className="text-alerta text-sm mt-2" role="alert">
+              <p className="text-alerta text-sm mt-2 anim-sacude" role="alert">
                 {codeError}
               </p>
             )}

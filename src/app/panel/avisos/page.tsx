@@ -181,7 +181,7 @@ export default function AvisosPage() {
       </button>
 
       {resultado && (
-        <p className={`mt-3 rounded-2xl p-4 text-[15px] ${resultado.bien ? "bg-exito text-white" : "bg-alerta-soft text-alerta"}`} role="status">
+        <p className={`anim-asoma mt-3 rounded-[var(--r-tarjeta)] p-4 cuerpo ${resultado.bien ? "bg-exito text-white" : "nota nota-alerta"}`} role="status">
           {resultado.texto}
         </p>
       )}
@@ -201,14 +201,14 @@ export default function AvisosPage() {
       </p>
 
       <section className="mt-8">
-        <h2 className="font-semibold mb-1">Así lo va a ver</h2>
+        <h2 className="titulo-seccion mb-1">Así lo va a ver</h2>
         <p className="text-tinta-2 text-sm mb-3">En su tarjeta guardada, y como aviso en su pantalla.</p>
         <PasePreview b={vistaPrevia} />
       </section>
 
       {historial.length > 0 && (
         <section className="mt-8">
-          <h2 className="font-semibold mb-2">Lo que ya mandaste</h2>
+          <h2 className="titulo-seccion mb-2">Lo que ya mandaste</h2>
           <ul className="divide-y divide-borde rounded-3xl border border-borde overflow-hidden bg-superficie">
             {historial.map((a) => {
               const puesto = new Date(a.hasta).getTime() > ahora;

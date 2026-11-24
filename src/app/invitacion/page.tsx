@@ -56,7 +56,7 @@ export default function InvitacionPage() {
               className="input mt-6 text-center text-2xl tracking-[.3em] tabular font-bold !h-[64px]"
             />
             {error && (
-              <p className="text-alerta text-sm mt-2" role="alert">
+              <p className="text-alerta text-sm mt-2 anim-sacude" role="alert">
                 {error}
               </p>
             )}

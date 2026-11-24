@@ -11,6 +11,8 @@ import { GIROS } from "@/lib/giros";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { altaHref } from "@/lib/links";
 import { Cabecera } from "@/components/ui/Cabecera";
+import { CargaMarca, useCarga } from "@/components/brand/CargaMarca";
+import { TemaBoton } from "@/components/panel/TemaSwitch";
 
 const NAV = [
   { href: "/panel", label: "Hoy", icon: IconHome },
@@ -69,14 +71,24 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   const open = suyo ? db.reviews.filter((r) => r.rating < db.business.reviews.threshold && !r.resolvedAt).length : 0;
   const active = (href: string) => (href === "/panel" ? path === "/panel" : path.startsWith(href));
 
+  // La puerta de entrada: la marca armándose mientras llegan los datos. No
+  // hay esqueleto antes —el esqueleto sirve para una pantalla que ya
+  // conoces— y no se vuelve a ver al moverse entre secciones, porque este
+  // armazón se monta una vez por carga de página.
+  const asentado = ready || Boolean(loadError) || sinNegocio;
+  const cargando = useCarga(asentado);
+
   return (
     <div className="flex-1 flex bg-fondo">
       {/* Barra lateral en escritorio */}
       <aside className="hidden lg:flex w-64 shrink-0 flex-col fondo-noche luz-cabecera grano text-white p-5 sticky top-0 h-dvh">
         <div className="sobre-luz flex flex-col h-full">
-          <Link href="/" className="text-white">
-            <Logo size={30} />
-          </Link>
+          <div className="flex items-center justify-between gap-3">
+            <Link href="/" className="inline-flex items-center h-11 text-white" aria-label="Inicio">
+              <Logo size={30} />
+            </Link>
+            <TemaBoton sobreAzul />
+          </div>
           <div className="mt-8 tarjeta-oscura p-3">
             <div className="flex items-center gap-3">
               {suyo ? <BizLogo b={db.business} size={40} radius={12} fondo="#16233A" /> : <div className="size-10 rounded-xl bg-noche border border-white/15" aria-hidden />}
@@ -187,11 +199,12 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Encabezado móvil: el azul de la marca, cerrado con su onda. */}
         <header className="lg:hidden">
-          <Cabecera alto="px-4 pt-3 pb-11 flex items-center justify-between gap-3">
+          <Cabecera alto="px-4 pt-[max(12px,env(safe-area-inset-top))] pb-11 flex items-center justify-between gap-3">
             <Link href="/" className="inline-flex items-center h-11 shrink-0 text-white" aria-label="Inicio">
               <Logo size={24} />
             </Link>
             <span className="flex items-center gap-2 min-w-0">
+              <TemaBoton sobreAzul />
               {businesses.length > 1 ? (
                 <select
                   aria-label="Cambiar de negocio"
@@ -226,18 +239,18 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
           </Cabecera>
         </header>
 
-        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 pt-5 lg:pt-8 pb-32 lg:pb-10">
+        <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 pt-5 lg:pt-8 pb-[calc(104px+env(safe-area-inset-bottom))] lg:pb-12">
           {mode === "demo" && supabaseConfigured && authChecked && !inIframe() && (
-            <div className="nota nota-ambar mb-5 p-3 sm:p-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
-              <span className="flex-1 min-w-[200px]">
+            <div className="nota nota-ambar mb-5 px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 cuerpo">
+              <span className="flex-1 min-w-[180px]">
                 <b>Estás viendo la demo</b> con datos de prueba.
               </span>
               {session ? (
-                <button onClick={exitDemo} className="boton boton-principal h-10 px-4 text-sm">
+                <button onClick={exitDemo} className="boton boton-principal h-9 px-4 text-sm">
                   Salir de la demo
                 </button>
               ) : (
-                <Link href="/cuenta" className="boton boton-principal h-10 px-4 text-sm">
+                <Link href="/cuenta" className="boton boton-principal h-9 px-4 text-sm">
                   Entrar a mi negocio
                 </Link>
               )}
@@ -245,7 +258,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
           )}
           {loadError ? (
             <div className="bloque p-8 text-center">
-              <h1 className="text-xl font-bold">No pudimos cargar tu negocio</h1>
+              <h1 className="titulo-bloque">No pudimos cargar tu negocio</h1>
               <p className="text-tinta-2 mt-1">{loadError}</p>
               <button onClick={() => location.reload()} className="boton boton-principal mt-5 h-12 px-6">
                 Reintentar
@@ -275,9 +288,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
             <div className="anim-funde" key={path}>
               {children}
             </div>
-          ) : (
-            <CargandoPanel />
-          )}
+          ) : null}
         </main>
 
         {/* Navegación inferior en celular: flota, no toca los bordes. */}
@@ -307,24 +318,8 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
           </div>
         </nav>
       </div>
-    </div>
-  );
-}
 
-/** Mientras llegan los datos: la forma de la pantalla, no un hueco. */
-function CargandoPanel() {
-  return (
-    <div aria-busy="true" aria-label="Cargando">
-      <div className="skeleton h-9 w-40" />
-      <div className="skeleton h-5 w-64 mt-3" />
-      <div className="grid grid-cols-3 gap-3 mt-6">
-        <div className="skeleton h-28 rounded-3xl" />
-        <div className="skeleton h-28 rounded-3xl" />
-        <div className="skeleton h-28 rounded-3xl" />
-      </div>
-      <div className="skeleton h-20 rounded-3xl mt-4" />
-      <div className="skeleton h-40 rounded-3xl mt-4" />
-      <div className="skeleton h-40 rounded-3xl mt-4" />
+      {cargando && <CargaMarca listo={asentado} mensaje="Preparando tu espacio…" />}
     </div>
   );
 }

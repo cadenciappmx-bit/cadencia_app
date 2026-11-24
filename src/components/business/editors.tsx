@@ -24,7 +24,11 @@ export type StepProps = { b: Business; up: (p: Partial<Business>) => void; error
 
 export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: string; error?: string; children: React.ReactNode; htmlFor?: string }) {
   return (
-    <div>
+    // `min-w-0`: dentro de una rejilla o de una fila, el ancho mínimo de una
+    // columna es el de su contenido, y un campo con bandera, lada y número
+    // mide más de lo que cabe en un celular. Sin esto, la columna estiraba
+    // la página entera unos pixeles a lo ancho.
+    <div className="min-w-0">
       <label htmlFor={htmlFor} className="block font-semibold mb-1.5">
         {label}
       </label>
@@ -138,7 +142,7 @@ export function StepDatos({ b, up, errors = {} }: StepProps) {
           />
         </Field>
         <Field label="Instagram" hint="Opcional" htmlFor="f-ig">
-          <div className="flex items-center input">
+          <div className="flex items-center input min-w-0">
             <span className="text-tinta-2 mr-1">@</span>
             <input
               id="f-ig"
@@ -314,7 +318,7 @@ export function StepMarca({ b, up }: StepProps) {
   return (
     <div className="space-y-8 max-w-xl">
       <section>
-        <h2 className="font-semibold mb-1">Logo</h2>
+        <h2 className="titulo-seccion mb-1">Logo</h2>
         <p className="text-tinta-2 text-sm mb-3">
           Súbelo o tómale foto. Si no tiene, usamos sus iniciales.{" "}
           <b>Un PNG con fondo transparente se ve mejor</b> en la tarjeta del celular.
@@ -350,7 +354,7 @@ export function StepMarca({ b, up }: StepProps) {
       </section>
 
       <section>
-        <h2 className="font-semibold mb-3">Color principal</h2>
+        <h2 className="titulo-seccion mb-3">Color principal</h2>
         <div className="flex flex-wrap gap-2.5">
           {suggested && (
             <Swatch color={suggested} selected={b.brand.primary === suggested} onClick={() => setPrimary(suggested)} label="Del logo" />
@@ -366,7 +370,7 @@ export function StepMarca({ b, up }: StepProps) {
       </section>
 
       <section>
-        <h2 className="font-semibold mb-3">Color de acento</h2>
+        <h2 className="titulo-seccion mb-3">Color de acento</h2>
         <div className="flex flex-wrap gap-2.5">
           {ACCENTS.map((c) => (
             <Swatch key={c} color={c} selected={b.brand.accent.toUpperCase() === c.toUpperCase()} onClick={() => up({ brand: { ...b.brand, accent: c } })} />
@@ -375,7 +379,7 @@ export function StepMarca({ b, up }: StepProps) {
       </section>
 
       <section>
-        <h2 className="font-semibold mb-1">Tu sello</h2>
+        <h2 className="titulo-seccion mb-1">Tu sello</h2>
         <p className="text-tinta-2 text-sm mb-3">
           Es el dibujo que ve tu cliente cada vez que le sumas una visita.
           {b.loyalty.mecanica === "puntos" || b.loyalty.mecanica === "cashback"
@@ -440,13 +444,13 @@ export function StepMarca({ b, up }: StepProps) {
       </section>
 
       <section>
-        <h2 className="font-semibold mb-1">Así la ve tu cliente</h2>
+        <h2 className="titulo-seccion mb-1">Así la ve tu cliente</h2>
         <p className="text-tinta-2 text-sm mb-3">Cambia con lo que elijas aquí arriba.</p>
         <StampCard business={b} customer={clienteMuestra(b)} />
       </section>
 
       <section>
-        <h2 className="font-semibold mb-1">Y así en la cartera de su celular</h2>
+        <h2 className="titulo-seccion mb-1">Y así en la cartera de su celular</h2>
         <p className="text-tinta-2 text-sm mb-3">
           La misma tarjeta guardada en Apple Wallet o en la Billetera de Google, con tu logo y tus colores.
         </p>
@@ -516,7 +520,7 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
     <div className="space-y-8 max-w-xl">
       {t.usaMenu && (
         <section>
-          <h2 className="font-semibold mb-1">{t.standLabel}</h2>
+          <h2 className="titulo-seccion mb-1">{t.standLabel}</h2>
           <p className="text-tinta-2 text-sm mb-3">Usa lo que ya tenga el negocio.</p>
           <div className="grid sm:grid-cols-3 gap-2">
             <Option
@@ -569,7 +573,7 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
       )}
 
       <section>
-        <h2 className="font-semibold mb-1">{t.usaMenu ? "Productos destacados" : t.standLabel}</h2>
+        <h2 className="titulo-seccion mb-1">{t.usaMenu ? "Productos destacados" : t.standLabel}</h2>
         <p className="text-tinta-2 text-sm mb-3">
           {t.usaMenu ? "Opcional: lo que quieran presumir en la página." : "Ya viene la lista típica del giro; ajústala a sus precios."}
         </p>
@@ -577,7 +581,7 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
       </section>
 
       <section>
-        <h2 className="font-semibold mb-1">¿Qué abre el stand?</h2>
+        <h2 className="titulo-seccion mb-1">¿Qué abre el stand?</h2>
         <p className="text-tinta-2 text-sm mb-3">Lo que ve el cliente al acercar su celular o escanear el QR.</p>
         <div className="grid sm:grid-cols-2 gap-2">
           {(
@@ -604,7 +608,7 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-semibold">Botones de la página</h2>
+        <h2 className="titulo-seccion">Botones de la página</h2>
         <Toggle
           label={b.giro === "gimnasio" ? "Reservar clase por WhatsApp" : "Agendar cita por WhatsApp"}
           hint={b.phoneWhatsApp ? `Abre el WhatsApp ${b.phoneWhatsApp.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3")}` : "Agrega el WhatsApp en el paso 2."}
@@ -809,7 +813,7 @@ export function NumField({
     if (Number(text.replace(",", ".")) !== value) setText(String(value));
   }
   return (
-    <div className={`flex items-center input ${className}`}>
+    <div className={`flex items-center input min-w-0 ${className}`}>
       {prefix && <span className="text-tinta-2 mr-1.5 shrink-0">{prefix}</span>}
       <input
         id={id}
@@ -937,7 +941,7 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
   return (
     <div className="space-y-8 max-w-xl">
       <section>
-        <h2 className="font-semibold mb-3">¿Cómo gana el cliente?</h2>
+        <h2 className="titulo-seccion mb-3">¿Cómo gana el cliente?</h2>
         <div className="space-y-2">
           {MECANICAS.map((m) => (
             <button
@@ -1051,7 +1055,7 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
 
       {L.mecanica === "paquetes" && (
         <section>
-          <h2 className="font-semibold mb-1">Paquetes</h2>
+          <h2 className="titulo-seccion mb-1">Paquetes</h2>
           <p className="text-tinta-2 text-sm mb-3">Se descuenta una sesión en cada visita y avisa cuando quedan 2 o está por vencer.</p>
           <PackagesEditor b={b} up={up} />
         </section>
@@ -1064,7 +1068,7 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
         <section className="realce-azul luz-cabecera grano relative overflow-hidden rounded-[var(--r-bloque)] p-5 shadow-[var(--sombra-3)]">
           <div className="text-sm text-white/70 font-semibold">Pruébalo con una compra</div>
           <div className="mt-3 flex items-center gap-3 flex-wrap">
-            <div className="w-40">
+            <div className="w-40 min-w-0">
               <NumField ariaLabel="Compra de ejemplo" value={ejemplo} decimals prefix="$" onChange={setEjemplo} />
             </div>
             <span className="text-lg">
@@ -1094,7 +1098,7 @@ function ExpiryEditor({ b, up, impact }: StepProps & { impact?: number }) {
   const que = L.mecanica === "cashback" ? "el saldo" : L.mecanica === "puntos" ? "los puntos" : `los ${unidadPlural(L.unidad)}`;
   return (
     <section className="space-y-4">
-      <h2 className="font-semibold">Vencimiento</h2>
+      <h2 className="titulo-seccion">Vencimiento</h2>
       <Toggle
         label={`Que ${que} venzan`}
         hint="Motiva a regresar y evita saldos viejos acumulados. Los paquetes tienen su propia vigencia."

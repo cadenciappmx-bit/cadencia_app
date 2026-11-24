@@ -80,7 +80,7 @@ export function VerifyCode({
           aria-invalid={!!error}
           className="input text-center text-2xl tracking-[.5em] font-bold tabular"
         />
-        {error && <p className="text-alerta text-sm mt-1.5" role="alert">{error}</p>}
+        {error && <p className="text-alerta text-sm mt-1.5 anim-sacude" role="alert">{error}</p>}
       </label>
 
       <button type="submit" className="boton boton-principal w-full h-14 text-lg">

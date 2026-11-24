@@ -109,7 +109,7 @@ export default function OpinionesPage() {
       )}
 
       <section className="mt-6 tarjeta p-5">
-        <h2 className="font-semibold">Ajustes</h2>
+        <h2 className="titulo-seccion">Ajustes</h2>
         <label className="mt-4 flex items-center justify-between gap-4">
           <span>
             <span className="block">Invitar a Google desde</span>

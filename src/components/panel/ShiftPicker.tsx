@@ -33,7 +33,7 @@ export function ShiftPicker() {
   if (staff.length === 0) {
     return (
       <div className="tarjeta p-6 text-center">
-        <h2 className="text-lg font-bold">Agrega a tu personal</h2>
+        <h2 className="titulo-bloque">Agrega a tu personal</h2>
         <p className="text-tinta-2 mt-1">Cada quien tendrá un PIN de 4 dígitos para usar el escáner.</p>
         <Link href="/panel/ajustes?tab=personal" className="boton boton-principal mt-5 h-12 px-6">
           Agregar personal
@@ -58,7 +58,7 @@ export function ShiftPicker() {
 
   return (
     <div className="tarjeta p-5">
-      <h2 className="text-lg font-bold">{who ? `Hola, ${name}` : "¿Quién atiende?"}</h2>
+      <h2 className="titulo-bloque">{who ? `Hola, ${name}` : "¿Quién atiende?"}</h2>
       {!who ? (
         <div className="mt-4 grid grid-cols-2 gap-2">
           {staff.map((s) => (
@@ -87,7 +87,7 @@ export function ShiftPicker() {
             />
           </label>
           {error && (
-            <p className="text-alerta text-sm" role="alert">
+            <p className="text-alerta text-sm anim-sacude" role="alert">
               {error}
             </p>
           )}

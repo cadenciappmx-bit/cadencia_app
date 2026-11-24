@@ -28,7 +28,7 @@ export function TelefonoInput({
 }) {
   const conocida = LADAS.some((l) => l.code === lada);
   return (
-    <div className="flex items-center input">
+    <div className="flex items-center input min-w-0">
       <span className="relative flex items-center self-stretch gap-1.5 pr-2.5 mr-3 border-r border-borde shrink-0">
         <span aria-hidden className="text-[19px] leading-none">
           {conocida ? banderaDe(lada) : "🌐"}

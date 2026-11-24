@@ -280,7 +280,7 @@ export default function EscanerPage() {
           <div className="flex items-center gap-3">
             <Avatar name={selected.name} size={52} />
             <div className="flex-1 min-w-0">
-              <div className="text-lg font-bold truncate">{selected.name}</div>
+              <div className="titulo-bloque truncate">{selected.name}</div>
               <div className="text-sm text-tinta-2">
                 {stats.totalVisits} visitas · última {relDays(stats.lastVisit)}
               </div>
@@ -406,7 +406,7 @@ export default function EscanerPage() {
                     {amountRequired ? (R.montoMinimo > 0 ? `(mínimo $${R.montoMinimo})` : "") : "(opcional)"}
                   </span>
                 </span>
-                <div className="mt-1.5 flex items-center input">
+                <div className="mt-1.5 flex items-center input min-w-0">
                   <span className="text-tinta-2 mr-2">$</span>
                   <input
                     id="esc-spent"
@@ -548,7 +548,7 @@ export default function EscanerPage() {
       {/* Movimientos de hoy: deshacer dentro de la ventana permitida */}
       {recent.length > 0 && (
         <section className="mt-8">
-          <h2 className="font-semibold mb-2">Movimientos de hoy</h2>
+          <h2 className="titulo-seccion mb-2">Movimientos de hoy</h2>
           <ul className="tarjeta divide-y divide-borde overflow-hidden">
             {recent.map(({ m, c }) => {
               const mins = (now - new Date(m.at).getTime()) / 60000;

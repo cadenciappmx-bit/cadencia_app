@@ -172,7 +172,7 @@ export default function AltaPage() {
             className="input mt-6 text-center text-3xl tracking-[.4em] font-bold tabular !h-[68px]"
           />
           {codigoError && (
-            <p className="text-alerta text-sm mt-2 text-center" role="alert">
+            <p className="text-alerta text-sm mt-2 text-center anim-sacude" role="alert">
               {codigoError}
             </p>
           )}
@@ -291,7 +291,7 @@ export default function AltaPage() {
             </div>
           )}
           {saveError && (
-            <p className="mt-3 text-alerta font-semibold" role="alert">
+            <p className="mt-3 text-alerta font-semibold anim-sacude" role="alert">
               No se pudo crear el negocio: {saveError}
             </p>
           )}

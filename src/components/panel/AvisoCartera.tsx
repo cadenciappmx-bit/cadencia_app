@@ -123,7 +123,7 @@ export function AvisoCartera({
 
         {resultado && (
           <p
-            className={`mt-3 rounded-2xl p-4 text-[15px] ${resultado.bien ? "bg-exito text-white" : "bg-alerta-soft text-alerta"}`}
+            className={`anim-asoma mt-3 rounded-[var(--r-tarjeta)] p-4 cuerpo ${resultado.bien ? "bg-exito text-white" : "nota nota-alerta"}`}
             role="status"
           >
             {resultado.texto}

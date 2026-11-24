@@ -41,7 +41,7 @@ export function SucursalesEditor({ b, up }: { b: Business; up: (p: Partial<Busin
   return (
     <div className="space-y-6 max-w-xl">
       <section>
-        <h2 className="font-semibold mb-1">Tus locales</h2>
+        <h2 className="titulo-seccion mb-1">Tus locales</h2>
         <p className="text-tinta-2 text-sm mb-3">
           {sucursales.length === 0
             ? "Hoy tienes un solo local, y así está bien. Agrega sucursales solo si de verdad son varios puntos de venta."
@@ -89,7 +89,7 @@ export function SucursalesEditor({ b, up }: { b: Business; up: (p: Partial<Busin
       {sucursales.length > 0 && (
         <>
           <section>
-            <h2 className="font-semibold mb-1">Cómo trabajan entre ellas</h2>
+            <h2 className="titulo-seccion mb-1">Cómo trabajan entre ellas</h2>
             <p className="text-tinta-2 text-sm mb-3">
               No hay una respuesta buena para todos. Una cadena propia y una franquicia con dueños distintos quieren lo
               contrario, y las dos tienen razón.
@@ -117,7 +117,7 @@ export function SucursalesEditor({ b, up }: { b: Business; up: (p: Partial<Busin
           </section>
 
           <section>
-            <h2 className="font-semibold mb-1">Quién trabaja dónde</h2>
+            <h2 className="titulo-seccion mb-1">Quién trabaja dónde</h2>
             <p className="text-tinta-2 text-sm mb-3">
               De aquí sale en qué sucursal pasó cada visita y cada canje. Se toma de quien atiende, no de un botón en la
               caja: así no se puede equivocar ni cambiar desde el mostrador.

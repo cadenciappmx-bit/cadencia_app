@@ -34,7 +34,7 @@ export function RemoteStaffEditor() {
       </p>
 
       {msg && (
-        <p className={`rounded-2xl p-3 text-[15px] font-semibold ${msg.ok ? "bg-exito/10 text-exito" : "bg-alerta-soft text-alerta"}`} role="status">
+        <p className={`anim-asoma rounded-[var(--r-tarjeta)] p-3.5 cuerpo font-semibold ${msg.ok ? "bg-exito/10 text-exito" : "nota nota-alerta"}`} role="status">
           {msg.text}
         </p>
       )}

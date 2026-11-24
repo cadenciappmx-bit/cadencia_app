@@ -67,6 +67,23 @@ function aplicar(t: Tema) {
   if (meta) meta.setAttribute("content", oscuro ? "#0d1626" : "#16233a");
 }
 
+/** Lo que de verdad se está viendo ahora mismo.
+ *
+ *  Se lee del atributo de <html>, que es donde queda la decisión ya tomada:
+ *  es la única fuente que coincide con lo que pintó el navegador, incluso
+ *  cuando la elección es "la del sistema". */
+function leerEfectivo(): "claro" | "oscuro" {
+  try {
+    return document.documentElement.dataset.tema === "oscuro" ? "oscuro" : "claro";
+  } catch {
+    return "claro";
+  }
+}
+
+export function useTemaEfectivo(): "claro" | "oscuro" {
+  return useSyncExternalStore(suscribir, leerEfectivo, () => "claro" as const);
+}
+
 export function useTema(): [Tema, (v: Tema) => void] {
   const tema = useSyncExternalStore(suscribir, leer, () => "claro" as Tema);
   const poner = useCallback((v: Tema) => {

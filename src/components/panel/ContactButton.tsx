@@ -25,8 +25,8 @@ export function ContactButton({
   if (recent && stats.lastContact) {
     const d = daysBetween(new Date(stats.lastContact.at), new Date());
     return (
-      <div className="flex items-center gap-2 shrink-0">
-        <span className="text-xs text-exito bg-exito/10 rounded-full px-2.5 py-1 font-semibold whitespace-nowrap">
+      <div className="flex items-center gap-2 w-full sm:w-auto sm:shrink-0 justify-end">
+        <span className="ficha bg-exito/10 text-exito">
           Contactado {d === 0 ? "hoy" : `hace ${d} ${d === 1 ? "día" : "días"}`}
         </span>
         {d === 0 && (

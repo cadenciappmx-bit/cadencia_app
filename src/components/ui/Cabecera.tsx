@@ -18,6 +18,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { IconBack } from "@/components/ui/icons";
+import { TemaBoton } from "@/components/panel/TemaSwitch";
 
 /** La curva que cierra el azul. Pintada del color del fondo de la página. */
 export function Onda({ className = "onda", style }: { className?: string; style?: React.CSSProperties }) {
@@ -93,7 +94,7 @@ export function Pantalla({
 }) {
   return (
     <div className="flex-1 bg-fondo relative overflow-hidden flex flex-col">
-      <Cabecera alto={`${ancho} mx-auto w-full px-5 pt-4 pb-12 flex items-center gap-3`}>
+      <Cabecera alto={`${ancho} mx-auto w-full px-5 pt-[max(16px,env(safe-area-inset-top))] pb-12 flex items-center gap-3`}>
         {atras && (
           <Link
             href={atras.href}
@@ -104,6 +105,8 @@ export function Pantalla({
           </Link>
         )}
         <Link href="/" className="inline-flex items-center h-11 text-white" aria-label="Inicio"><Logo size={24} /></Link>
+        {/* El cambio de tema, desde la primera pantalla. */}
+        <TemaBoton sobreAzul className="ml-auto" />
       </Cabecera>
       <main className={`${ancho} mx-auto w-full px-5 pt-7 pb-16 relative z-10 flex-1`}>{children}</main>
       {pie && <AdornoPie />}

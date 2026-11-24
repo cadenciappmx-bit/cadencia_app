@@ -313,7 +313,7 @@ export default function HoyPage() {
 
 function Row({ s, reason, detail, pkg, negocio }: { s: CustomerStats; reason: ContactReason; detail: React.ReactNode; pkg?: import("@/lib/types").CustomerPackage; negocio: Business }) {
   return (
-    <li className="px-4 sm:px-5 py-3 flex items-center gap-3 transition-colors hover:bg-[color-mix(in_srgb,var(--tinta)_3%,transparent)]">
+    <li className="px-4 sm:px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 transition-colors hover:bg-[color-mix(in_srgb,var(--tinta)_3%,transparent)]">
       <Link href={`/panel/clientes/${s.customer.id}`} className="flex items-center gap-3 flex-1 min-w-0">
         <Avatar name={s.customer.name} />
         <div className="min-w-0">
@@ -323,7 +323,7 @@ function Row({ s, reason, detail, pkg, negocio }: { s: CustomerStats; reason: Co
               <SegmentBadge segment={s.segment} />
             </span>
           </div>
-          <div className="text-sm text-tinta-2 truncate">{detail}</div>
+          <div className="menudo mt-0.5 line-clamp-2">{detail}</div>
         </div>
       </Link>
       <AvisoCartera

@@ -11,6 +11,7 @@ import { ContactButton } from "@/components/panel/ContactButton";
 import { AvisoCartera } from "@/components/panel/AvisoCartera";
 import { descargarCsv } from "@/lib/exportar";
 import { IconDownload, IconSearch } from "@/components/ui/icons";
+import { FilaPestanas } from "@/components/ui/Pestanas";
 
 type Orden = "ultima" | "visitas" | "gasto" | "nombre";
 
@@ -96,7 +97,7 @@ export default function ClientesPage({ searchParams }: PageProps<"/panel/cliente
             aria-label="Buscar cliente"
           />
         </label>
-        <div className="flex gap-2 overflow-x-auto sin-barra -mx-4 px-4 pb-3">
+        <FilaPestanas etiqueta="Segmentos" className="-mx-4 px-4 pb-3">
           {segs.map((s) => (
             <button
               key={s}
@@ -107,7 +108,7 @@ export default function ClientesPage({ searchParams }: PageProps<"/panel/cliente
               {s === "todos" ? "Todos" : SEGMENT_LABEL[s]} <span className="opacity-60 tabular">{counts[s] ?? 0}</span>
             </button>
           ))}
-        </div>
+        </FilaPestanas>
         <div className="flex flex-wrap gap-2 items-center text-sm">
           <select value={minDays} onChange={(e) => setMinDays(Number(e.target.value))} className="input auto h-10 text-[15px] px-4">
             <option value={0}>Cualquier última visita</option>
@@ -141,12 +142,12 @@ export default function ClientesPage({ searchParams }: PageProps<"/panel/cliente
       ) : (
         <ul className="tarjeta divide-y divide-borde overflow-hidden">
           {list.map((s) => (
-            <li key={s.customer.id} className="px-4 sm:px-5 py-3 flex items-center gap-3">
+            <li key={s.customer.id} className="px-4 sm:px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
               <Link href={`/panel/clientes/${s.customer.id}`} className="flex items-center gap-3 flex-1 min-w-0">
                 <Avatar name={s.customer.name} />
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold truncate">{s.customer.name}</div>
-                  <div className="text-sm text-tinta-2 truncate">
+                  <div className="menudo mt-0.5 line-clamp-2">
                     {relDays(s.lastVisit, now)} · {s.totalVisits} visitas
                     {s.avgFrequency ? ` · cada ${s.avgFrequency} días` : ""}
                     {porVencer && s.expiry && (

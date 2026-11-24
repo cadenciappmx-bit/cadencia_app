@@ -75,7 +75,7 @@ export default function EntrarPage() {
               </div>
             ) : (
               error && (
-                <p className="text-alerta text-sm" role="alert">
+                <p className="text-alerta text-sm anim-sacude" role="alert">
                   {error}
                 </p>
               )

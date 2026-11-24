@@ -40,6 +40,21 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - **La forma de la casa:** cabecera azul cerrada con una onda (un SVG, porque la curva es una S y un
   radio solo sabe hacer domos), el punto ámbar de la marca asomando sobre ella, y abajo una barra
   flotante con el escáner elevado. La misma onda, en el color del negocio, cierra su página.
+- **Cuatro niveles de elevación, no una sombra repetida** (hundido, tarjeta, objeto, realce,
+  flotante). Cada sombra son dos capas: una apretada que apoya la pieza en el papel y otra abierta
+  que es la luz del cuarto. Que todo lleve la misma sombra es lo mismo que que nada la lleve.
+- **Cinco tamaños de texto con nombre** —`titulo-pantalla`, `titulo-bloque`, `titulo-seccion`,
+  `cuerpo`, `menudo`, más `cifra` y `rotulo`— y ninguna pantalla inventa el suyo. Conforme crece la
+  letra el interlineado se cierra y las letras se juntan.
+- **La pantalla de carga de la marca** (`CargaMarca`): los siete puntos del símbolo apareciendo en
+  orden, el ámbar al final con su escala, la palabra subiendo tres pixeles, y después un latido
+  lento en el punto ámbar mientras se espera. La geometría es la misma fórmula del logotipo: nada
+  rota, nada se deforma. Sale en los tres momentos en que de verdad hay una carga —abrir la app,
+  entrar al panel tras iniciar sesión, y abrir el registro del local— y no antes de ella hay
+  esqueleto. Se queda hasta que los datos están, con un mínimo para que no sea un parpadeo, y el
+  recado ("Preparando tu espacio…") solo sale si la espera pasa de un segundo y medio.
+- **El cambio de tema, en la primera pantalla:** un botón de sol/luna en la cabecera del panel y en
+  la de las páginas sueltas. Las tres opciones (claro, oscuro, el del sistema) siguen en Ajustes.
 
 - **Dos modos en la misma app.** Demo con datos de prueba en el navegador (Café Nogal, Estudio Nácar)
   y modo real con Supabase. Las pantallas no cambian; decide `src/lib/store.tsx`.
@@ -213,6 +228,11 @@ tener la tarjeta en las dos carteras y que todo sea real.
   tercera semana, veinte acabados distintos.
 - **Lo que se imprime o se escanea no cambia de tema** (`.siempre-claro`): el cartel del stand y los
   QR se quedan en claro pase lo que pase. Un QR oscuro sobre fondo oscuro no lo lee ninguna cámara.
+- **El loader de marca es uno solo y vive en `CargaMarca`.** Tres implementaciones del mismo gesto
+  son, a la tercera semana, tres gestos distintos. Y solo sale donde hay carga de verdad: si saliera
+  en cada guardado o en cada cambio de campo, dejaría de significar "estoy entrando".
+- **El ámbar sigue teniendo tres oficios** —el punto del logo, el sello del premio y el botón
+  principal—, y en el loader es exactamente el primero: el punto que cierra la "C".
 - **Las capas decorativas (luz, grano, onda, orbe, arco) van detrás y nunca capturan clics.** Se
   hacen con degradados y no con `blur`: un desenfoque grande se repinta en cada cuadro, y esto corre
   en el teléfono de quien atiende, no en una demo.
@@ -238,6 +258,9 @@ tener la tarjeta en las dos carteras y que todo sea real.
   `Pantalla` que usan las páginas sueltas (cuenta, invitación, soporte, privacidad).
 - `src/components/panel/bits.tsx` — las piezas del panel: título, sección, cifra, pulso con su
   minigráfica, ficha de segmento y estado vacío. `src/lib/serie.ts` arma las curvas del pulso.
+- `src/components/brand/CargaMarca.tsx` — la pantalla de carga de la marca y el gancho `useCarga`,
+  que decide cuánto se queda. `src/components/ui/Pestanas.tsx` — la fila de pestañas que se
+  desplaza, con la orilla que se desvanece del lado donde queda algo por ver.
 - `supabase/migrations/*.sql` (19) · `supabase/tests/*.sql` (12) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 - `.env.production` — datos públicos de Supabase y el ID de emisor de Google.
@@ -295,6 +318,16 @@ Todas pasaron; no hay errores conocidos pendientes.
   con su QR; buscar a un cliente en el escáner y sumarle un sello; los cinco destinos de la barra
   de abajo; las pestañas de Ajustes; los filtros y la búsqueda sin resultados de Clientes; y que
   con *movimiento reducido* las animaciones se apaguen.
+- **Los estados, no solo el estado inicial.** Una pantalla no es una foto: se pica cada opción y
+  cada pastilla de las diez pestañas de Ajustes y se vuelve a medir el ancho. Así salieron dos
+  desbordes que solo existían después de elegir algo —"Puntos por gasto" estiraba la página 326 px
+  y la pestaña "Negocio" 15 px—, los dos por lo mismo: un campo dentro de una fila flexible mide
+  por omisión lo que mide su contenido, y un campo con bandera, lada y número no cabe en un
+  celular. Se arregló con `min-w-0` en el campo y en su envoltorio.
+- **Que lo fijo esté fijo.** La barra de guardar de Ajustes, los modales y el escáner son
+  `position: fixed`, y un envoltorio con animación de `transform` los despega del viewport y los
+  manda al final del documento. Se comprueba midiendo que la barra caiga dentro de la pantalla y
+  que el modal la cubra entera.
 
 ## Siguiente paso exacto
 

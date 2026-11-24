@@ -19,6 +19,7 @@ import { IconCheck } from "@/components/ui/icons";
 import { RemoteStaffEditor } from "@/components/panel/RemoteStaffEditor";
 import { StandQR } from "@/components/panel/StandQR";
 import { TemaSwitch } from "@/components/panel/TemaSwitch";
+import { FilaPestanas } from "@/components/ui/Pestanas";
 
 const TABS = [
   { id: "stand", label: "Tu stand" },
@@ -114,7 +115,7 @@ export default function AjustesPage() {
     <div className="pb-24">
       <PageTitle title="Ajustes" subtitle={`Todo lo de ${saved.name} se puede cambiar cuando quieras.`} />
 
-      <div role="group" aria-label="Secciones de ajustes" className="flex gap-2 overflow-x-auto sin-barra -mx-4 px-4 pb-3 mb-6">
+      <FilaPestanas etiqueta="Secciones de ajustes" className="-mx-4 px-4 pb-3">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -125,68 +126,70 @@ export default function AjustesPage() {
             {t.label}
           </button>
         ))}
-      </div>
+      </FilaPestanas>
 
-      {tab === "stand" && <StandQR />}
-      {tab === "programa" && (
-        <>
-          <p className="text-tinta-2 mb-5 max-w-xl">
-            Cómo gana y canjea el cliente. Si cambias de mecánica, al guardar te preguntamos qué hacer con lo que ya llevan tus clientes.
-          </p>
-          <LoyaltyEditor b={draft} up={up} errors={errors} suggested={GIROS[draft.giro].mecanica} expiryImpact={expiryImpact} />
-        </>
-      )}
-      {tab === "reglas" && (
-        <>
-          <p className="text-tinta-2 mb-5 max-w-xl">
-            Reglas contra trampas. Se aplican en el escáner a todo el personal, y cada movimiento queda registrado con quién lo hizo.
-          </p>
-          <RulesEditor b={draft} up={up} />
-        </>
-      )}
-      {tab === "negocio" && (
-        <div className="space-y-5">
-          <div className="max-w-xl">
-            <label htmlFor="aj-giro" className="block font-semibold mb-1.5">
-              Giro
-            </label>
-            <select
-              id="aj-giro"
-              value={draft.giro}
-              onChange={(e) => up({ giro: e.target.value as Giro })}
-              className="input"
-            >
-              {GIRO_ORDER.map((g) => (
-                <option key={g} value={g}>
-                  {GIROS[g].label}
-                </option>
-              ))}
-            </select>
-            <p className="text-sm text-tinta-2 mt-1.5">Cambia los textos de la página; tu programa y tus servicios se quedan como están.</p>
+      <div className="mt-6 anim-funde" key={tab}>
+        {tab === "stand" && <StandQR />}
+        {tab === "programa" && (
+          <>
+            <p className="cuerpo text-tinta-2 mb-6 max-w-xl">
+              Cómo gana y canjea el cliente. Si cambias de mecánica, al guardar te preguntamos qué hacer con lo que ya llevan tus clientes.
+            </p>
+            <LoyaltyEditor b={draft} up={up} errors={errors} suggested={GIROS[draft.giro].mecanica} expiryImpact={expiryImpact} />
+          </>
+        )}
+        {tab === "reglas" && (
+          <>
+            <p className="cuerpo text-tinta-2 mb-6 max-w-xl">
+              Reglas contra trampas. Se aplican en el escáner a todo el personal, y cada movimiento queda registrado con quién lo hizo.
+            </p>
+            <RulesEditor b={draft} up={up} />
+          </>
+        )}
+        {tab === "negocio" && (
+          <div className="space-y-5">
+            <div className="max-w-xl">
+              <label htmlFor="aj-giro" className="block font-semibold mb-1.5">
+                Giro
+              </label>
+              <select
+                id="aj-giro"
+                value={draft.giro}
+                onChange={(e) => up({ giro: e.target.value as Giro })}
+                className="input"
+              >
+                {GIRO_ORDER.map((g) => (
+                  <option key={g} value={g}>
+                    {GIROS[g].label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-sm text-tinta-2 mt-1.5">Cambia los textos de la página; tu programa y tus servicios se quedan como están.</p>
+            </div>
+            <StepDatos b={draft} up={up} errors={errors} />
+            <p className="text-sm text-tinta-2 max-w-xl">
+              La dirección de tu página no cambia aunque cambies el nombre: <b className="text-tinta">/l/{saved.slug}</b>. Así los stands impresos
+              siguen funcionando.
+            </p>
+            <hr className="border-borde max-w-xl" />
+            <TemaSwitch />
           </div>
-          <StepDatos b={draft} up={up} errors={errors} />
-          <p className="text-sm text-tinta-2 max-w-xl">
-            La dirección de tu página no cambia aunque cambies el nombre: <b className="text-tinta">/l/{saved.slug}</b>. Así los stands impresos
-            siguen funcionando.
-          </p>
-          <hr className="border-borde max-w-xl" />
-          <TemaSwitch />
-        </div>
-      )}
-      {tab === "marca" && <StepMarca b={draft} up={up} />}
-      {tab === "pagina" && (
-        <div className="space-y-10">
-          <StepMenu b={draft} up={up} errors={errors} />
-          <div>
-            <h2 className="text-xl font-bold mb-4">Wi-Fi</h2>
-            <StepWifi b={draft} up={up} />
+        )}
+        {tab === "marca" && <StepMarca b={draft} up={up} />}
+        {tab === "pagina" && (
+          <div className="space-y-10">
+            <StepMenu b={draft} up={up} errors={errors} />
+            <div>
+              <h2 className="titulo-bloque mb-4">Wi-Fi</h2>
+              <StepWifi b={draft} up={up} />
+            </div>
           </div>
-        </div>
-      )}
-      {tab === "mensajes" && <MessagesEditor b={draft} up={up} />}
-      {tab === "personal" && (appMode === "dueno" ? <RemoteStaffEditor /> : <StaffEditor b={draft} up={up} />)}
-      {tab === "sucursales" && <SucursalesEditor b={draft} up={up} />}
-      {tab === "accesos" && <AccesosEditor />}
+        )}
+        {tab === "mensajes" && <MessagesEditor b={draft} up={up} />}
+        {tab === "personal" && (appMode === "dueno" ? <RemoteStaffEditor /> : <StaffEditor b={draft} up={up} />)}
+        {tab === "sucursales" && <SucursalesEditor b={draft} up={up} />}
+        {tab === "accesos" && <AccesosEditor />}
+      </div>
 
       {/* Confirmación al cambiar de mecánica */}
       {confirming && (
@@ -194,7 +197,7 @@ export default function AjustesPage() {
           <button className="velo" aria-label="Cerrar" onClick={() => setConfirming(false)} />
           <div className="hoja relative w-full max-w-lg p-6 max-h-[90dvh] overflow-y-auto">
             <div className="asa sm:hidden" />
-            <h2 className="text-xl font-bold">
+            <h2 className="titulo-bloque">
               Cambiar de {MECANICA_LABEL[saved.loyalty.mecanica].toLowerCase()} a {MECANICA_LABEL[draft.loyalty.mecanica].toLowerCase()}
             </h2>
             <p className="text-tinta-2 mt-1">{withBalance.length} clientes tienen saldo. ¿Qué hacemos con lo que llevan?</p>
@@ -260,8 +263,11 @@ export default function AjustesPage() {
             ) : dirty ? (
               "Tienes cambios sin guardar."
             ) : savedAt ? (
-              <span className="text-exito font-semibold inline-flex items-center gap-1">
-                <IconCheck size={16} /> Guardado
+              <span key={savedAt} className="anim-asoma text-exito font-semibold inline-flex items-center gap-1.5">
+                <span className="anim-palomita inline-flex size-5 rounded-full bg-exito text-white items-center justify-center">
+                  <IconCheck size={13} />
+                </span>
+                Guardado
               </span>
             ) : (
               "Sin cambios."
@@ -275,8 +281,10 @@ export default function AjustesPage() {
           <button
             onClick={save}
             disabled={!dirty || hasErrors || saving}
-            className="boton boton-principal h-11 px-6 text-sm disabled:opacity-40"
+            aria-busy={saving}
+            className="boton boton-principal h-11 px-6 text-sm"
           >
+            {saving && <span className="rueda" aria-hidden />}
             {saving ? "Guardando…" : "Guardar cambios"}
           </button>
         </div>

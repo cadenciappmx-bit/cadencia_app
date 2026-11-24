@@ -92,11 +92,32 @@
      que una tarjeta se vea apoyada y no pegada. */
   --filo: rgba(255, 255, 255, .9);
 
-  /* Tres elevaciones. La cuarta es para lo que de verdad flota. */
-  --sombra-1: 0 1px 2px rgba(22, 35, 58, .04), 0 3px 10px -6px rgba(22, 35, 58, .14);
-  --sombra-2: 0 1px 2px rgba(22, 35, 58, .04), 0 12px 28px -18px rgba(22, 35, 58, .22);
-  --sombra-3: 0 2px 6px rgba(22, 35, 58, .06), 0 28px 56px -28px rgba(22, 35, 58, .30);
-  --sombra-flota: 0 6px 16px -6px rgba(22, 35, 58, .14), 0 26px 50px -24px rgba(22, 35, 58, .34);
+  /* ------------------ Elevación ------------------
+     Cuatro niveles y cada uno con su oficio. Que todo lleve la misma sombra
+     es lo mismo que que nada la lleve: si todo flota, nada destaca.
+
+       0  hundido   lo que va dentro de una tarjeta        sin sombra
+       1  tarjeta   listas, secciones, lo de todos los días
+       2  objeto    lo que se lee como una pieza suelta
+       3  realce    la acción principal, las barras pegadas
+       4  flotante  lo que se despega de la página
+
+     Cada sombra son dos capas: una apretada que apoya la pieza en el papel
+     (el contacto) y una abierta que es la luz del cuarto (el ambiente). Al
+     subir de nivel la primera crece poco y la segunda mucho, que es como se
+     comportan las sombras de verdad. */
+  --sombra-1:
+    0 1px 1px rgba(22, 35, 58, .04),
+    0 2px 6px -3px rgba(22, 35, 58, .10);
+  --sombra-2:
+    0 1px 2px rgba(22, 35, 58, .05),
+    0 10px 22px -14px rgba(22, 35, 58, .22);
+  --sombra-3:
+    0 2px 4px rgba(22, 35, 58, .06),
+    0 22px 44px -22px rgba(22, 35, 58, .30);
+  --sombra-flota:
+    0 4px 10px -3px rgba(22, 35, 58, .12),
+    0 28px 54px -24px rgba(22, 35, 58, .34);
 
   /* El velo de los modales. */
   --velo: rgba(16, 27, 46, .52);
@@ -123,10 +144,13 @@
   --borde-tenue: rgba(247, 245, 240, .07);
   --filo: rgba(255, 255, 255, .08);
 
-  --sombra-1: 0 1px 2px rgba(0, 0, 0, .3), 0 3px 10px -6px rgba(0, 0, 0, .5);
-  --sombra-2: 0 2px 4px rgba(0, 0, 0, .34), 0 14px 30px -18px rgba(0, 0, 0, .66);
-  --sombra-3: 0 3px 8px rgba(0, 0, 0, .4), 0 30px 60px -28px rgba(0, 0, 0, .8);
-  --sombra-flota: 0 8px 18px -6px rgba(0, 0, 0, .5), 0 28px 54px -24px rgba(0, 0, 0, .8);
+  /* En oscuro la sombra separa menos: lo que separa es el filo de arriba y
+     el salto de superficie. Por eso aquí las sombras son más cortas y se
+     apoya más en --borde. */
+  --sombra-1: 0 1px 1px rgba(0, 0, 0, .28), 0 2px 6px -3px rgba(0, 0, 0, .42);
+  --sombra-2: 0 1px 3px rgba(0, 0, 0, .34), 0 10px 22px -14px rgba(0, 0, 0, .6);
+  --sombra-3: 0 2px 5px rgba(0, 0, 0, .4), 0 22px 44px -22px rgba(0, 0, 0, .72);
+  --sombra-flota: 0 4px 12px -3px rgba(0, 0, 0, .5), 0 28px 54px -24px rgba(0, 0, 0, .8);
 
   --velo: rgba(5, 10, 18, .68);
 
@@ -191,9 +215,88 @@ html[data-letra="grande"] {
 /* Los números de una tabla, alineados: 1.204 debajo de 987 y no en diagonal. */
 .tabular { font-variant-numeric: tabular-nums; }
 
-/* Títulos: un poco más juntos conforme crecen, que es como se leen bien. */
+/* ---------------------------------------------------------------------
+   JERARQUÍA DE TEXTO
+   Cinco tamaños con nombre, y ninguna pantalla inventa el suyo. Lo que
+   ordena una pantalla no es el tamaño: es que haya pocos tamaños y que
+   cada uno signifique siempre lo mismo.
+
+   Conforme crece la letra, el interlineado se cierra y las letras se
+   juntan; conforme baja, se abren. Es como se lee bien en papel y en
+   pantalla, y es lo único que hace que un título de 34 px no se vea
+   deshilachado y un párrafo de 15 px no se vea apretado.
+   --------------------------------------------------------------------- */
 h1, h2, h3 {
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* El nombre de la pantalla. Fluido: nunca se parte en dos en un celular
+   angosto ni se ve pequeño en una tableta. */
+.titulo-pantalla {
+  font-size: clamp(1.875rem, 1.45rem + 1.8vw, 2.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+/* El nombre de un bloque dentro de la pantalla. */
+.titulo-bloque {
+  font-size: 1.3125rem;   /* 21px */
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+/* El nombre de una sección o de una tarjeta. */
+.titulo-seccion {
+  font-size: 1.0625rem;   /* 17px */
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  font-weight: 600;
+}
+
+/* La frase que acompaña al título: dice de qué va la pantalla. */
+.subtitulo {
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--tinta-2);
+  text-wrap: pretty;
+}
+
+/* El texto corrido. */
+.cuerpo {
+  font-size: 0.9375rem;   /* 15px */
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* El dato de apoyo: una fecha, un conteo, una pista debajo de un campo. */
+.menudo {
+  font-size: 0.8125rem;   /* 13px */
+  line-height: 1.4;
+  color: var(--tinta-2);
+}
+
+/* Una cifra grande. Las cifras van con ancho fijo para que al cambiar de
+   141 a 99 no se corra el renglón entero. */
+.cifra {
+  font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2rem);
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* El rótulo de arriba de un bloque: pequeño, espaciado y en mayúsculas.
+   Se usa poco, y por eso funciona. */
+.rotulo {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--tinta-2);
 }
 
 /* Barras de desplazamiento discretas, sin dejar de existir. */
@@ -224,11 +327,23 @@ h1, h2, h3 {
    4. SUPERFICIES Y TARJETAS
    --------------------------------------------------------------------- */
 
-/* La tarjeta de siempre: la unidad con la que está hecha la plataforma. */
+/* NIVEL 1 — La tarjeta de siempre: listas, secciones, lo de todos los días.
+   Se apoya en el papel, no flota. El borde es tenue a propósito: lo que la
+   separa del fondo es la luz de arriba y la sombra de contacto, no un
+   contorno dibujado. */
 .tarjeta {
   border-radius: var(--r-tarjeta);
   background: var(--superficie);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-tenue);
+  box-shadow: var(--sombra-1), inset 0 1px 0 var(--filo);
+}
+
+/* NIVEL 2 — Lo que se lee como una pieza suelta y no como parte del fondo:
+   una cifra, el cartel del stand, una tarjeta que es el tema de la pantalla. */
+.tarjeta-alta {
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  border: 1px solid var(--borde-tenue);
   box-shadow: var(--sombra-2), inset 0 1px 0 var(--filo);
 }
 
@@ -236,16 +351,21 @@ h1, h2, h3 {
 .bloque {
   border-radius: var(--r-bloque);
   background: var(--superficie);
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-tenue);
   box-shadow: var(--sombra-2), inset 0 1px 0 var(--filo);
 }
 
-/* Hundida: para lo que va dentro de una tarjeta y debe leerse como un
-   hueco y no como otra tarjeta encima. */
+/* NIVEL 0 — Hundida: lo que va dentro de una tarjeta y debe leerse como un
+   hueco y no como otra tarjeta encima. Sin sombra: una sombra aquí haría
+   que dos cosas al mismo nivel parecieran estar a dos alturas. */
 .tarjeta-honda {
   border-radius: var(--r-tarjeta);
   background: var(--superficie-2);
   border: 1px solid var(--borde-tenue);
+  box-shadow: inset 0 1px 2px rgba(22, 35, 58, .035);
+}
+:root[data-tema="oscuro"] .tarjeta-honda {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .28);
 }
 
 /* Sobre azul: una diferencia mínima de luz entre arriba y abajo. */
@@ -275,10 +395,18 @@ h1, h2, h3 {
   .tarjeta-toca:hover {
     transform: translateY(-2px);
     box-shadow: var(--sombra-3), inset 0 1px 0 var(--filo);
-    border-color: color-mix(in srgb, var(--tinta) 14%, var(--borde));
+    border-color: color-mix(in srgb, var(--tinta) 12%, var(--borde-tenue));
   }
 }
-.tarjeta-toca:active { transform: translateY(0); box-shadow: var(--sombra-1); }
+/* Al presionar, la pieza baja al papel: la sombra se encoge en vez de
+   quedarse flotando debajo de algo que ya aterrizó. */
+.tarjeta-toca:active {
+  transform: translateY(0) scale(.995);
+  box-shadow: var(--sombra-1), inset 0 1px 0 var(--filo);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-toca:hover, .tarjeta-toca:active { transform: none; }
+}
 
 /* Lo que se imprime o se escanea no cambia de tema. Un QR oscuro sobre
    fondo oscuro no lo lee ninguna cámara, y el cartel del stand se imprime
@@ -304,7 +432,11 @@ h1, h2, h3 {
    "Guardar" no es el lugar para apostar. */
 .barra {
   background: var(--superficie);
-  box-shadow: 0 -8px 24px -18px rgba(22, 35, 58, .5);
+  border-top: 1px solid var(--borde-tenue);
+  box-shadow: 0 -2px 4px rgba(22, 35, 58, .04), 0 -18px 36px -24px rgba(22, 35, 58, .3);
+}
+:root[data-tema="oscuro"] .barra {
+  box-shadow: 0 -2px 4px rgba(0, 0, 0, .3), 0 -18px 36px -24px rgba(0, 0, 0, .7);
 }
 
 /* La cajita del icono: el cuadrado redondeado que acompaña a cada fila. */
@@ -593,6 +725,27 @@ select.input { padding-right: 16px; }
 :root[data-tema="oscuro"] .opcion.elegida { border-color: var(--crema); }
 @media (prefers-reduced-motion: reduce) { .opcion:active { transform: none; } }
 
+/* La orilla de una fila de pestañas que sigue hacia un lado. Solo aparece
+   del lado donde de verdad queda algo por ver. */
+.orilla-pestanas {
+  position: absolute;
+  top: 0;
+  bottom: 10px;
+  width: 36px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--t-componente) var(--curva-suave);
+}
+.orilla-pestanas[data-ver="si"] { opacity: 1; }
+.orilla-izq {
+  left: 0;
+  background: linear-gradient(90deg, var(--fondo) 20%, transparent);
+}
+.orilla-der {
+  right: 0;
+  background: linear-gradient(270deg, var(--fondo) 20%, transparent);
+}
+
 /* La ficha chica: un segmento, un conteo, una etiqueta. */
 .ficha {
   font-size: 12px;
@@ -822,9 +975,19 @@ select.input { padding-right: 16px; }
   animation-delay: calc(var(--i, 0) * 45ms);
 }
 
-/* El cambio de pantalla: nada de barridos, solo aparecer. */
-@keyframes funde { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* El cambio de pantalla: nada de barridos, solo aparecer.
+   Y solo opacidad, nunca `transform`. Un elemento con una animación de
+   transform —aunque acabe en `none`— se vuelve el bloque contenedor de todo
+   lo que lleva dentro con `position: fixed`. Esto envuelve cada pantalla del
+   panel, así que un `transform` aquí despega del viewport la barra de
+   guardar, los modales y el escáner, y los manda al final del documento. */
+@keyframes funde { from { opacity: 0; } to { opacity: 1; } }
 .anim-funde { animation: funde var(--t-componente) var(--curva-suave) both; }
+
+/* Cuando sí se quiere el desplazamiento al entrar, va en el contenido y no
+   en el envoltorio: ahí dentro no vive nada fijo. */
+@keyframes funde-sube { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.anim-funde-sube { animation: funde-sube var(--t-componente) var(--curva-suave) both; }
 
 /* --- Confirmaciones --- */
 @keyframes estampa {
@@ -841,6 +1004,23 @@ select.input { padding-right: 16px; }
   100% { transform: scale(1); }
 }
 .anim-desbloquea { animation: desbloquea 600ms var(--curva) both; }
+
+/* El error que no se deja pasar por alto. Dos vaivenes de 3 px: lo justo
+   para que el ojo vuelva ahí, no un terremoto. */
+@keyframes sacude {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-3px); }
+  45% { transform: translateX(3px); }
+  70% { transform: translateX(-2px); }
+}
+.anim-sacude { animation: sacude 320ms var(--curva-suave) both; }
+
+/* Lo que acaba de pasar: un aviso que entra y se queda. */
+@keyframes asoma {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}
+.anim-asoma { animation: asoma var(--t-componente) var(--curva) both; }
 
 @keyframes palomita {
   0% { transform: scale(.4); opacity: 0; }
@@ -906,7 +1086,7 @@ select.input { padding-right: 16px; }
   background: var(--superficie);
   color: var(--tinta);
   border-radius: var(--r-bloque) var(--r-bloque) 0 0;
-  box-shadow: var(--sombra-3);
+  box-shadow: var(--sombra-flota);
   animation: hoja-sube var(--t-modal) var(--curva) both;
 }
 @keyframes hoja-sube { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -930,8 +1110,8 @@ select.input { padding-right: 16px; }
    quedan: quitarlos no es accesibilidad, es dejar a alguien a ciegas. */
 @media (prefers-reduced-motion: reduce) {
   .anim-estampa, .anim-desbloquea, .anim-sube, .anim-brillo, .anim-flota,
-  .anim-aparece, .anim-entra, .anim-funde, .anim-palomita, .anim-portada-marca,
-  .skeleton, .hoja, .velo {
+  .anim-aparece, .anim-entra, .anim-funde, .anim-funde-sube, .anim-palomita, .anim-portada-marca,
+  .anim-sacude, .anim-asoma, .skeleton, .hoja, .velo {
     animation: none;
   }
   .anim-destello::after { display: none; }
@@ -1018,4 +1198,95 @@ details > summary:hover .faq-signo { border-color: var(--pizarra); }
     transform: translateX(-50%);
     border: 1px solid #e4e0d6;
   }
+}
+
+/* =====================================================================
+   13. EL LOADER DE MARCA
+   =====================================================================
+   La "C" de puntos de cadencia, armándose. No es un adorno con el logo
+   encima: son los mismos siete puntos del símbolo, en su sitio, con su
+   tamaño y su color, apareciendo en el orden en que se dibujan.
+
+   Nada rota, nada se deforma, nada cambia de proporción: cada punto solo
+   crece desde su propio centro hasta su tamaño real. Por eso los círculos
+   llevan `transform-box: fill-box`, que es lo que hace que `scale` gire
+   alrededor del punto y no de la esquina del SVG. */
+
+.carga-marca {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: var(--fondo);
+  transition: opacity var(--t-modal) var(--curva-suave), visibility var(--t-modal);
+}
+/* Sobre el azul de la marca, cuando la pantalla que viene detrás es azul. */
+.carga-marca-noche {
+  background: linear-gradient(170deg, var(--noche-alto) 0%, var(--noche) 55%, var(--noche-bajo) 100%);
+  color: #fff;
+}
+.carga-marca[data-yendose="si"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Los puntos, uno tras otro. El retraso lo pone cada círculo con --i. */
+.carga-punto {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: punto-entra 260ms var(--curva) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+@keyframes punto-entra {
+  from { opacity: 0; transform: scale(.35); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* El punto ámbar es el final de la "C" y el final de la animación: entra
+   después que todos, se pasa un pelo de su tamaño y se acomoda. */
+.carga-sello {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    sello-entra 400ms var(--curva) 480ms both,
+    sello-late 1.9s ease-in-out 1000ms infinite;
+}
+@keyframes sello-entra {
+  0%   { opacity: 0; transform: scale(.3); }
+  62%  { opacity: 1; transform: scale(1.14); }
+  100% { opacity: 1; transform: scale(1); }
+}
+/* Y después late, muy despacio: es lo que dice "sigo trabajando" sin que
+   nada se mueva de sitio. El nombre de la marca es ese pulso. */
+@keyframes sello-late {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .5; }
+}
+
+/* La palabra: aparece y sube tres pixeles. */
+.carga-palabra {
+  animation: palabra-entra 320ms var(--curva) 720ms both;
+}
+@keyframes palabra-entra {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* El recado de abajo, si la espera lo justifica. */
+.carga-recado {
+  animation: palabra-entra 300ms var(--curva) 60ms both;
+}
+
+/* Con movimiento reducido no hay secuencia: está el logotipo, completo y
+   quieto, desde el primer cuadro. Quien pidió menos movimiento no pidió
+   menos información. */
+@media (prefers-reduced-motion: reduce) {
+  .carga-punto, .carga-sello, .carga-palabra, .carga-recado {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .carga-marca { transition: opacity 1ms linear, visibility 1ms; }
 }
