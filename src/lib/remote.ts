@@ -35,6 +35,7 @@ const toCustomer = (r: Row): Customer => ({
 
 const toSucursal = (r: Row): Sucursal => ({
   id: r.id,
+  clave: r.clave ?? undefined,
   name: r.nombre,
   address: r.direccion ?? undefined,
   coords: r.lat != null && r.lng != null ? { lat: Number(r.lat), lng: Number(r.lng) } : undefined,

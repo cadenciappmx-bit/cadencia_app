@@ -94,5 +94,34 @@ begin
     '13_sigue_su_historia', (select count(*) from public.visitas where sucursal_id = norte.id),
     '14_ya_no_esta_activa', (select not activa from public.sucursales where id = norte.id));
 
+  -- 9) El stand de cada sucursal: de dónde vino quien se inscribe
+  out := out || jsonb_build_object('15_claves',
+    (select jsonb_object_agg(nombre, clave) from public.sucursales where negocio_id = n.id));
+
+  execute 'set local role anon';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  perform public.unirse('suc-cafe', 'Sofía Nueva', '5216621110003', '07-01', true, 'centro');
+  perform public.unirse('suc-cafe', 'Pedro Suelto', '5216621110004', '07-02', true, null);
+  perform public.unirse('suc-cafe', 'Ana Inventada', '5216621110005', '07-03', true, 'no-existe-esta');
+  execute 'reset role';
+  out := out || jsonb_build_object(
+    '16_vino_de_centro', (select s.nombre from public.clientes c join public.sucursales s on s.id = c.sucursal_id where c.nombre like 'Sofía%'),
+    '17_sin_stand_sin_local', (select sucursal_id is null from public.clientes where nombre like 'Pedro%'),
+    '18_clave_inventada_no_inventa', (select sucursal_id is null from public.clientes where nombre like 'Ana%'));
+
+  -- Y el stand de un negocio ajeno tampoco cuela
+  execute 'set local role anon';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  out := out || jsonb_build_object('19_la_pagina_trae_las_claves',
+    (select jsonb_array_length(public.pagina_publica('suc-cafe')->'sucursales')));
+  execute 'reset role';
+
+  -- 10) Renombrar no cambia la clave: los carteles ya están impresos
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform public.guardar_sucursal(n.id, centro.id, 'Centro Histórico', null, null, null);
+  execute 'reset role';
+  out := out || jsonb_build_object('20_la_clave_no_se_mueve', (select clave from public.sucursales where id = centro.id));
+
   raise exception 'RESULTADO %', jsonb_pretty(out);
 end $$;

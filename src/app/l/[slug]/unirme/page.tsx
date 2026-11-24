@@ -11,7 +11,7 @@
 // El recuadro blanco guarda solo el formulario. El nombre del local y la
 // promesa van afuera, sobre el color de cadencia, que es donde se leen.
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useStore, type CodeRequest } from "@/lib/store";
 import { TelefonoInput } from "@/components/ui/TelefonoInput";
@@ -31,6 +31,10 @@ export default function UnirmePage() {
   const [existing, setExisting] = useState<Extract<CodeRequest, { ok: true }> | null>(null);
   const [codeError, setCodeError] = useState("");
   const router = useRouter();
+  // De qué stand vino. Cada sucursal tiene el suyo, y así sabemos cuál trae
+  // gente; sin esto, quien se inscribe y no vuelve se queda sin local para
+  // siempre, que es justo el que querrías recuperar.
+  const deStand = useSearchParams().get("s") ?? undefined;
   const b = db.business;
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -59,7 +63,12 @@ export default function UnirmePage() {
     setTouched(true);
     if (!valid || sending) return;
     setSending(true);
-    const r = await join({ name, phone: completo, birthday: `${month.padStart(2, "0")}-${day.padStart(2, "0")}` });
+    const r = await join({
+      name,
+      phone: completo,
+      birthday: `${month.padStart(2, "0")}-${day.padStart(2, "0")}`,
+      sucursal: deStand,
+    });
     setSending(false);
     if (r.ok) return router.push(`/l/${b.slug}/tarjeta?nuevo=1`);
     if (!("exists" in r)) return setCodeError(r.reason);

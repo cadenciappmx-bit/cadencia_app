@@ -236,6 +236,9 @@ export interface Aviso {
 
 export interface Sucursal {
   id: string;
+  // La que va en el enlace de su stand. Se hace del nombre una vez y no
+  // cambia al renombrar: los carteles impresos la llevan.
+  clave?: string;
   name: string;
   address?: string;
   coords?: { lat: number; lng: number };

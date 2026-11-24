@@ -14,6 +14,12 @@ import { IconCheck, IconCopy, IconDownload, IconExternal } from "@/components/ui
 export function StandQR() {
   const { db } = useStore();
   const b = db.business;
+  const sucursales = (b.sucursales ?? []).filter((x) => x.activa && x.clave);
+  // Con sucursales, cada una tiene su stand: así se sabe cuál trae gente.
+  // Quien se inscribe y no vuelve se quedaba sin local para siempre, y es
+  // justo el que querrías recuperar.
+  const [cual, setCual] = useState<string>("");
+  const suc = sucursales.find((x) => x.clave === cual);
   const [copiado, setCopiado] = useState(false);
   const [bajando, setBajando] = useState(false);
   // En el servidor no hay dirección; en el navegador es la del sitio.
@@ -23,7 +29,7 @@ export function StandQR() {
     () => "",
   );
 
-  const url = `${origin}/l/${b.slug}`;
+  const url = `${origin}/l/${b.slug}${cual ? `?s=${encodeURIComponent(cual)}` : ""}`;
   const corto = url.replace(/^https?:\/\//, "");
 
   const copiar = async () => {
@@ -40,7 +46,7 @@ export function StandQR() {
       const dataUrl = await QRCode.toDataURL(url, { width: 1200, margin: 2, color: { dark: "#16233A", light: "#FFFFFF" } });
       const a = document.createElement("a");
       a.href = dataUrl;
-      a.download = `qr-${b.slug}.png`;
+      a.download = `qr-${b.slug}${cual ? `-${cual}` : ""}.png`;
       a.click();
     } catch {}
     setBajando(false);
@@ -53,6 +59,32 @@ export function StandQR() {
         aunque cambies el nombre, los precios o el menú.
       </p>
 
+      {sucursales.length > 0 && (
+        <div className="print:hidden">
+          <div className="font-semibold mb-1.5">¿De qué sucursal es este stand?</div>
+          <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
+            {[{ clave: "", name: "Sin sucursal" }, ...sucursales].map((x) => (
+              <button
+                key={x.clave || "ninguna"}
+                type="button"
+                onClick={() => setCual(x.clave ?? "")}
+                aria-pressed={cual === (x.clave ?? "")}
+                className={`h-10 px-4 rounded-full border font-semibold text-sm whitespace-nowrap ${
+                  cual === (x.clave ?? "") ? "bg-noche text-white border-noche" : "bg-white border-linea"
+                }`}
+              >
+                {x.name}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-pizarra mt-2">
+            Imprime uno por local. Quien se inscriba desde este cartel queda contado en{" "}
+            {suc ? suc.name : "el negocio, sin local"}, y así sabes qué stand trae gente. El enlace no cambia aunque le
+            cambies el nombre a la sucursal.
+          </p>
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-[320px_1fr] gap-6 items-start">
         {/* Cartelito imprimible */}
         <div className="print-cartel mx-auto w-[320px] rounded-3xl border border-linea bg-white p-6 text-center">
@@ -60,6 +92,7 @@ export function StandQR() {
             <BizLogo b={b} size={56} radius={14} fondo="#FFFFFF" />
           </div>
           <h3 className="mt-3 text-[22px] font-bold leading-tight">{b.name}</h3>
+          {suc && <p className="text-[15px] font-semibold text-pizarra">{suc.name}</p>}
           <p className="mt-1 text-[15px] text-pizarra leading-snug">{programPromise(b.loyalty)}</p>
           <div className="mt-4 flex justify-center rounded-2xl bg-white p-2">
             {origin ? <QR value={url} size={200} /> : <div className="skeleton size-[200px]" />}

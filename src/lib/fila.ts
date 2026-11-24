@@ -41,6 +41,18 @@ export function rowToBusiness(r: Fila, staff: StaffMember[] = [], extra: Partial
     staff: staff.map((s) => s.name),
     staffMembers: staff,
     zona: r.zona_horaria ?? undefined,
+    // De `pagina_publica` vienen como filas sueltas; del panel, ya armadas.
+    ...(Array.isArray(r.sucursales)
+      ? {
+          sucursales: (r.sucursales as Fila[]).map((s) => ({
+            id: String(s.id),
+            clave: s.clave ?? undefined,
+            name: String(s.nombre ?? ""),
+            coords: s.lat != null && s.lng != null ? { lat: Number(s.lat), lng: Number(s.lng) } : undefined,
+            activa: true,
+          })),
+        }
+      : {}),
     createdAt: r.creado_en ?? new Date().toISOString(),
     ...extra,
   };

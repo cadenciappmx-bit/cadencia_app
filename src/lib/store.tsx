@@ -548,7 +548,18 @@ const local = {
   // En la demo las sucursales viven en el negocio, como todo lo demás.
   async guardarSucursal(x: { id?: string; name: string; address?: string; coords?: { lat: number; lng: number } }) {
     const lista = active().business.sucursales ?? [];
-    const una = { id: x.id ?? newId("suc"), name: x.name, address: x.address, coords: x.coords, activa: true };
+    // La clave la hace la base en el modo real; aquí se imita para que la
+    // demo enseñe lo mismo, incluido el stand de cada sucursal.
+    const vieja = lista.find((s) => s.id === x.id);
+    const delNombre =
+      x.name
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "local";
+    const clave = vieja?.clave ?? delNombre;
+    const una = { id: x.id ?? newId("suc"), clave, name: x.name, address: x.address, coords: x.coords, activa: true };
     local.updateBusiness({ sucursales: x.id ? lista.map((s) => (s.id === x.id ? { ...s, ...una } : s)) : [...lista, una] });
     return { ok: true as const };
   },
@@ -1024,11 +1035,13 @@ const api = {
     local.setMe(id);
   },
 
-  async join(data: { name: string; phone: string; birthday: string }): Promise<{ ok: true; customer: Customer } | { ok: false; exists: true } | { ok: false; reason: string }> {
+  async join(data: { name: string; phone: string; birthday: string; sucursal?: string }): Promise<{ ok: true; customer: Customer } | { ok: false; exists: true } | { ok: false; reason: string }> {
     if (remote.mode !== "publico") return local.join(data);
     const slug = remote.slug!;
     const r = await rpc<{ ok: boolean; token?: string; existe?: boolean; motivo?: string }>("unirse", {
       p_slug: slug, p_nombre: data.name, p_telefono: data.phone, p_cumple: data.birthday, p_acepta: true,
+      // De qué stand vino, si el enlace lo traía.
+      p_sucursal: data.sucursal ?? null,
     });
     if (r.existe) return { ok: false, exists: true };
     if (!r.ok || !r.token) return { ok: false, reason: r.motivo ?? "No pudimos crear tu tarjeta." };

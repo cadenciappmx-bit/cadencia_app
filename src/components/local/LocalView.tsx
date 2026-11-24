@@ -86,6 +86,11 @@ export function LocalView({
   const [copied, setCopied] = useState(false);
   const tap = (x: TapButton) => onTap?.(x);
   const base = `/l/${b.slug}`;
+  // El stand de cada sucursal trae su clave en el enlace. Si el cliente pasa
+  // por la página del local antes de registrarse, tiene que seguir viajando:
+  // si no, se pierde justo en el paso donde sirve.
+  const deStand = typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("s") ?? "";
+  const cola = deStand ? `?s=${encodeURIComponent(deStand)}` : "";
 
   const copyPass = async () => {
     try {
@@ -153,7 +158,7 @@ export function LocalView({
           </Link>
         ) : (
           <Link
-            href={`${base}/unirme`}
+            href={`${base}/unirme${cola}`}
             onClick={() => tap("unirme")}
             className="block rounded-3xl bg-noche text-white p-5 shadow-[0_16px_34px_-14px_rgba(22,35,58,.6)]"
           >
