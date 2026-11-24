@@ -79,6 +79,23 @@ tener la tarjeta en las dos carteras y que todo sea real.
   En la lista de lo ya mandado cada renglón dice si está puesto y hasta cuándo, y se puede borrar:
   si todavía se veía, primero sale de las tarjetas. El renglón se marca oculto en lugar de borrarse,
   porque el tope de seis al mes tiene que seguir contándolo.
+- **Sucursales, si el negocio las tiene** (Ajustes → Sucursales). Al agregar la primera se pregunta lo
+  único que decide todo lo demás: si comparten tarjeta —una sola, el cliente junta en todas y canjea
+  en cualquiera, un cobro— o si es un negocio aparte, que se da de alta por su cuenta. Cada visita y
+  cada canje guardan su sucursal, sacada de quien atendió y no de un botón en la caja. El tablero se
+  filtra por local y la tarjeta aparece al pasar cerca de cualquiera (Apple admite diez puntos).
+  Dos reglas que elige el dueño, porque no hay una respuesta buena para todos: **quién puede sellar**
+  (cualquiera a cualquier cliente, o cada quien a los suyos) y **de quién es un cliente que va a las
+  dos** (de ambas listas, o de donde lo atendieron primero). Lo que es de una sucursal es la visita;
+  el cliente es del negocio, y por eso lo segundo hay que definirlo en vez de suponerlo.
+- **Cuentas de encargado** (Ajustes → Accesos). Antes, dar el panel al encargado era prestarle la
+  contraseña del dueño. Ahora se invita con un código de seis letras que dura 48 horas y sirve una
+  vez; la persona crea su cuenta y lo canjea en `/invitacion`. Ve los clientes, visitas, canjes y
+  personal de su sucursal, atiende, canjea y deshace; no cambia el programa, no abre sucursales, no
+  manda la promo general, no invita a nadie y no ve el cobro. **Eso lo impide la base, no la
+  pantalla.** Y `cadencia_es_miembro` ahora exige dueño por omisión: las trece funciones del
+  mostrador dicen en voz alta que el gerente también, así que olvidarse del rol deja a alguien fuera
+  —que se nota— en lugar de dejarlo entrar.
 - **Avisos a una persona, o a una lista.** Aparte de la promo para todos, cada renglón del tablero
   trae su botón junto al de WhatsApp, y las listas que más lo piden (a una visita del premio, saldos
   por vencer, frecuentes que no han vuelto) traen uno para toda la lista. En Apple va en el pase de
