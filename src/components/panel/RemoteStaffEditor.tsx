@@ -28,19 +28,19 @@ export function RemoteStaffEditor() {
 
   return (
     <div className="space-y-4 max-w-xl">
-      <p className="text-pizarra text-[15px]">
+      <p className="text-tinta-2 text-[15px]">
         Cada quien usa su PIN en el escáner al empezar su turno. Todo lo que registra queda a su nombre. Tras 5 intentos fallidos el PIN se
         bloquea 10 minutos.
       </p>
 
       {msg && (
-        <p className={`rounded-2xl p-3 text-[15px] font-semibold ${msg.ok ? "bg-exito/10 text-exito" : "bg-[#fbe3dc] text-alerta"}`} role="status">
+        <p className={`rounded-2xl p-3 text-[15px] font-semibold ${msg.ok ? "bg-exito/10 text-exito" : "bg-alerta-soft text-alerta"}`} role="status">
           {msg.text}
         </p>
       )}
 
       {staff.length > 0 && (
-        <ul className="rounded-2xl bg-white border border-linea divide-y divide-linea">
+        <ul className="tarjeta divide-y divide-borde">
           {staff.map((s) => (
             <li key={s.id} className="px-4 py-3">
               <div className="flex items-center gap-3 min-h-11">
@@ -51,7 +51,7 @@ export function RemoteStaffEditor() {
                     setEditing(editing === s.id ? null : s.id);
                     setNewPin("");
                   }}
-                  className="h-10 px-3 rounded-full border border-linea text-sm font-semibold"
+                  className="boton boton-suave h-10 px-3 text-sm"
                 >
                   Cambiar PIN
                 </button>
@@ -68,7 +68,7 @@ export function RemoteStaffEditor() {
                     Sí, dar de baja
                   </button>
                 ) : (
-                  <button type="button" onClick={() => setConfirmRemove(s.id)} className="size-10 grid place-items-center text-pizarra" aria-label={`Dar de baja a ${s.name}`}>
+                  <button type="button" onClick={() => setConfirmRemove(s.id)} className="size-10 grid place-items-center text-tinta-2" aria-label={`Dar de baja a ${s.name}`}>
                     <IconTrash size={20} />
                   </button>
                 )}
@@ -91,7 +91,7 @@ export function RemoteStaffEditor() {
                     aria-label={`PIN nuevo de ${s.name}`}
                     className="input"
                   />
-                  <button type="submit" disabled={newPin.length !== 4 || busy} className="h-14 px-5 rounded-2xl bg-noche text-white font-semibold shrink-0 disabled:opacity-40">
+                  <button type="submit" disabled={newPin.length !== 4 || busy} className="boton boton-principal h-14 px-5 shrink-0">
                     Guardar
                   </button>
                 </form>
@@ -109,7 +109,7 @@ export function RemoteStaffEditor() {
             setPin("");
           }
         }}
-        className="rounded-2xl bg-white border border-linea p-4 space-y-3"
+        className="tarjeta p-4 space-y-3"
       >
         <div className="font-semibold">Agregar empleado</div>
         <div className="grid grid-cols-[1fr_120px] gap-2">
@@ -126,7 +126,7 @@ export function RemoteStaffEditor() {
             className="input text-center tracking-[.4em]"
           />
         </div>
-        <button type="submit" disabled={!name.trim() || pin.length !== 4 || busy} className="w-full h-12 rounded-full bg-noche text-white font-semibold disabled:opacity-40">
+        <button type="submit" disabled={!name.trim() || pin.length !== 4 || busy} className="boton boton-principal w-full h-12 disabled:opacity-40">
           Agregar
         </button>
       </form>

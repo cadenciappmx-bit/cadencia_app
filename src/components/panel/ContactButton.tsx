@@ -32,7 +32,7 @@ export function ContactButton({
         {d === 0 && (
           <button
             onClick={() => undoContact(stats.customer.id)}
-            className="text-xs text-pizarra underline h-8"
+            className="text-xs text-tinta-2 underline h-8"
             title="Si al final no enviaste el mensaje"
           >
             No se envió

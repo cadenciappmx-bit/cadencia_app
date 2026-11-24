@@ -18,6 +18,7 @@ import { AccesosEditor } from "@/components/business/AccesosEditor";
 import { IconCheck } from "@/components/ui/icons";
 import { RemoteStaffEditor } from "@/components/panel/RemoteStaffEditor";
 import { StandQR } from "@/components/panel/StandQR";
+import { TemaSwitch } from "@/components/panel/TemaSwitch";
 
 const TABS = [
   { id: "stand", label: "Tu stand" },
@@ -113,14 +114,13 @@ export default function AjustesPage() {
     <div className="pb-24">
       <PageTitle title="Ajustes" subtitle={`Todo lo de ${saved.name} se puede cambiar cuando quieras.`} />
 
-      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-6">
+      <div role="group" aria-label="Secciones de ajustes" className="flex gap-2 overflow-x-auto sin-barra -mx-4 px-4 pb-3 mb-6">
         {TABS.map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap border ${
-              tab === t.id ? "bg-noche text-white border-noche" : "bg-white border-linea"
-            }`}
+            aria-pressed={tab === t.id}
+            className="pastilla h-11 px-4 text-[15px]"
           >
             {t.label}
           </button>
@@ -130,7 +130,7 @@ export default function AjustesPage() {
       {tab === "stand" && <StandQR />}
       {tab === "programa" && (
         <>
-          <p className="text-pizarra mb-5 max-w-xl">
+          <p className="text-tinta-2 mb-5 max-w-xl">
             Cómo gana y canjea el cliente. Si cambias de mecánica, al guardar te preguntamos qué hacer con lo que ya llevan tus clientes.
           </p>
           <LoyaltyEditor b={draft} up={up} errors={errors} suggested={GIROS[draft.giro].mecanica} expiryImpact={expiryImpact} />
@@ -138,7 +138,7 @@ export default function AjustesPage() {
       )}
       {tab === "reglas" && (
         <>
-          <p className="text-pizarra mb-5 max-w-xl">
+          <p className="text-tinta-2 mb-5 max-w-xl">
             Reglas contra trampas. Se aplican en el escáner a todo el personal, y cada movimiento queda registrado con quién lo hizo.
           </p>
           <RulesEditor b={draft} up={up} />
@@ -162,13 +162,15 @@ export default function AjustesPage() {
                 </option>
               ))}
             </select>
-            <p className="text-sm text-pizarra mt-1.5">Cambia los textos de la página; tu programa y tus servicios se quedan como están.</p>
+            <p className="text-sm text-tinta-2 mt-1.5">Cambia los textos de la página; tu programa y tus servicios se quedan como están.</p>
           </div>
           <StepDatos b={draft} up={up} errors={errors} />
-          <p className="text-sm text-pizarra max-w-xl">
-            La dirección de tu página no cambia aunque cambies el nombre: <b className="text-noche">/l/{saved.slug}</b>. Así los stands impresos
+          <p className="text-sm text-tinta-2 max-w-xl">
+            La dirección de tu página no cambia aunque cambies el nombre: <b className="text-tinta">/l/{saved.slug}</b>. Así los stands impresos
             siguen funcionando.
           </p>
+          <hr className="border-borde max-w-xl" />
+          <TemaSwitch />
         </div>
       )}
       {tab === "marca" && <StepMarca b={draft} up={up} />}
@@ -188,12 +190,14 @@ export default function AjustesPage() {
 
       {/* Confirmación al cambiar de mecánica */}
       {confirming && (
-        <div className="fixed inset-0 z-50 bg-noche/50 flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label="Cambiar mecánica">
-          <div className="bg-white w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] p-6 max-h-[90dvh] overflow-y-auto anim-sube">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-label="Cambiar mecánica">
+          <button className="velo" aria-label="Cerrar" onClick={() => setConfirming(false)} />
+          <div className="hoja relative w-full max-w-lg p-6 max-h-[90dvh] overflow-y-auto">
+            <div className="asa sm:hidden" />
             <h2 className="text-xl font-bold">
               Cambiar de {MECANICA_LABEL[saved.loyalty.mecanica].toLowerCase()} a {MECANICA_LABEL[draft.loyalty.mecanica].toLowerCase()}
             </h2>
-            <p className="text-pizarra mt-1">{withBalance.length} clientes tienen saldo. ¿Qué hacemos con lo que llevan?</p>
+            <p className="text-tinta-2 mt-1">{withBalance.length} clientes tienen saldo. ¿Qué hacemos con lo que llevan?</p>
 
             <div className="mt-4 space-y-2">
               <ChoiceRow
@@ -213,16 +217,16 @@ export default function AjustesPage() {
             {mode === "convertir" && (
               <div className="mt-4">
                 <label htmlFor="aj-ref" className="block text-sm font-semibold mb-1.5">
-                  Ticket de referencia <span className="font-normal text-pizarra">(tu promedio es {mxn(avgTicket)})</span>
+                  Ticket de referencia <span className="font-normal text-tinta-2">(tu promedio es {mxn(avgTicket)})</span>
                 </label>
                 <NumField id="aj-ref" value={ticketRef} decimals prefix="$" min={1} onChange={setTicketRef} />
-                <ul className="mt-3 rounded-2xl bg-crema divide-y divide-linea text-[15px]">
+                <ul className="mt-3 tarjeta-honda divide-y divide-borde text-[15px] overflow-hidden">
                   {withBalance.slice(0, 4).map((s) => {
                     const after = convertBalance(saved.loyalty, draft.loyalty, s.customer, ticketRef);
                     return (
                       <li key={s.customer.id} className="px-4 py-2.5 flex flex-wrap gap-x-2">
                         <span className="font-semibold">{s.customer.name.split(" ")[0]}:</span>
-                        <span className="text-pizarra">{balanceText(saved, s.customer)}</span>
+                        <span className="text-tinta-2">{balanceText(saved, s.customer)}</span>
                         <span>→ {balanceText(draft, after)}</span>
                       </li>
                     );
@@ -232,10 +236,10 @@ export default function AjustesPage() {
             )}
 
             <div className="mt-6 flex gap-2">
-              <button onClick={() => setConfirming(false)} className="h-14 px-5 rounded-full border border-linea font-semibold">
+              <button onClick={() => setConfirming(false)} className="boton boton-suave h-14 px-5">
                 Cancelar
               </button>
-              <button onClick={save} className="flex-1 h-14 rounded-full bg-noche text-white font-semibold">
+              <button onClick={save} className="boton boton-principal flex-1 h-14">
                 {mode === "convertir" ? "Convertir y guardar" : "Reiniciar y guardar"}
               </button>
             </div>
@@ -244,9 +248,9 @@ export default function AjustesPage() {
       )}
 
       {/* Barra de guardar */}
-      <div className={`${tab === "stand" ? "hidden" : ""} fixed bottom-16 lg:bottom-0 inset-x-0 lg:left-64 z-20 bg-white/95 backdrop-blur border-t border-linea`}>
+      <div className={`${tab === "stand" ? "hidden" : ""} fixed bottom-[86px] lg:bottom-0 inset-x-0 lg:left-64 z-20 barra border-t border-borde`}>
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center gap-3">
-          <span className="flex-1 text-sm text-pizarra">
+          <span className="flex-1 text-sm text-tinta-2">
             {saveError ? (
               <span className="text-alerta">No se guardó: {saveError}</span>
             ) : hasErrors ? (
@@ -264,14 +268,14 @@ export default function AjustesPage() {
             )}
           </span>
           {dirty && (
-            <button onClick={() => setDraft(saved)} className="h-11 px-4 rounded-full border border-linea font-semibold text-sm">
+            <button onClick={() => setDraft(saved)} className="boton boton-suave h-11 px-4 text-sm">
               Descartar
             </button>
           )}
           <button
             onClick={save}
             disabled={!dirty || hasErrors || saving}
-            className="h-11 px-6 rounded-full bg-noche text-white font-semibold text-sm disabled:opacity-40"
+            className="boton boton-principal h-11 px-6 text-sm disabled:opacity-40"
           >
             {saving ? "Guardando…" : "Guardar cambios"}
           </button>
@@ -286,14 +290,14 @@ function ChoiceRow({ selected, onClick, title, hint }: { selected: boolean; onCl
     <button
       onClick={onClick}
       aria-pressed={selected}
-      className={`w-full text-left rounded-2xl border-2 p-4 flex gap-3 ${selected ? "border-noche" : "border-linea"}`}
+      className={`opcion w-full text-left p-4 flex gap-3 ${selected ? "elegida" : ""}`}
     >
-      <span className={`size-6 rounded-full border-2 grid place-items-center shrink-0 mt-0.5 ${selected ? "border-noche bg-noche text-white" : "border-linea"}`}>
+      <span className={`size-6 rounded-full border-2 grid place-items-center shrink-0 mt-0.5 ${selected ? "border-noche bg-noche text-white" : "border-borde"}`}>
         {selected && <IconCheck size={14} />}
       </span>
       <span>
         <span className="block font-semibold">{title}</span>
-        <span className="block text-sm text-pizarra">{hint}</span>
+        <span className="block text-sm text-tinta-2">{hint}</span>
       </span>
     </button>
   );

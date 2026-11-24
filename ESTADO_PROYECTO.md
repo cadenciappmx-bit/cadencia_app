@@ -28,6 +28,19 @@ tener la tarjeta en las dos carteras y que todo sea real.
 
 ## Qué quedó implementado
 
+- **Sistema de diseño 2.0 (`src/app/globals.css`).** Un solo archivo decide el acabado de toda la
+  plataforma: los cinco colores de la marca, los tokens semánticos (`--superficie`, `--tinta`,
+  `--borde`…), cuatro radios, cuatro elevaciones, cuatro duraciones y una curva. Las pantallas piden
+  `tarjeta`, `boton boton-principal`, `pastilla`, `input`, `nota`, `opcion`, `hoja`, y no vuelven a
+  elegir un color ni una sombra por su cuenta.
+- **Modo oscuro** por tokens, no invirtiendo colores: la superficie pasa a ser el azul de la marca,
+  la tinta pasa a ser el marfil y el ámbar se queda igual. Se elige en **Ajustes → Negocio** (claro,
+  oscuro o el del sistema), vive en el navegador y no toca la base. La portada, la demo y la página
+  del local se quedan siempre en claro: son la cara pública del negocio, no el panel de su dueño.
+- **La forma de la casa:** cabecera azul cerrada con una onda (un SVG, porque la curva es una S y un
+  radio solo sabe hacer domos), el punto ámbar de la marca asomando sobre ella, y abajo una barra
+  flotante con el escáner elevado. La misma onda, en el color del negocio, cierra su página.
+
 - **Dos modos en la misma app.** Demo con datos de prueba en el navegador (Café Nogal, Estudio Nácar)
   y modo real con Supabase. Las pantallas no cambian; decide `src/lib/store.tsx`.
 - **El alta ya no está abierta:** el código de cadencia se pide **al crear la cuenta** y al empezar
@@ -193,6 +206,18 @@ tener la tarjeta en las dos carteras y que todo sea real.
   estirando y recortando; un panel con esquinas sale mordido en el teléfono aunque aquí se vea bien.
 - **La demo debe seguir funcionando siempre**, es la herramienta de venta en persona.
 - **Español de México, cálido y directo.** Sin tecnicismos en lo que ve el usuario.
+- **El ámbar tiene un solo oficio:** el punto del logo, el sello del premio y el botón principal. No
+  se usa para gráficas, estados ni adornos, y encima de él el texto va en azul noche, nunca blanco.
+- **El acabado se decide en `globals.css`, no en la pantalla.** Si hace falta un color, un radio, una
+  sombra o un tiempo nuevos, se agrega ahí con su nombre. Un valor suelto en una pantalla es, a la
+  tercera semana, veinte acabados distintos.
+- **Lo que se imprime o se escanea no cambia de tema** (`.siempre-claro`): el cartel del stand y los
+  QR se quedan en claro pase lo que pase. Un QR oscuro sobre fondo oscuro no lo lee ninguna cámara.
+- **Las capas decorativas (luz, grano, onda, orbe, arco) van detrás y nunca capturan clics.** Se
+  hacen con degradados y no con `blur`: un desenfoque grande se repinta en cada cuadro, y esto corre
+  en el teléfono de quien atiende, no en una demo.
+- **La barra de abajo y la de guardar son opacas, no de vidrio.** El desenfoque de fondo no se puede
+  dar por hecho, y lo que queda cuando falla es un blanco translúcido con el texto asomando debajo.
 
 ## Archivos clave
 
@@ -207,6 +232,12 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - `src/lib/wallet/apple.tsx` · `apple-firma.ts` · `apple-pase.ts` · `apple-push.ts` · `apple-wwdr.ts`
   — el pase de Apple: contenido, firma, armado y aviso. `src/app/api/wallet/` — las rutas de ambas.
 - `src/app/panel/escaner/page.tsx` — el mostrador: sumar, canjear, deshacer y reconectar.
+- `src/app/globals.css` — el sistema de diseño entero: identidad, tokens, superficies, botones,
+  campos, pastillas, cabecera, navegación y movimiento. `src/lib/tema.ts` elige claro u oscuro.
+- `src/components/ui/Cabecera.tsx` — la cabecera con su onda, el adorno del pie y el marco
+  `Pantalla` que usan las páginas sueltas (cuenta, invitación, soporte, privacidad).
+- `src/components/panel/bits.tsx` — las piezas del panel: título, sección, cifra, pulso con su
+  minigráfica, ficha de segmento y estado vacío. `src/lib/serie.ts` arma las curvas del pulso.
 - `supabase/migrations/*.sql` (19) · `supabase/tests/*.sql` (12) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 - `.env.production` — datos públicos de Supabase y el ID de emisor de Google.
@@ -250,6 +281,20 @@ Todas pasaron; no hay errores conocidos pendientes.
   código y cambiar número; canjear y deshacerlo; en un iPhone simulado, "Agregar a Apple Wallet"
   descarga el pase firmado sin que el token salga en la dirección; la demo de 3 teléfonos sigue viva.
 - `npx tsc --noEmit`, `npm run lint` y `npm run build` sin errores.
+- **Rediseño, sobre la versión compilada:** 27 pantallas × 3 anchos (390 / 834 / 1440) × 2 temas.
+  Sin desbordes a lo ancho, sin errores de consola y sin adornos que se traguen los clics (se picó
+  encima del punto ámbar y respondió la cabecera, no el adorno). Los blancos de toque menores de
+  36 px que quedan son enlaces dentro de una frase y las casillas, que viven dentro de etiquetas
+  grandes.
+- **Contraste medido, no estimado:** se resuelve el color con un lienzo —el navegador entrega
+  `oklab()` y leerlo con una expresión regular da resultados inventados— y se compone la pila de
+  fondos. En claro y en oscuro no queda ningún texto bajo el mínimo salvo las estrellas vacías de
+  una calificación, que son el riel y no el dato. Ejemplos: subtítulo de pantalla 5.47:1 en claro y
+  7.61:1 en oscuro; etiqueta de una cifra 5.96:1 y 6.98:1.
+- **Flujos de verdad, no solo pinturas:** registrarse en la página del local y llegar a la tarjeta
+  con su QR; buscar a un cliente en el escáner y sumarle un sello; los cinco destinos de la barra
+  de abajo; las pestañas de Ajustes; los filtros y la búsqueda sin resultados de Clientes; y que
+  con *movimiento reducido* las animaciones se apaguen.
 
 ## Siguiente paso exacto
 

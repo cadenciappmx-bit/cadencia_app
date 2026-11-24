@@ -42,19 +42,19 @@ export function SucursalesEditor({ b, up }: { b: Business; up: (p: Partial<Busin
     <div className="space-y-6 max-w-xl">
       <section>
         <h2 className="font-semibold mb-1">Tus locales</h2>
-        <p className="text-pizarra text-sm mb-3">
+        <p className="text-tinta-2 text-sm mb-3">
           {sucursales.length === 0
             ? "Hoy tienes un solo local, y así está bien. Agrega sucursales solo si de verdad son varios puntos de venta."
             : "La tarjeta es una sola: tus clientes juntan en cualquiera y canjean en cualquiera."}
         </p>
 
         {sucursales.length > 0 && (
-          <ul className="rounded-2xl bg-white border border-linea divide-y divide-linea mb-3">
+          <ul className="tarjeta divide-y divide-borde mb-3">
             {sucursales.map((s) => (
               <li key={s.id} className="flex items-center gap-3 px-4 py-3">
                 <button type="button" onClick={() => abrir(s)} className="flex-1 min-w-0 text-left">
                   <span className="font-semibold block truncate">{s.name}</span>
-                  <span className="text-sm text-pizarra block truncate">
+                  <span className="text-sm text-tinta-2 block truncate">
                     {s.address || "Sin dirección"}
                     {s.coords ? " · con ubicación" : " · sin ubicación en el mapa"}
                   </span>
@@ -67,7 +67,7 @@ export function SucursalesEditor({ b, up }: { b: Business; up: (p: Partial<Busin
                     if (!r.ok) setError(r.reason);
                   }}
                   aria-label={`Cerrar ${s.name}`}
-                  className="size-11 grid place-items-center text-pizarra hover:text-alerta"
+                  className="size-11 grid place-items-center text-tinta-2 hover:text-alerta"
                 >
                   <IconTrash size={18} />
                 </button>
@@ -79,7 +79,7 @@ export function SucursalesEditor({ b, up }: { b: Business; up: (p: Partial<Busin
         <button
           type="button"
           onClick={() => abrir("nueva")}
-          className="inline-flex items-center gap-2 h-11 px-4 rounded-full border border-linea bg-white font-semibold text-sm"
+          className="boton boton-suave h-11 px-4 text-sm"
         >
           <IconPlus size={18} /> Agregar una sucursal
         </button>
@@ -90,7 +90,7 @@ export function SucursalesEditor({ b, up }: { b: Business; up: (p: Partial<Busin
         <>
           <section>
             <h2 className="font-semibold mb-1">Cómo trabajan entre ellas</h2>
-            <p className="text-pizarra text-sm mb-3">
+            <p className="text-tinta-2 text-sm mb-3">
               No hay una respuesta buena para todos. Una cadena propia y una franquicia con dueños distintos quieren lo
               contrario, y las dos tienen razón.
             </p>
@@ -118,11 +118,11 @@ export function SucursalesEditor({ b, up }: { b: Business; up: (p: Partial<Busin
 
           <section>
             <h2 className="font-semibold mb-1">Quién trabaja dónde</h2>
-            <p className="text-pizarra text-sm mb-3">
+            <p className="text-tinta-2 text-sm mb-3">
               De aquí sale en qué sucursal pasó cada visita y cada canje. Se toma de quien atiende, no de un botón en la
               caja: así no se puede equivocar ni cambiar desde el mostrador.
             </p>
-            <ul className="rounded-2xl bg-white border border-linea divide-y divide-linea">
+            <ul className="tarjeta divide-y divide-borde">
               {personal.map((m) => (
                 <li key={m.id} className="flex items-center gap-3 px-4 py-3">
                   <span className="flex-1 font-semibold truncate">{m.name}</span>
@@ -130,7 +130,7 @@ export function SucursalesEditor({ b, up }: { b: Business; up: (p: Partial<Busin
                     value={m.sucursalId ?? ""}
                     onChange={(e) => asignarPersonal(m.id, e.target.value || null)}
                     aria-label={`Sucursal de ${m.name}`}
-                    className="h-11 rounded-xl border border-linea bg-white px-3 text-sm max-w-[11rem]"
+                    className="h-11 rounded-xl border border-borde bg-superficie px-3 text-sm max-w-[11rem]"
                   >
                     <option value="">En todas</option>
                     {sucursales.map((s) => (
@@ -142,7 +142,7 @@ export function SucursalesEditor({ b, up }: { b: Business; up: (p: Partial<Busin
                 </li>
               ))}
               {personal.length === 0 && (
-                <li className="px-4 py-3 text-pizarra text-sm">
+                <li className="px-4 py-3 text-tinta-2 text-sm">
                   Todavía no das de alta a nadie. Se hace en{" "}
                   <Link href="/panel/ajustes?tab=personal" className="underline font-semibold">
                     Ajustes → Personal
@@ -191,10 +191,10 @@ function Opcion({
             type="button"
             onClick={() => onChange(id)}
             aria-pressed={valor === id}
-            className={`text-left rounded-2xl border-2 bg-white p-4 ${valor === id ? "border-noche" : "border-transparent"}`}
+            className={`text-left rounded-2xl border-2 bg-superficie p-4 ${valor === id ? "border-noche" : "border-transparent"}`}
           >
             <span className="font-semibold block">{titulo2}</span>
-            <span className="text-sm text-pizarra">{pista}</span>
+            <span className="text-sm text-tinta-2">{pista}</span>
           </button>
         ))}
       </div>
@@ -229,23 +229,23 @@ function HojaSucursal({
     >
       {!s && primera && paso === "que" ? (
         <div className="space-y-3">
-          <p className="text-[15px] text-pizarra">Antes de nada, lo que decide todo lo demás:</p>
+          <p className="text-[15px] text-tinta-2">Antes de nada, lo que decide todo lo demás:</p>
           <button
             type="button"
             onClick={() => setPaso("datos")}
-            className="w-full text-left rounded-2xl border-2 border-noche bg-white p-4"
+            className="w-full text-left rounded-2xl border-2 border-noche bg-superficie p-4"
           >
             <span className="font-semibold block">Otra sucursal del mismo negocio</span>
-            <span className="text-sm text-pizarra">
+            <span className="text-sm text-tinta-2">
               Una sola tarjeta: el cliente junta sellos en todas y canjea en cualquiera. Un solo cobro.
             </span>
           </button>
           <Link
             href="/alta"
-            className="block rounded-2xl border-2 border-transparent bg-white p-4 hover:border-linea"
+            className="block rounded-2xl border-2 border-transparent bg-superficie p-4 hover:border-borde"
           >
             <span className="font-semibold block">Un negocio aparte</span>
-            <span className="text-sm text-pizarra">
+            <span className="text-sm text-tinta-2">
               Su propia tarjeta y sus propios clientes, sin relación con este. Se da de alta por separado y se cobra
               aparte. Pídele el código a cadencia.
             </span>
@@ -285,7 +285,7 @@ function Datos({
           className="input"
           autoFocus
         />
-        <span className="text-sm text-pizarra">Como le dicen tus clientes: Centro, Norte, Plaza Girasol.</span>
+        <span className="text-sm text-tinta-2">Como le dicen tus clientes: Centro, Norte, Plaza Girasol.</span>
       </label>
 
       <label className="block">
@@ -300,7 +300,7 @@ function Datos({
 
       <div>
         <span className="block font-semibold mb-1.5">Dónde está</span>
-        <p className="text-sm text-pizarra mb-2">
+        <p className="text-sm text-tinta-2 mb-2">
           Con esto, la tarjeta de tus clientes aparece en su pantalla al pasar cerca de esta sucursal. Sin esto, esa
           parte no se activa aquí.
         </p>
@@ -308,7 +308,7 @@ function Datos({
           <input value={lat} onChange={(e) => setLat(e.target.value.trim())} placeholder="Latitud" className="input" inputMode="decimal" />
           <input value={lng} onChange={(e) => setLng(e.target.value.trim())} placeholder="Longitud" className="input" inputMode="decimal" />
         </div>
-        <p className="text-sm text-pizarra mt-1.5">
+        <p className="text-sm text-tinta-2 mt-1.5">
           En Google Maps: mantén apretado el punto del local y copia los dos números que salen.
         </p>
       </div>
@@ -324,7 +324,7 @@ function Datos({
             coords: hayPunto ? nums : undefined,
           })
         }
-        className="w-full h-14 rounded-full bg-noche text-white text-lg font-semibold disabled:opacity-50"
+        className="boton boton-principal w-full h-14 text-lg disabled:opacity-50"
       >
         {inicial ? "Guardar" : "Agregar sucursal"}
       </button>

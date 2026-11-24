@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CONTACTO } from "@/lib/contacto";
-import { Logo } from "@/components/brand/Logo";
-import { IconBack } from "@/components/ui/icons";
+import { Pantalla } from "@/components/ui/Cabecera";
 
 export const metadata: Metadata = {
   title: "Aviso de privacidad · cadencia",
@@ -11,17 +10,8 @@ export const metadata: Metadata = {
 
 export default function PrivacidadPage() {
   return (
-    <div className="flex-1 bg-crema text-noche">
-      <header className="bg-noche text-white">
-        <div className="max-w-3xl mx-auto px-5 h-14 flex items-center gap-3">
-          <Link href="/" className="text-white/80" aria-label="Inicio">
-            <IconBack size={20} />
-          </Link>
-          <Logo size={22} />
-        </div>
-      </header>
-
-      <main className="max-w-3xl mx-auto px-5 py-10 sm:py-14 [&_h2]:text-[22px] [&_h2]:font-bold [&_h2]:tracking-[-.02em] [&_h2]:mt-10 [&_p]:mt-3 [&_p]:text-pizarra [&_p]:leading-relaxed [&_li]:text-pizarra [&_ul]:mt-3 [&_ul]:space-y-2 [&_ul]:list-disc [&_ul]:pl-5">
+    <Pantalla atras={{ href: "/", label: "Volver al inicio" }} ancho="max-w-3xl" pie={false}>
+      <div className="pb-10 [&_h2]:text-[22px] [&_h2]:font-bold [&_h2]:tracking-[-.02em] [&_h2]:mt-10 [&_p]:mt-3 [&_p]:text-tinta-2 [&_p]:leading-relaxed [&_li]:text-tinta-2 [&_ul]:mt-3 [&_ul]:space-y-2 [&_ul]:list-disc [&_ul]:pl-5">
         <h1 className="text-[32px] sm:text-[40px] font-bold leading-[1.05] tracking-[-.03em]">Aviso de privacidad</h1>
         <p className="text-sm">Última actualización: 18 de noviembre de 2026.</p>
 
@@ -71,7 +61,7 @@ export default function PrivacidadPage() {
         <p>
           Puedes pedir ver, corregir o borrar tus datos, y dejar de recibir mensajes. Dile al negocio donde te inscribiste, que es
           quien los tiene. Si no te responde, escríbenos a{" "}
-          <a href={`mailto:${CONTACTO.correo}`} className="underline font-semibold text-noche">{CONTACTO.correo}</a> y lo
+          <a href={`mailto:${CONTACTO.correo}`} className="underline font-semibold text-tinta">{CONTACTO.correo}</a> y lo
           gestionamos con ellos. Te contestamos en un plazo de 20 días hábiles.
         </p>
 
@@ -91,7 +81,7 @@ export default function PrivacidadPage() {
           cadencia · {CONTACTO.ciudad} ·{" "}
           <Link href="/soporte" className="underline">Soporte</Link>
         </p>
-      </main>
-    </div>
+      </div>
+    </Pantalla>
   );
 }

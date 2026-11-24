@@ -100,7 +100,7 @@ export default function UnirmePage() {
               type="button"
               onClick={() => setIdioma(x)}
               aria-pressed={idioma === x}
-              className={`h-8 px-3 rounded-full transition-colors ${idioma === x ? "bg-white text-noche" : "text-white/70"}`}
+              className={`h-10 px-3.5 rounded-full transition-colors ${idioma === x ? "bg-white text-noche" : "text-white/70 hover:text-white"}`}
             >
               {x === "es" ? "ES" : "EN"}
             </button>
@@ -118,11 +118,11 @@ export default function UnirmePage() {
         </p>
       </header>
 
-      <div className="anim-aparece rounded-[28px] bg-white text-noche p-5 shadow-[0_24px_50px_-28px_rgba(0,0,0,.55)]">
+      <div className="anim-aparece rounded-[var(--r-bloque)] bg-white text-noche p-5 shadow-[0_2px_6px_rgba(0,0,0,.14),0_28px_56px_-28px_rgba(0,0,0,.55)]">
         {existing ? (
           <>
             <h2 className="text-[22px] font-bold leading-tight">{t.yaTienes(existing.firstName)}</h2>
-            <p className="text-pizarra mt-1 mb-6">{t.yaTienesPie(b.name)}</p>
+            <p className="text-tinta-2 mt-1 mb-6">{t.yaTienesPie(b.name)}</p>
             <VerifyCode
               phone={completo}
               initial={existing}
@@ -132,7 +132,7 @@ export default function UnirmePage() {
           </>
         ) : (
           <>
-            <p className="text-pizarra text-[15px]">{t.llena}</p>
+            <p className="text-tinta-2 text-[15px]">{t.llena}</p>
             {codeError && (
               <p className="text-alerta text-sm mt-2" role="alert">
                 {codeError}
@@ -180,9 +180,9 @@ export default function UnirmePage() {
                   type="checkbox"
                   checked={privacy}
                   onChange={(e) => setPrivacy(e.target.checked)}
-                  className="mt-0.5 size-6 accent-[var(--noche)] shrink-0"
+                  className="mt-0.5 size-7 accent-[var(--noche)] shrink-0"
                 />
-                <span className="text-[15px] text-pizarra leading-snug">
+                <span className="text-[15px] text-tinta-2 leading-snug">
                   {t.aceptoA}{" "}
                   <a href="/privacidad" target="_blank" rel="noopener noreferrer" className="underline text-noche">
                     {t.aviso}
@@ -195,7 +195,7 @@ export default function UnirmePage() {
               <button
                 type="submit"
                 disabled={sending}
-                className="anim-destello relative overflow-hidden w-full h-14 rounded-full bg-noche text-white text-lg font-semibold active:scale-[.98] transition-transform disabled:opacity-60"
+                className="boton boton-principal anim-destello relative overflow-hidden w-full h-14 text-lg disabled:opacity-60"
               >
                 {sending ? t.botonEspera : t.boton}
               </button>
@@ -226,7 +226,7 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
       {error ? (
         <p className="text-alerta text-sm mt-1.5">{error}</p>
       ) : hint ? (
-        <p className="text-pizarra text-sm mt-1.5">{hint}</p>
+        <p className="text-tinta-2 text-sm mt-1.5">{hint}</p>
       ) : null}
     </div>
   );

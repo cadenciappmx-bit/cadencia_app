@@ -1,46 +1,144 @@
 @import "tailwindcss";
 
-/* Sistema de diseño de cadencia — identidad decidida en el documento maestro */
+/* =====================================================================
+   SISTEMA DE DISEÑO DE CADENCIA — 2.0
+   =====================================================================
+   Un solo lugar para el acabado de toda la plataforma. La regla es simple:
+   si una pantalla necesita un color, un radio, una sombra o un tiempo, lo
+   toma de aquí. Nada de valores sueltos en los componentes: si el acabado
+   se decide en veinte lugares, a la tercera semana hay veinte acabados.
+
+   El orden del archivo:
+     1. Identidad (los colores de la marca, que no se tocan)
+     2. Tokens semánticos (lo que cambia entre claro y oscuro)
+     3. Base (html, body, scroll, foco)
+     4. Superficies y tarjetas
+     5. Botones
+     6. Campos de formulario
+     7. Pastillas, fichas y estados
+     8. Cabecera, onda y decoraciones
+     9. Navegación
+    10. Movimiento (cargas, entradas, microinteracciones)
+    11. La portada (landing)
+    12. Impresión
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. IDENTIDAD
+   Los cinco colores oficiales. No se editan ni se inventan variantes:
+   lo que cambia de pantalla a pantalla son los tokens de la sección 2.
+   --------------------------------------------------------------------- */
 :root {
   --noche: #16233a;
-  --noche-2: #22324f;
   --ambar: #e39b2e;
-  --ambar-soft: #f8e6c6;
-  --crema: #f7f6f2;
+  --crema: #f7f5f0;
   --pizarra: #5b6475;
-  --linea: #e4e0d6;
-  --blanco: #ffffff;
-  --exito: #2f7d5b;
-  --alerta: #b4452f;
+  --linea: #e3dfd6;
 
-  /* --- Superficies, radios, sombras y movimiento ---------------------
-     Viven aquí y no en cada pantalla: si el acabado se decide en veinte
-     lugares, a la tercera semana hay veinte acabados. */
-
-  /* El azul se apaga un poco hacia abajo. Es casi imperceptible de cerca y
-     es lo que hace que una sección oscura no se lea como una plasta. */
+  /* Tonos de la misma familia, derivados de los cinco de arriba. No son
+     acentos nuevos: son el mismo azul y el mismo ámbar con otra luz. */
+  --noche-2: #22324f;
   --noche-bajo: #101b2e;
+  --noche-alto: #1b2a44;
+  --ambar-soft: #f8e6c6;
+  --ambar-alto: #eaa53c;
+  --crema-honda: #efebe1;
+  --blanco: #ffffff;
 
-  --r-control: 16px;   /* botones y campos */
-  --r-tarjeta: 24px;   /* tarjetas */
-  --r-bloque: 32px;    /* bloques grandes */
+  /* Los dos colores de estado. Son señales, no decoración. */
+  --exito: #246a4a;
+  --alerta: #a83d27;
+  --alerta-soft: #fbe3dc;
 
-  /* Dos sombras, no diez. La primera para apoyar una tarjeta en el papel;
-     la segunda para lo que de verdad flota. */
-  --sombra-tarjeta: 0 1px 2px rgba(22, 35, 58, .04), 0 10px 28px -18px rgba(22, 35, 58, .20);
-  --sombra-alta: 0 2px 6px rgba(22, 35, 58, .06), 0 28px 56px -28px rgba(22, 35, 58, .30);
+  /* ------------------ Radios ------------------
+     Cuatro, y cada uno con su oficio. */
+  --r-control: 14px;   /* cosas pequeñas: cajas de icono, etiquetas */
+  --r-campo: 999px;    /* campos de una línea y botones: pastilla */
+  --r-tarjeta: 24px;   /* la tarjeta de siempre */
+  --r-bloque: 30px;    /* bloques grandes y hojas */
 
-  --t-rapida: 160ms;
-  --t-media: 200ms;
+  /* ------------------ Espaciado ------------------ */
+  --e-pantalla: 16px;  /* el aire a los lados en celular */
+
+  /* ------------------ Movimiento ------------------
+     Cuatro duraciones. Las microinteracciones se sienten instantáneas;
+     lo que ocupa pantalla se toma su tiempo. */
+  --t-micro: 150ms;      /* presionar, hover, foco */
+  --t-componente: 220ms; /* pestañas, acordeones, listas */
+  --t-modal: 260ms;      /* hojas y modales */
+  --t-confirma: 380ms;   /* "guardado", sellos, éxito */
   --curva: cubic-bezier(.2, .8, .2, 1);
+  --curva-suave: cubic-bezier(.4, 0, .2, 1);
+}
 
-  /* Variables de marca del negocio (se sobreescriben por local) */
+/* ---------------------------------------------------------------------
+   2. TOKENS SEMÁNTICOS
+   Lo que un componente pide no es "blanco": es "superficie". Así el modo
+   oscuro es un cambio de tokens y no un rediseño.
+   --------------------------------------------------------------------- */
+:root {
+  --fondo: var(--crema);
+  --fondo-hondo: var(--crema-honda);
+  --superficie: var(--blanco);
+  --superficie-2: var(--crema);
+  --superficie-alta: var(--blanco);
+  --tinta: var(--noche);
+  --tinta-2: var(--pizarra);
+  --tinta-3: #6b7280;
+  --borde: var(--linea);
+  --borde-tenue: rgba(22, 35, 58, .07);
+
+  /* El filo de arriba de una superficie, apenas encendido. Es lo que hace
+     que una tarjeta se vea apoyada y no pegada. */
+  --filo: rgba(255, 255, 255, .9);
+
+  /* Tres elevaciones. La cuarta es para lo que de verdad flota. */
+  --sombra-1: 0 1px 2px rgba(22, 35, 58, .04), 0 3px 10px -6px rgba(22, 35, 58, .14);
+  --sombra-2: 0 1px 2px rgba(22, 35, 58, .04), 0 12px 28px -18px rgba(22, 35, 58, .22);
+  --sombra-3: 0 2px 6px rgba(22, 35, 58, .06), 0 28px 56px -28px rgba(22, 35, 58, .30);
+  --sombra-flota: 0 6px 16px -6px rgba(22, 35, 58, .14), 0 26px 50px -24px rgba(22, 35, 58, .34);
+
+  /* El velo de los modales. */
+  --velo: rgba(16, 27, 46, .52);
+
+  /* Variables de marca del negocio (las sobreescribe cada local) */
   --biz: var(--noche);
   --biz-on: #ffffff;
   --biz-accent: var(--ambar);
 }
 
+/* Modo oscuro. No se invierte nada: cada token toma el valor que le toca.
+   La superficie pasa a ser el azul de la marca, la tinta pasa a ser el
+   marfil, y el ámbar se queda exactamente igual, porque es la marca. */
+:root[data-tema="oscuro"] {
+  --fondo: #0d1626;
+  --fondo-hondo: #080f1c;
+  --superficie: var(--noche);
+  --superficie-2: #1b2a44;
+  --superficie-alta: #1f3050;
+  --tinta: var(--crema);
+  --tinta-2: rgba(247, 245, 240, .66);
+  --tinta-3: rgba(247, 245, 240, .54);
+  --borde: rgba(247, 245, 240, .12);
+  --borde-tenue: rgba(247, 245, 240, .07);
+  --filo: rgba(255, 255, 255, .08);
+
+  --sombra-1: 0 1px 2px rgba(0, 0, 0, .3), 0 3px 10px -6px rgba(0, 0, 0, .5);
+  --sombra-2: 0 2px 4px rgba(0, 0, 0, .34), 0 14px 30px -18px rgba(0, 0, 0, .66);
+  --sombra-3: 0 3px 8px rgba(0, 0, 0, .4), 0 30px 60px -28px rgba(0, 0, 0, .8);
+  --sombra-flota: 0 8px 18px -6px rgba(0, 0, 0, .5), 0 28px 54px -24px rgba(0, 0, 0, .8);
+
+  --velo: rgba(5, 10, 18, .68);
+
+  --alerta: #e08a72;
+  --alerta-soft: rgba(224, 138, 114, .16);
+  --exito: #6fc39b;
+  --ambar-soft: rgba(227, 155, 46, .18);
+  --crema-honda: #16233a;
+}
+
 @theme inline {
+  /* Identidad */
   --color-noche: var(--noche);
   --color-noche-2: var(--noche-2);
   --color-ambar: var(--ambar);
@@ -50,37 +148,70 @@
   --color-linea: var(--linea);
   --color-exito: var(--exito);
   --color-alerta: var(--alerta);
+  --color-alerta-soft: var(--alerta-soft);
+  /* Semánticos: son los que se usan en las pantallas */
+  --color-fondo: var(--fondo);
+  --color-fondo-hondo: var(--fondo-hondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-superficie-alta: var(--superficie-alta);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-borde: var(--borde);
+  /* Marca del local */
   --color-biz: var(--biz);
   --color-biz-on: var(--biz-on);
   --color-biz-accent: var(--biz-accent);
   --font-sans: var(--font-inter);
 }
 
+/* ---------------------------------------------------------------------
+   3. BASE
+   --------------------------------------------------------------------- */
 html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Barras de desplazamiento discretas, sin dejar de existir: el pulgar se ve
-   y se agarra, pero no le roba atención a la pantalla del teléfono de la
-   portada, que es donde se mira. */
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color var(--t-componente) var(--curva-suave), color var(--t-componente) var(--curva-suave);
+}
+
+/* Opción de letra grande (principio "Para todos") */
+html[data-letra="grande"] {
+  font-size: 18.5px;
+}
+
+/* Los números de una tabla, alineados: 1.204 debajo de 987 y no en diagonal. */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Títulos: un poco más juntos conforme crecen, que es como se leen bien. */
+h1, h2, h3 {
+  letter-spacing: -0.015em;
+}
+
+/* Barras de desplazamiento discretas, sin dejar de existir. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(22, 35, 58, .22) transparent;
+  scrollbar-color: color-mix(in srgb, var(--tinta) 22%, transparent) transparent;
 }
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(22, 35, 58, .22);
+  background: color-mix(in srgb, var(--tinta) 20%, transparent);
   border-radius: 999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(22, 35, 58, .38);
-}
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--tinta) 36%, transparent); }
+
+/* Donde el desplazamiento es una fila de pastillas, la barra estorba. */
+.sin-barra { scrollbar-width: none; }
+.sin-barra::-webkit-scrollbar { display: none; }
 
 /* Que siempre se vea dónde está el teclado. */
 :focus-visible {
@@ -89,44 +220,634 @@ html {
   border-radius: 6px;
 }
 
-body {
-  background: var(--crema);
+/* ---------------------------------------------------------------------
+   4. SUPERFICIES Y TARJETAS
+   --------------------------------------------------------------------- */
+
+/* La tarjeta de siempre: la unidad con la que está hecha la plataforma. */
+.tarjeta {
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  box-shadow: var(--sombra-2), inset 0 1px 0 var(--filo);
+}
+
+/* Un bloque: la misma tarjeta, más grande y con más aire. */
+.bloque {
+  border-radius: var(--r-bloque);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  box-shadow: var(--sombra-2), inset 0 1px 0 var(--filo);
+}
+
+/* Hundida: para lo que va dentro de una tarjeta y debe leerse como un
+   hueco y no como otra tarjeta encima. */
+.tarjeta-honda {
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie-2);
+  border: 1px solid var(--borde-tenue);
+}
+
+/* Sobre azul: una diferencia mínima de luz entre arriba y abajo. */
+.tarjeta-oscura {
+  border-radius: var(--r-tarjeta);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .018));
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-top-color: rgba(255, 255, 255, .17);
+}
+
+/* La misma tarjeta en marfil, para cuando el fondo de la sección ya es
+   blanco y una tarjeta blanca se perdería en él. */
+.tarjeta-crema {
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie-2);
+  border: 1px solid var(--borde);
+}
+
+/* Una tarjeta en la que se puede picar. Se levanta un pelo, no salta. */
+.tarjeta-toca {
+  transition:
+    transform var(--t-micro) var(--curva),
+    box-shadow var(--t-componente) var(--curva),
+    border-color var(--t-micro) var(--curva);
+}
+@media (hover: hover) {
+  .tarjeta-toca:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sombra-3), inset 0 1px 0 var(--filo);
+    border-color: color-mix(in srgb, var(--tinta) 14%, var(--borde));
+  }
+}
+.tarjeta-toca:active { transform: translateY(0); box-shadow: var(--sombra-1); }
+
+/* Lo que se imprime o se escanea no cambia de tema. Un QR oscuro sobre
+   fondo oscuro no lo lee ninguna cámara, y el cartel del stand se imprime
+   en papel blanco pase lo que pase. */
+.siempre-claro {
+  --superficie: var(--blanco);
+  --superficie-2: var(--crema);
+  --superficie-alta: var(--blanco);
+  --tinta: var(--noche);
+  --tinta-2: var(--pizarra);
+  --tinta-3: #6b7280;
+  --borde: var(--linea);
+  --borde-tenue: rgba(22, 35, 58, .07);
+  --filo: rgba(255, 255, 255, .9);
+  background: var(--superficie);
+  color: var(--tinta);
+}
+
+/* La barra que flota sobre el contenido (guardar, continuar).
+   Opaca a propósito: el desenfoque de vidrio no se puede dar por hecho —hay
+   navegadores y modos de ahorro donde no se aplica— y lo que queda entonces
+   es un blanco translúcido con el texto de abajo asomando. Un botón de
+   "Guardar" no es el lugar para apostar. */
+.barra {
+  background: var(--superficie);
+  box-shadow: 0 -8px 24px -18px rgba(22, 35, 58, .5);
+}
+
+/* La cajita del icono: el cuadrado redondeado que acompaña a cada fila. */
+.icono-caja {
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--noche) 7%, var(--superficie));
+  color: var(--tinta);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--borde-tenue);
+}
+.icono-caja-ambar {
+  background: color-mix(in srgb, var(--ambar) 18%, var(--superficie));
+  border-color: color-mix(in srgb, var(--ambar) 28%, transparent);
+  color: var(--tinta);
+}
+
+/* El recuadro de aviso: información, no alarma. */
+.nota {
+  border-radius: var(--r-tarjeta);
+  background: color-mix(in srgb, var(--noche) 5%, var(--superficie));
+  border: 1px solid var(--borde-tenue);
+  color: var(--tinta);
+}
+.nota-ambar {
+  background: var(--ambar-soft);
+  border-color: color-mix(in srgb, var(--ambar) 30%, transparent);
+  color: var(--tinta);
+}
+.nota-alerta {
+  background: var(--alerta-soft);
+  border-color: color-mix(in srgb, var(--alerta) 26%, transparent);
+  color: var(--alerta);
+}
+
+/* ---------------------------------------------------------------------
+   5. BOTONES
+   Un solo acabado, cuatro pesos. Se nombran las propiedades que se mueven:
+   `transition: all` también anima lo que uno no sabe que existe.
+   --------------------------------------------------------------------- */
+.boton {
+  border-radius: var(--r-campo);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--t-micro) var(--curva),
+    border-color var(--t-micro) var(--curva),
+    box-shadow var(--t-componente) var(--curva),
+    color var(--t-micro) var(--curva),
+    opacity var(--t-micro) var(--curva),
+    transform var(--t-micro) var(--curva);
+}
+@media (hover: hover) {
+  .boton:hover:not(:disabled) { transform: translateY(-1px); }
+}
+.boton:active:not(:disabled) { transform: translateY(0) scale(.985); }
+.boton:disabled { cursor: not-allowed; opacity: .45; }
+
+/* Un botón que no se puede tocar no se "apaga": se vuelve neutro. Un azul
+   descolorido se lee como un azul feo; un gris se lee como "ahora no".
+   La letra conserva contraste suficiente para leerse: saber qué botón es
+   el que está esperando algo es justo lo que hace falta en ese momento. */
+.boton-principal:disabled,
+.boton-ambar:disabled {
+  background: var(--borde);
+  color: color-mix(in srgb, var(--tinta) 62%, transparent);
+  box-shadow: none;
+  opacity: 1;
+}
+
+/* El principal: azul de la marca. */
+.boton-principal {
+  background: var(--noche);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(22, 35, 58, .2), 0 10px 22px -14px rgba(22, 35, 58, .8);
+}
+.boton-principal:hover:not(:disabled) {
+  background: var(--noche-2);
+  box-shadow: 0 2px 5px rgba(22, 35, 58, .22), 0 16px 30px -14px rgba(22, 35, 58, .9);
+}
+:root[data-tema="oscuro"] .boton-principal { background: var(--crema); color: var(--noche); }
+:root[data-tema="oscuro"] .boton-principal:hover:not(:disabled) { background: #fff; }
+
+/* El ámbar: el acento de la marca. Encima va tinta azul, nunca blanco. */
+.boton-ambar {
+  background: var(--ambar);
   color: var(--noche);
-  font-family: var(--font-inter), system-ui, sans-serif;
-  font-size: 16px;
+  box-shadow: 0 1px 2px rgba(22, 35, 58, .18), 0 12px 24px -14px rgba(227, 155, 46, .7);
+}
+.boton-ambar:hover:not(:disabled) {
+  background: var(--ambar-alto);
+  box-shadow: 0 2px 4px rgba(22, 35, 58, .2), 0 18px 32px -14px rgba(227, 155, 46, .85);
 }
 
-/* Opción de letra grande (principio "Para todos") */
-html[data-letra="grande"] {
-  font-size: 18.5px;
+/* El suave: para lo secundario, que es casi todo. */
+.boton-suave {
+  background: var(--superficie);
+  color: var(--tinta);
+  border: 1px solid var(--borde);
+  box-shadow: var(--sombra-1), inset 0 1px 0 var(--filo);
+}
+.boton-suave:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--tinta) 18%, var(--borde));
+  box-shadow: var(--sombra-2), inset 0 1px 0 var(--filo);
 }
 
-:focus-visible {
+/* El de contorno sobre azul. */
+.boton-contorno {
+  border: 1px solid rgba(255, 255, 255, .25);
+  color: #fff;
+  background: transparent;
+}
+.boton-contorno:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, .5);
+  background: rgba(255, 255, 255, .08);
+}
+
+/* El de texto, sin caja. */
+.boton-texto {
+  color: var(--tinta);
+  background: transparent;
+}
+.boton-texto:hover:not(:disabled) { background: color-mix(in srgb, var(--tinta) 6%, transparent); }
+
+/* Botón trabajando: el texto se queda y aparece la rueda. Nunca se queda
+   un botón mudo mientras algo pasa. */
+.boton[aria-busy="true"] { pointer-events: none; }
+.rueda {
+  width: 1em;
+  height: 1em;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: gira 720ms linear infinite;
+  flex-shrink: 0;
+}
+@keyframes gira { to { transform: rotate(1turn); } }
+
+/* ---------------------------------------------------------------------
+   6. CAMPOS DE FORMULARIO
+   Altura 56, texto 17: se pican bien con el pulgar y se leen sin lentes.
+   --------------------------------------------------------------------- */
+.input {
+  width: 100%;
+  height: 56px;
+  border-radius: var(--r-campo);
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  box-shadow: inset 0 1px 2px rgba(22, 35, 58, .045);
+  padding: 0 20px;
+  font-size: 17px;
+  color: var(--tinta);
+  transition:
+    border-color var(--t-micro) var(--curva),
+    box-shadow var(--t-micro) var(--curva),
+    background-color var(--t-micro) var(--curva);
+}
+.input::placeholder { color: var(--tinta-3); }
+.input:hover:not(:disabled) { border-color: color-mix(in srgb, var(--tinta) 16%, var(--borde)); }
+input.input:focus, select.input:focus, textarea.input:focus,
+.input:focus-within {
   outline: 3px solid var(--ambar);
-  outline-offset: 2px;
+  outline-offset: 0;
+  border-color: transparent;
+}
+/* Cuando el campo es un envoltorio con un icono al lado, el <input> de
+   adentro no dibuja su propio anillo: se vería un marco dentro de otro. */
+.input > input:focus,
+.input > input:focus-visible,
+.input > select:focus,
+.input > select:focus-visible {
+  outline: none;
+}
+/* Un campo que no quiere ocupar todo el renglón (un filtro, una fecha). */
+.input.auto { width: auto; }
+/* Varias líneas no son una pastilla: son una tarjeta donde se escribe. */
+textarea.input {
+  height: auto;
+  border-radius: var(--r-tarjeta);
+  padding: 14px 18px;
+  line-height: 1.5;
+}
+select.input { padding-right: 16px; }
+
+/* La etiqueta de un campo. */
+.etiqueta {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--tinta);
+}
+.pista { font-size: 14px; color: var(--tinta-2); margin-top: 6px; }
+.yerro { font-size: 14px; color: var(--alerta); margin-top: 6px; font-weight: 600; }
+
+/* ---------------------------------------------------------------------
+   7. PASTILLAS, FICHAS Y ESTADOS
+   --------------------------------------------------------------------- */
+
+/* La pastilla de las pestañas: blanca en reposo, azul cuando está puesta,
+   y debajo una rayita ámbar que dice dónde estás. El texto pesa lo mismo
+   en los dos estados, para que la fila no cambie de ancho al elegir. */
+.pastilla {
+  position: relative;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: var(--r-campo);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  color: var(--tinta);
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: var(--sombra-1), inset 0 1px 0 var(--filo);
+  cursor: pointer;
+  transition:
+    background-color var(--t-micro) var(--curva),
+    border-color var(--t-micro) var(--curva),
+    color var(--t-micro) var(--curva),
+    box-shadow var(--t-componente) var(--curva);
+}
+@media (hover: hover) {
+  .pastilla:hover { border-color: color-mix(in srgb, var(--tinta) 20%, var(--borde)); }
+}
+.pastilla[aria-pressed="true"],
+.pastilla[aria-selected="true"],
+.pastilla[data-puesta="si"] {
+  background: var(--noche);
+  border-color: var(--noche);
+  color: #fff;
+  box-shadow: var(--sombra-2);
+}
+:root[data-tema="oscuro"] .pastilla[aria-pressed="true"],
+:root[data-tema="oscuro"] .pastilla[aria-selected="true"],
+:root[data-tema="oscuro"] .pastilla[data-puesta="si"] {
+  background: var(--crema);
+  border-color: var(--crema);
+  color: var(--noche);
+}
+/* La rayita ámbar debajo de la pestaña puesta. */
+.pastilla[aria-pressed="true"]::after,
+.pastilla[aria-selected="true"]::after,
+.pastilla[data-puesta="si"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 26px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--ambar);
+  transform: translateX(-50%);
+  animation: raya var(--t-componente) var(--curva) both;
+}
+@keyframes raya { from { transform: translateX(-50%) scaleX(.2); opacity: 0; } to { transform: translateX(-50%) scaleX(1); opacity: 1; } }
+
+/* Una opción que se elige entre varias: la tarjeta con su marco. El marco
+   existe aunque no esté elegida (transparente), para que al elegirla no se
+   mueva nada de sitio. */
+.opcion {
+  border-radius: var(--r-tarjeta);
+  background: var(--superficie);
+  border: 2px solid transparent;
+  box-shadow: var(--sombra-1), inset 0 1px 0 var(--filo);
+  transition:
+    border-color var(--t-micro) var(--curva),
+    box-shadow var(--t-componente) var(--curva),
+    transform var(--t-micro) var(--curva);
+}
+@media (hover: hover) {
+  .opcion:hover { border-color: color-mix(in srgb, var(--tinta) 22%, transparent); }
+}
+.opcion:active { transform: scale(.995); }
+.opcion.elegida {
+  border-color: var(--noche);
+  box-shadow: var(--sombra-2), inset 0 1px 0 var(--filo);
+}
+:root[data-tema="oscuro"] .opcion.elegida { border-color: var(--crema); }
+@media (prefers-reduced-motion: reduce) { .opcion:active { transform: none; } }
+
+/* La ficha chica: un segmento, un conteo, una etiqueta. */
+.ficha {
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-/* Animaciones con sentido */
+/* Las estrellas que faltan de una calificación. Son el riel, no el dato: el
+   dato son las llenas y el aria-label. Aun así se ven, porque si no, no se
+   entiende que la escala llega a cinco. */
+.estrella-vacia {
+  color: color-mix(in srgb, var(--tinta) 24%, transparent);
+}
+
+/* Lo que no hay todavía. Un estado vacío es una pantalla, no un hueco. */
+.estado-vacio {
+  text-align: center;
+  color: var(--tinta-2);
+  padding: 40px 24px;
+}
+
+/* ---------------------------------------------------------------------
+   8. CABECERA, ONDA Y DECORACIONES
+   Todo lo decorativo va detrás y nada captura clics.
+   --------------------------------------------------------------------- */
+
+/* El azul no es plano: se apaga hacia abajo. */
+.fondo-noche {
+  background: linear-gradient(180deg, var(--noche) 0%, var(--noche-bajo) 100%);
+}
+
+/* Un bloque azul sobre fondo claro. En modo oscuro el fondo ya es azul, así
+   que el bloque sube de tono: si no, el aviso más importante de la pantalla
+   se confundía con la pared. */
+.realce-azul {
+  background: linear-gradient(170deg, var(--noche-alto) 0%, var(--noche) 55%, var(--noche-bajo) 100%);
+  border: 1px solid rgba(255, 255, 255, .08);
+  color: #fff;
+}
+:root[data-tema="oscuro"] .realce-azul {
+  background: linear-gradient(170deg, #273c62 0%, #1e3053 55%, #182742 100%);
+  border-color: rgba(255, 255, 255, .13);
+}
+
+/* La cabecera: azul, con su luz, su grano y su onda abajo. */
+.cabecera {
+  position: relative;
+  color: #fff;
+  background: linear-gradient(170deg, var(--noche-alto) 0%, var(--noche) 52%, var(--noche-bajo) 100%);
+  /* `clip` y no `hidden`: recorta los arcos que se salen por los lados sin
+     encerrar al punto ámbar, que tiene que asomarse por debajo de la onda.
+     Con `hidden` los dos ejes se recortan y el punto desaparece. */
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* La onda que cierra la cabecera. Va en un SVG y no en un border-radius
+   porque la curva es una S y un radio solo sabe hacer domos. */
+.onda {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 34px;
+  display: block;
+  pointer-events: none;
+  color: var(--fondo);
+  z-index: 1;
+}
+@media (min-width: 1024px) { .onda { height: 44px; } }
+
+/* Las capas de luz. El contenido va encima con `.sobre-luz`. */
+.luz-hero::before,
+.luz-cabecera::before,
+.halo-ambar::before,
+.halo-cierre::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.luz-hero::before {
+  background: radial-gradient(60% 55% at 12% 0%, rgba(160, 185, 220, .13), transparent 70%);
+}
+.luz-cabecera::before {
+  background:
+    radial-gradient(52% 120% at 88% -10%, rgba(160, 185, 220, .16), transparent 68%),
+    radial-gradient(40% 90% at 6% 0%, rgba(227, 155, 46, .10), transparent 72%);
+}
+.halo-ambar::before {
+  background: radial-gradient(42% 46% at 50% 44%, rgba(227, 155, 46, .20), rgba(227, 155, 46, .06) 55%, transparent 76%);
+}
+.halo-cierre::before {
+  background: radial-gradient(45% 70% at 88% 6%, rgba(227, 155, 46, .22), rgba(227, 155, 46, .05) 55%, transparent 78%);
+}
+.sobre-luz { position: relative; z-index: 2; }
+
+/* Grano finísimo, solo sobre azul. Quita el aire de degradado digital. Al
+   1.6% no se ve: se nota si se quita, porque vuelve el bandeado. */
+.grano::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .016;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='r'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23r)'/></svg>");
+}
+
+/* El punto ámbar de la marca, hecho objeto: una esfera con su luz. */
+.orbe {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(circle at 32% 28%, #f6c069, var(--ambar) 58%, #c07f1f 100%);
+  box-shadow: 0 10px 24px -8px rgba(227, 155, 46, .55);
+}
+
+/* El arco: la línea fina que cruza por detrás, como la órbita del punto. */
+.arco {
+  position: absolute;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tinta) 12%, transparent);
+  pointer-events: none;
+}
+.arco-claro { border-color: rgba(255, 255, 255, .14); }
+
+/* ---------------------------------------------------------------------
+   9. NAVEGACIÓN
+   --------------------------------------------------------------------- */
+
+/* La barra de abajo flota: no toca los bordes de la pantalla.
+   Opaca y no de vidrio: encima pasa una lista que se desplaza, y el texto
+   que se trasluce detrás de "Clientes" no es un efecto, es ruido. Además un
+   desenfoque en vivo bajo una lista en movimiento se repinta en cada cuadro,
+   y esto corre en el teléfono de quien atiende, no en una demo. */
+.nav-flota {
+  border-radius: 28px;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  box-shadow: var(--sombra-flota), inset 0 1px 0 var(--filo);
+}
+
+.nav-item {
+  position: relative;
+  color: var(--tinta-2);
+  transition: color var(--t-micro) var(--curva);
+}
+.nav-item[data-puesta="si"] { color: var(--tinta); font-weight: 600; }
+/* La rayita ámbar de la sección en la que estás. */
+.nav-item[data-puesta="si"]::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--ambar);
+  transform: translateX(-50%);
+}
+
+/* El escáner: el botón que la gente pica cincuenta veces al día. Sube
+   sobre la barra y lleva el único ámbar de la navegación. */
+.nav-escaner {
+  background: radial-gradient(circle at 34% 28%, #f3b65c, var(--ambar) 62%);
+  color: var(--noche);
+  box-shadow:
+    0 2px 6px rgba(22, 35, 58, .22),
+    0 12px 26px -10px rgba(227, 155, 46, .75),
+    inset 0 1px 0 rgba(255, 255, 255, .5);
+  transition: transform var(--t-micro) var(--curva), box-shadow var(--t-componente) var(--curva);
+}
+@media (hover: hover) { .nav-escaner:hover { transform: translateY(-2px); } }
+.nav-escaner:active { transform: scale(.94); }
+
+/* El renglón de la barra lateral en escritorio. */
+.lado-item {
+  transition: background-color var(--t-micro) var(--curva), color var(--t-micro) var(--curva);
+}
+
+/* ---------------------------------------------------------------------
+   10. MOVIMIENTO
+   --------------------------------------------------------------------- */
+
+/* --- Cargas --- */
+.skeleton {
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--tinta) 7%, var(--superficie)) 0%,
+      color-mix(in srgb, var(--tinta) 3%, var(--superficie)) 50%,
+      color-mix(in srgb, var(--tinta) 7%, var(--superficie)) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+  border-radius: 14px;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* --- Entradas --- */
+@keyframes aparece {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+.anim-aparece { animation: aparece 520ms var(--curva) both; }
+
+@keyframes sube {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.anim-sube { animation: sube var(--t-modal) var(--curva) both; }
+
+/* La entrada de una sección: corta, y escalonada por renglón. El retraso
+   lo pone cada fila con --i. */
+@keyframes entra {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.anim-entra {
+  animation: entra var(--t-componente) var(--curva) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* El cambio de pantalla: nada de barridos, solo aparecer. */
+@keyframes funde { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.anim-funde { animation: funde var(--t-componente) var(--curva-suave) both; }
+
+/* --- Confirmaciones --- */
 @keyframes estampa {
   0% { transform: scale(2.2) rotate(-18deg); opacity: 0; }
   55% { transform: scale(0.88) rotate(4deg); opacity: 1; }
   75% { transform: scale(1.06) rotate(-1deg); }
   100% { transform: scale(1) rotate(0); }
 }
-.anim-estampa { animation: estampa 520ms cubic-bezier(.2,.8,.2,1) both; }
+.anim-estampa { animation: estampa 520ms var(--curva) both; }
 
 @keyframes desbloquea {
   0% { transform: scale(.6); opacity: 0; }
   60% { transform: scale(1.08); opacity: 1; }
   100% { transform: scale(1); }
 }
-.anim-desbloquea { animation: desbloquea 600ms cubic-bezier(.2,.8,.2,1) both; }
+.anim-desbloquea { animation: desbloquea 600ms var(--curva) both; }
 
-@keyframes sube {
-  from { transform: translateY(8px); opacity: 0; }
-  to { transform: none; opacity: 1; }
+@keyframes palomita {
+  0% { transform: scale(.4); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
-.anim-sube { animation: sube 280ms ease-out both; }
+.anim-palomita { animation: palomita var(--t-confirma) var(--curva) both; }
 
 @keyframes brillo {
   0%, 100% { box-shadow: 0 0 0 0 rgba(227,155,46,.0); }
@@ -134,8 +855,7 @@ html[data-letra="grande"] {
 }
 .anim-brillo { animation: brillo 1.8s ease-in-out infinite; }
 
-/* El destello que cruza: un brillo que pasa de lado a lado por encima. Va en
-   un hijo con overflow oculto, nunca en el elemento mismo. */
+/* El destello que cruza. Va en un hijo con overflow oculto. */
 @keyframes destello {
   0%   { transform: translateX(-130%) skewX(-18deg); }
   60%, 100% { transform: translateX(230%) skewX(-18deg); }
@@ -158,165 +878,88 @@ html[data-letra="grande"] {
 }
 .anim-flota { animation: flota 5.5s ease-in-out infinite; }
 
-/* La entrada al abrir el enlace: la marca y, enseguida, el registro. */
+/* La entrada al abrir el enlace del local: la marca y, enseguida, el registro. */
 @keyframes portada {
-  0%        { opacity: 1; }
-  62%       { opacity: 1; }
-  100%      { opacity: 0; visibility: hidden; }
+  0%, 62% { opacity: 1; }
+  100%    { opacity: 0; visibility: hidden; }
 }
 .anim-portada { animation: portada 1.25s ease-in forwards; }
-
 @keyframes portada-marca {
   0%   { opacity: 0; transform: scale(.82); }
   34%  { opacity: 1; transform: scale(1); }
   100% { opacity: 1; transform: scale(1.06); }
 }
-.anim-portada-marca { animation: portada-marca 1.25s cubic-bezier(.2,.8,.2,1) forwards; }
+.anim-portada-marca { animation: portada-marca 1.25s var(--curva) forwards; }
 
-@keyframes aparece {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: none; }
+/* --- Modales y hojas --- */
+.velo {
+  position: fixed;
+  inset: 0;
+  background: var(--velo);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: vela var(--t-modal) var(--curva-suave) both;
 }
-.anim-aparece { animation: aparece 520ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes vela { from { opacity: 0; } to { opacity: 1; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .anim-estampa, .anim-desbloquea, .anim-sube, .anim-brillo,
-  .anim-flota, .anim-aparece, .anim-portada-marca { animation: none; }
-  .anim-destello::after { display: none; }
-  /* La portada sí se va: si no, se queda tapando el registro. */
-  .anim-portada { animation: portada 1ms linear forwards; }
+.hoja {
+  background: var(--superficie);
+  color: var(--tinta);
+  border-radius: var(--r-bloque) var(--r-bloque) 0 0;
+  box-shadow: var(--sombra-3);
+  animation: hoja-sube var(--t-modal) var(--curva) both;
 }
-
-.skeleton {
-  background: linear-gradient(90deg, #ece8df 0%, #f5f2ec 50%, #ece8df 100%);
-  background-size: 200% 100%;
-  animation: shimmer 1.2s linear infinite;
-  border-radius: 12px;
+@keyframes hoja-sube { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 640px) {
+  .hoja { border-radius: var(--r-bloque); }
 }
-@keyframes shimmer { to { background-position: -200% 0; } }
-
-.tabular { font-variant-numeric: tabular-nums; }
-
-/* Campos de formulario grandes (mín. 44px, texto 17px) */
-.input {
-  width: 100%;
-  height: 56px;
-  border-radius: 16px;
-  border: 1.5px solid var(--linea);
-  background: white;
-  padding: 0 16px;
-  font-size: 17px;
+/* El asa de la hoja en celular: se ve que se puede arrastrar. */
+.asa {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--borde);
+  margin: 0 auto 12px;
 }
-input.input:focus, select.input:focus, textarea.input:focus {
-  outline: 3px solid var(--ambar);
-  outline-offset: 0;
-  border-color: transparent;
-}
-textarea.input { height: auto; padding: 14px 16px; }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
 
-/* =====================================================================
-   Acabado de la portada
-   =====================================================================
-   Todo es decorativo y nada captura clics. Se hace con degradados y no
-   con desenfoques: un `blur` grande sobre una caja grande se repinta en
-   cada cuadro, y aquí no hay nada que repintar. */
-
-/* El azul no es plano: se apaga hacia abajo. */
-.fondo-noche {
-  background: linear-gradient(180deg, var(--noche) 0%, var(--noche-bajo) 100%);
+/* Quien pidió menos movimiento, menos movimiento. El color y el foco se
+   quedan: quitarlos no es accesibilidad, es dejar a alguien a ciegas. */
+@media (prefers-reduced-motion: reduce) {
+  .anim-estampa, .anim-desbloquea, .anim-sube, .anim-brillo, .anim-flota,
+  .anim-aparece, .anim-entra, .anim-funde, .anim-palomita, .anim-portada-marca,
+  .skeleton, .hoja, .velo {
+    animation: none;
+  }
+  .anim-destello::after { display: none; }
+  .pastilla[aria-pressed="true"]::after,
+  .pastilla[aria-selected="true"]::after,
+  .pastilla[data-puesta="si"]::after { animation: none; }
+  .boton:hover, .boton:active, .tarjeta-toca:hover, .tarjeta-toca:active,
+  .nav-escaner:hover, .nav-escaner:active { transform: none; }
+  .rueda { animation-duration: 2s; }
+  /* La portada sí se va: si no, se queda tapando el registro. */
+  .anim-portada { animation: portada 1ms linear forwards; }
 }
 
-/* Las capas de luz. El contenido va encima con `.sobre-luz`. */
-.luz-hero::before,
-.halo-ambar::before,
-.halo-cierre::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Portada: una luz azul grisácea que entra por arriba a la izquierda. */
-.luz-hero::before {
-  background: radial-gradient(60% 55% at 12% 0%, rgba(160, 185, 220, .13), transparent 70%);
-}
-
-/* Y un resplandor ámbar detrás del teléfono, sin bordes que se noten. */
-.halo-ambar::before {
-  background: radial-gradient(42% 46% at 50% 44%, rgba(227, 155, 46, .20), rgba(227, 155, 46, .06) 55%, transparent 76%);
-}
-
-/* El mismo idioma en el bloque de cierre, más bajito. */
-.halo-cierre::before {
-  background: radial-gradient(45% 70% at 88% 6%, rgba(227, 155, 46, .22), rgba(227, 155, 46, .05) 55%, transparent 78%);
-}
-
-.sobre-luz {
-  position: relative;
-  z-index: 1;
-}
-
-/* Grano finísimo, solo sobre azul. Quita el aire de degradado digital sin
-   que nadie sepa por qué. Al 1.6% no se ve: se nota si se quita. */
-.grano::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: .016;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='r'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23r)'/></svg>");
-}
-
-/* ---------- Tarjetas ---------- */
-.tarjeta {
-  border-radius: var(--r-tarjeta);
-  background: var(--blanco);
-  border: 1px solid var(--linea);
-  box-shadow: var(--sombra-tarjeta);
-}
-
-/* La misma tarjeta, en marfil: para cuando el fondo de la sección ya es
-   blanco y una tarjeta blanca se perdería en él. La alternancia clara es lo
-   que ordena la página y no conviene borrarla por unificar. */
-.tarjeta-crema {
-  border-radius: var(--r-tarjeta);
-  background: var(--crema);
-  border: 1px solid var(--linea);
-}
-
-/* Sobre azul: una diferencia mínima de luz entre arriba y abajo, y el borde
-   de arriba apenas encendido, como si la luz viniera de ahí. */
-.tarjeta-oscura {
-  border-radius: var(--r-tarjeta);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .018));
-  border: 1px solid rgba(255, 255, 255, .09);
-  border-top-color: rgba(255, 255, 255, .17);
-}
-
-/* ---------- Botones ---------- */
-/* Se nombran las propiedades que se mueven. `transition: all` también anima
-   lo que uno no sabe que existe, y eso se paga en cuadros perdidos. */
+/* ---------------------------------------------------------------------
+   11. LA PORTADA (landing)
+   Mismo idioma, piezas propias.
+   --------------------------------------------------------------------- */
 .cta {
   border-radius: var(--r-control);
   transition:
-    background-color var(--t-rapida) var(--curva),
-    border-color var(--t-rapida) var(--curva),
-    box-shadow var(--t-media) var(--curva),
-    color var(--t-rapida) var(--curva),
-    transform var(--t-rapida) var(--curva);
+    background-color var(--t-micro) var(--curva),
+    border-color var(--t-micro) var(--curva),
+    box-shadow var(--t-componente) var(--curva),
+    color var(--t-micro) var(--curva),
+    transform var(--t-micro) var(--curva);
 }
-.cta:hover {
-  transform: translateY(-1px);
-}
-.cta:active {
-  transform: translateY(0);
-}
+.cta:hover { transform: translateY(-1px); }
+.cta:active { transform: translateY(0); }
 
 .cta-ambar {
   background: var(--ambar);
@@ -324,7 +967,7 @@ textarea.input { height: auto; padding: 14px 16px; }
   box-shadow: 0 1px 2px rgba(22, 35, 58, .18), 0 12px 24px -14px rgba(227, 155, 46, .7);
 }
 .cta-ambar:hover {
-  background: #eaa53c;
+  background: var(--ambar-alto);
   box-shadow: 0 2px 4px rgba(22, 35, 58, .2), 0 18px 32px -14px rgba(227, 155, 46, .8);
 }
 
@@ -337,12 +980,11 @@ textarea.input { height: auto; padding: 14px 16px; }
   background: rgba(255, 255, 255, .06);
 }
 
-/* ---------- Preguntas frecuentes ---------- */
 .faq-signo {
   transition:
-    transform var(--t-media) var(--curva),
-    background-color var(--t-rapida) var(--curva),
-    border-color var(--t-rapida) var(--curva);
+    transform var(--t-componente) var(--curva),
+    background-color var(--t-micro) var(--curva),
+    border-color var(--t-micro) var(--curva);
 }
 details[open] > summary .faq-signo {
   transform: rotate(45deg);
@@ -350,24 +992,22 @@ details[open] > summary .faq-signo {
   border-color: var(--noche);
   color: #fff;
 }
-details > summary:hover .faq-signo {
-  border-color: var(--pizarra);
-}
-.faq-cuerpo {
-  animation: faq-abre var(--t-media) var(--curva) both;
-}
+details > summary:hover .faq-signo { border-color: var(--pizarra); }
+.faq-cuerpo { animation: faq-abre var(--t-componente) var(--curva) both; }
 @keyframes faq-abre {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .cta:hover, .cta:active { transform: none; }
   .faq-cuerpo { animation: none; }
   .faq-signo { transition: none; }
 }
 
-/* Al imprimir "Tu stand", solo sale el cartelito */
+/* ---------------------------------------------------------------------
+   12. IMPRESIÓN
+   Al imprimir "Tu stand", solo sale el cartelito.
+   --------------------------------------------------------------------- */
 @media print {
   body * { visibility: hidden; }
   .print-cartel, .print-cartel * { visibility: visible; }

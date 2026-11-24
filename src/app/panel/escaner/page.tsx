@@ -214,12 +214,13 @@ export default function EscanerPage() {
       <>
       {mode !== "dueno" && (
       <div className="flex items-center gap-2 mb-4 text-sm flex-wrap">
-        <span className="text-pizarra">Atiende:</span>
+        <span className="text-tinta-2">Atiende:</span>
         {b.staff.map((s) => (
           <button
             key={s}
             onClick={() => setStaff(s)}
-            className={`h-9 px-3.5 rounded-full font-semibold border ${staffOk === s ? "bg-noche text-white border-noche" : "bg-white border-linea"}`}
+            aria-pressed={staffOk === s}
+            className="pastilla h-9 px-3.5 text-sm"
           >
             {s}
           </button>
@@ -231,16 +232,16 @@ export default function EscanerPage() {
         <div className="space-y-3">
           <button
             onClick={() => setCamera(true)}
-            className="w-full h-16 rounded-3xl bg-noche text-white text-lg font-semibold flex items-center justify-center gap-3"
+            className="boton boton-principal w-full h-16 text-lg !rounded-[var(--r-tarjeta)]"
           >
             <IconScan /> Escanear con la cámara
           </button>
 
           {camera && <CameraScanner onResult={onScanned} onClose={() => setCamera(false)} />}
 
-          <div className="text-center text-sm text-pizarra py-1">o búscalo</div>
-          <label className="flex items-center gap-2 input bg-white">
-            <IconSearch className="text-pizarra" size={20} />
+          <div className="text-center text-sm text-tinta-2 py-1">o búscalo</div>
+          <label className="flex items-center gap-2 input bg-superficie">
+            <IconSearch className="text-tinta-2" size={20} />
             <input
               autoFocus
               value={q}
@@ -251,14 +252,14 @@ export default function EscanerPage() {
             />
           </label>
           {matches.length > 0 && (
-            <ul className="rounded-3xl bg-white border border-linea divide-y divide-linea overflow-hidden">
+            <ul className="tarjeta divide-y divide-borde overflow-hidden">
               {matches.map((c) => (
                 <li key={c.id}>
                   <button onClick={() => choose(c.id)} className="w-full px-4 py-3 flex items-center gap-3 text-left min-h-[60px]">
                     <Avatar name={c.name} size={40} />
                     <span className="flex-1">
                       <span className="block font-semibold">{c.name}</span>
-                      <span className="block text-sm text-pizarra tabular">
+                      <span className="block text-sm text-tinta-2 tabular">
                         ···· {c.phone.slice(-4)} · {balanceText(b, c)}
                       </span>
                     </span>
@@ -268,19 +269,19 @@ export default function EscanerPage() {
             </ul>
           )}
           {q.trim().length >= 2 && matches.length === 0 && (
-            <p className="text-pizarra text-center py-4">Sin coincidencias. Pídele que se inscriba tocando el stand.</p>
+            <p className="text-tinta-2 text-center py-4">Sin coincidencias. Pídele que se inscriba tocando el stand.</p>
           )}
           {feedback?.kind === "error" && <p className="text-alerta text-center">{feedback.text}</p>}
         </div>
       )}
 
       {selected && stats && (
-        <div className="rounded-3xl bg-white border border-linea p-5 anim-sube">
+        <div className="tarjeta p-5 anim-sube">
           <div className="flex items-center gap-3">
             <Avatar name={selected.name} size={52} />
             <div className="flex-1 min-w-0">
               <div className="text-lg font-bold truncate">{selected.name}</div>
-              <div className="text-sm text-pizarra">
+              <div className="text-sm text-tinta-2">
                 {stats.totalVisits} visitas · última {relDays(stats.lastVisit)}
               </div>
             </div>
@@ -296,7 +297,7 @@ export default function EscanerPage() {
               <span className="tabular font-semibold">{balanceText(b, selected)}</span>
             </div>
             {goalFor(L) > 0 && (
-              <div className="h-3 rounded-full bg-crema overflow-hidden">
+              <div className="h-3 rounded-full bg-superficie-2 overflow-hidden">
                 <div className="h-full rounded-full bg-ambar transition-[width] duration-500" style={{ width: `${progressFor(b, selected) * 100}%` }} />
               </div>
             )}
@@ -307,7 +308,7 @@ export default function EscanerPage() {
               </p>
             )}
             {(isCash || isDiscount) && goalFor(L) > 0 && !canRedeem(b, selected) && (
-              <p className="text-xs text-pizarra mt-1">
+              <p className="text-xs text-tinta-2 mt-1">
                 Se puede usar desde {isCash ? mxnC(L.minSaldoUsoCentavos) : `${L.minPuntosCanje} puntos`}.
               </p>
             )}
@@ -320,7 +321,7 @@ export default function EscanerPage() {
                   <PackageCard pkg={p} accent={b.brand.primary} />
                   <button
                     onClick={() => session(p.id, p.name)}
-                    className="w-full h-14 rounded-full bg-noche text-white font-bold active:scale-[.98] transition-transform"
+                    className="boton boton-principal w-full h-14"
                   >
                     Descontar 1 sesión
                   </button>
@@ -332,8 +333,8 @@ export default function EscanerPage() {
           {feedback && (
             <div
               role="status"
-              className={`mt-4 rounded-2xl p-4 font-semibold flex items-center gap-2 anim-sube ${
-                feedback.kind === "premio" ? "bg-ambar text-noche" : feedback.kind === "ok" ? "bg-exito text-white" : "bg-[#fbe3dc] text-alerta"
+              className={`mt-4 rounded-[var(--r-tarjeta)] p-4 font-semibold flex items-center gap-2 anim-sube ${
+                feedback.kind === "premio" ? "bg-ambar text-noche" : feedback.kind === "ok" ? "bg-exito text-white" : "nota nota-alerta"
               }`}
             >
               {feedback.kind === "premio" ? <IconGift /> : feedback.kind === "ok" ? <IconCheck /> : null} {feedback.text}
@@ -347,14 +348,14 @@ export default function EscanerPage() {
               <div className="font-semibold">
                 Se ganó un premio en el camino: {pendiente.que}
               </div>
-              <div className="text-[15px] text-pizarra">
+              <div className="text-[15px] text-tinta-2">
                 Es por llegar a {pendiente.en} {pendiente.en === 1 ? L.unidad : unidadPlural(L.unidad)}. No gasta sus{" "}
                 {unidadPlural(L.unidad)}: su tarjeta sigue igual.
               </div>
               <button
                 onClick={() => darPremio(pendiente.en)}
                 disabled={!staffOk}
-                className="w-full h-12 rounded-full bg-noche text-white font-semibold disabled:opacity-40"
+                className="boton boton-principal w-full h-12 disabled:opacity-40"
               >
                 Entregar {pendiente.que}
               </button>
@@ -383,12 +384,12 @@ export default function EscanerPage() {
                       Todo
                     </button>
                   </div>
-                  <button onClick={doRedeem} className="w-full h-14 rounded-full bg-noche text-white font-bold">
+                  <button onClick={doRedeem} className="boton boton-principal w-full h-14">
                     {isCash ? `Descontar ${mxnC(use)}` : `Aplicar ${mxnC(use * L.valorPuntoCentavos)} de descuento`}
                   </button>
                 </>
               ) : (
-                <button onClick={doRedeem} className="w-full h-14 rounded-full bg-ambar text-noche text-lg font-bold flex items-center justify-center gap-2 anim-brillo">
+                <button onClick={doRedeem} className="boton boton-ambar w-full h-14 text-lg anim-brillo">
                   <IconGift /> Entregar premio: {L.reward}
                 </button>
               )}
@@ -401,12 +402,12 @@ export default function EscanerPage() {
               <label className="block">
                 <span className="text-sm font-semibold">
                   ¿Cuánto gastó?{" "}
-                  <span className="text-pizarra font-normal">
+                  <span className="text-tinta-2 font-normal">
                     {amountRequired ? (R.montoMinimo > 0 ? `(mínimo $${R.montoMinimo})` : "") : "(opcional)"}
                   </span>
                 </span>
                 <div className="mt-1.5 flex items-center input">
-                  <span className="text-pizarra mr-2">$</span>
+                  <span className="text-tinta-2 mr-2">$</span>
                   <input
                     id="esc-spent"
                     value={spent}
@@ -415,14 +416,14 @@ export default function EscanerPage() {
                     placeholder="0"
                     className="flex-1 bg-transparent outline-none tabular"
                   />
-                  <span className="text-pizarra">MXN</span>
+                  <span className="text-tinta-2">MXN</span>
                 </div>
               </label>
             )}
             {R.ticket !== "no" && (
               <label className="block">
                 <span className="text-sm font-semibold">
-                  Número de ticket <span className="text-pizarra font-normal">{R.ticket === "obligatorio" ? "(obligatorio)" : "(opcional)"}</span>
+                  Número de ticket <span className="text-tinta-2 font-normal">{R.ticket === "obligatorio" ? "(obligatorio)" : "(opcional)"}</span>
                 </span>
                 <input id="esc-ticket" value={ticket} onChange={(e) => setTicket(e.target.value)} placeholder="Ej. 004512" className="input mt-1.5" />
               </label>
@@ -430,13 +431,13 @@ export default function EscanerPage() {
             {preview?.ok && (spent || !amountRequired) && (
               <p className="text-sm">
                 Ganará <b>{isCash ? `${mxnC(preview.earn)} de saldo` : earnLabel(L, preview.earn)}</b>
-                {preview.capped && <span className="text-pizarra"> (tope por visita)</span>}
+                {preview.capped && <span className="text-tinta-2"> (tope por visita)</span>}
               </p>
             )}
             <button
               onClick={register}
-              className={`w-full h-16 rounded-full text-lg font-bold active:scale-[.98] transition-transform ${
-                stats.packages.length ? "border-2 border-noche text-noche" : "bg-noche text-white"
+              className={`boton w-full h-16 text-lg !font-bold ${
+                stats.packages.length ? "border-2 border-tinta text-tinta" : "boton-principal"
               }`}
             >
               {actionLabel}
@@ -445,27 +446,27 @@ export default function EscanerPage() {
 
           {b.packages.length > 0 &&
             (selling ? (
-              <div className="mt-4 rounded-2xl bg-crema p-3 space-y-2">
+              <div className="tarjeta-honda mt-4 p-3.5 space-y-2">
                 <div className="text-sm font-semibold px-1">¿Qué paquete compró?</div>
                 {b.packages.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => sell(p.id)}
-                    className="w-full min-h-14 rounded-2xl bg-white border border-linea px-4 py-2 flex items-center gap-3 text-left"
+                    className="w-full min-h-14 tarjeta px-4 py-2 flex items-center gap-3 text-left"
                   >
                     <span className="flex-1">
                       <span className="block font-semibold">{p.name}</span>
-                      <span className="block text-sm text-pizarra">Vigencia {p.validDays} días</span>
+                      <span className="block text-sm text-tinta-2">Vigencia {p.validDays} días</span>
                     </span>
                     <span className="font-semibold tabular">{mxn(p.price)}</span>
                   </button>
                 ))}
-                <button onClick={() => setSelling(false)} className="w-full h-11 text-pizarra font-semibold">
+                <button onClick={() => setSelling(false)} className="w-full h-11 text-tinta-2 font-semibold">
                   Cancelar
                 </button>
               </div>
             ) : (
-              <button onClick={() => setSelling(true)} className="mt-3 w-full h-12 rounded-full border border-linea font-semibold">
+              <button onClick={() => setSelling(true)} className="boton boton-suave mt-3 w-full h-12">
                 Vender paquete
               </button>
             ))}
@@ -473,21 +474,21 @@ export default function EscanerPage() {
           {/* Ayudas del mostrador */}
           {ayuda === null ? (
             <div className="mt-3 flex flex-wrap gap-2">
-              <button onClick={() => setAyuda("codigo")} className="flex-1 min-w-[150px] h-12 rounded-full border border-linea font-semibold text-[15px]">
+              <button onClick={() => setAyuda("codigo")} className="boton boton-suave flex-1 min-w-[150px] h-12 text-[15px]">
                 Entrar en otro celular
               </button>
-              <button onClick={() => setAyuda("telefono")} className="flex-1 min-w-[150px] h-12 rounded-full border border-linea font-semibold text-[15px]">
+              <button onClick={() => setAyuda("telefono")} className="boton boton-suave flex-1 min-w-[150px] h-12 text-[15px]">
                 Cambió de número
               </button>
             </div>
           ) : (
-            <div className="mt-3 rounded-2xl bg-crema p-4">
+            <div className="tarjeta-honda mt-3 p-4">
               {ayuda === "codigo" ? (
                 codigo ? (
                   <>
-                    <p className="text-sm text-pizarra">Dile este código a {selected.name.split(" ")[0]}:</p>
+                    <p className="text-sm text-tinta-2">Dile este código a {selected.name.split(" ")[0]}:</p>
                     <p className="text-[40px] font-bold tabular tracking-[.18em] text-center my-2">{codigo.code}</p>
-                    <p className="text-sm text-pizarra">
+                    <p className="text-sm text-tinta-2">
                       En su celular: abre la página del local, toca <b>¿Ya tienes tarjeta?</b>, escribe su celular y este código.
                       Sirve {codigo.minutos} minutos.
                     </p>
@@ -495,10 +496,10 @@ export default function EscanerPage() {
                 ) : (
                   <>
                     <p className="font-semibold">¿Va a entrar desde otro celular?</p>
-                    <p className="text-sm text-pizarra mt-1">
+                    <p className="text-sm text-tinta-2 mt-1">
                       Le damos un código de una sola vez. Sus sellos no se pierden: están aquí, no en su teléfono.
                     </p>
-                    <button onClick={pedirCodigo} className="mt-3 w-full h-12 rounded-full bg-noche text-white font-semibold">
+                    <button onClick={pedirCodigo} className="boton boton-principal mt-3 w-full h-12">
                       Darle un código
                     </button>
                   </>
@@ -506,7 +507,7 @@ export default function EscanerPage() {
               ) : (
                 <>
                   <p className="font-semibold">Su número nuevo</p>
-                  <p className="text-sm text-pizarra mt-1">
+                  <p className="text-sm text-tinta-2 mt-1">
                     Hoy termina en {selected.phone.slice(-4)}. Al cambiarlo, su sesión anterior deja de servir y queda
                     registrado que lo hiciste tú.
                   </p>
@@ -518,13 +519,13 @@ export default function EscanerPage() {
                     className="input mt-3 tabular"
                     aria-label="Celular nuevo"
                   />
-                  <button onClick={guardarTelefono} className="mt-3 w-full h-12 rounded-full bg-noche text-white font-semibold">
+                  <button onClick={guardarTelefono} className="boton boton-principal mt-3 w-full h-12">
                     Guardar el número
                   </button>
                 </>
               )}
               {ayudaErr && <p className="text-alerta text-sm mt-2">{ayudaErr}</p>}
-              <button onClick={cerrarAyuda} className="mt-1 w-full h-11 text-pizarra font-semibold">
+              <button onClick={cerrarAyuda} className="mt-1 w-full h-11 text-tinta-2 font-semibold">
                 {codigo ? "Listo" : "Cancelar"}
               </button>
             </div>
@@ -537,7 +538,7 @@ export default function EscanerPage() {
               setSelling(false);
               cerrarAyuda();
             }}
-            className="mt-2 w-full h-12 text-pizarra font-semibold"
+            className="mt-2 w-full h-12 text-tinta-2 font-semibold"
           >
             Siguiente cliente
           </button>
@@ -548,7 +549,7 @@ export default function EscanerPage() {
       {recent.length > 0 && (
         <section className="mt-8">
           <h2 className="font-semibold mb-2">Movimientos de hoy</h2>
-          <ul className="rounded-3xl bg-white border border-linea divide-y divide-linea overflow-hidden">
+          <ul className="tarjeta divide-y divide-borde overflow-hidden">
             {recent.map(({ m, c }) => {
               const mins = (now - new Date(m.at).getTime()) / 60000;
               const canUndo = !m.undoneAt && mins <= R.deshacerMinutos;
@@ -556,9 +557,9 @@ export default function EscanerPage() {
                 <li key={m.id} className={`px-4 py-3 flex items-center gap-3 ${m.undoneAt ? "opacity-50" : ""}`}>
                   <div className="flex-1 min-w-0 text-[15px]">
                     <div className="font-semibold truncate">
-                      {c?.name ?? "Cliente"} <span className="font-normal text-pizarra">· {m.que}</span>
+                      {c?.name ?? "Cliente"} <span className="font-normal text-tinta-2">· {m.que}</span>
                     </div>
-                    <div className="text-sm text-pizarra">
+                    <div className="text-sm text-tinta-2">
                       {new Date(m.at).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}
                       {m.staff ? ` · ${m.staff}` : ""}
                       {m.detalle ? ` · ${m.detalle}` : ""}
@@ -575,7 +576,7 @@ export default function EscanerPage() {
                             : { kind: "error", text: r.reason },
                         );
                       }}
-                      className="h-10 px-3 rounded-full border border-linea text-sm font-semibold shrink-0"
+                      className="boton boton-suave h-10 px-3 text-sm shrink-0"
                     >
                       Deshacer
                     </button>
@@ -584,7 +585,7 @@ export default function EscanerPage() {
               );
             })}
           </ul>
-          <p className="text-sm text-pizarra mt-2">Se puede deshacer en los primeros {R.deshacerMinutos} minutos. Todo queda registrado.</p>
+          <p className="text-sm text-tinta-2 mt-2">Se puede deshacer en los primeros {R.deshacerMinutos} minutos. Todo queda registrado.</p>
         </section>
       )}
       </>

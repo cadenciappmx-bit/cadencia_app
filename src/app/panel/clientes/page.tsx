@@ -6,7 +6,7 @@ import { useStore } from "@/lib/store";
 import { allStats, avisoCartera, isExpiringSoon, mxn, relDays, SEGMENT_LABEL, type Segment } from "@/lib/analytics";
 import { amountText } from "@/lib/loyalty";
 import type { ContactReason } from "@/lib/types";
-import { Avatar, PageTitle, SegmentBadge } from "@/components/panel/bits";
+import { Avatar, PageTitle, SegmentBadge, Vacio } from "@/components/panel/bits";
 import { ContactButton } from "@/components/panel/ContactButton";
 import { AvisoCartera } from "@/components/panel/AvisoCartera";
 import { descargarCsv } from "@/lib/exportar";
@@ -79,15 +79,15 @@ export default function ClientesPage({ searchParams }: PageProps<"/panel/cliente
         title="Clientes"
         subtitle={`${stats.length} inscritos en tu tarjeta`}
         action={
-          <button onClick={exportCsv} className="h-11 px-4 rounded-full border border-linea bg-white font-semibold text-sm flex items-center gap-2">
+          <button onClick={exportCsv} className="boton boton-suave h-11 px-4 text-sm">
             <IconDownload size={18} /> <span className="hidden sm:inline">Exportar CSV</span>
           </button>
         }
       />
 
       <div className="space-y-3 mb-4">
-        <label className="flex items-center gap-2 input bg-white">
-          <IconSearch className="text-pizarra" size={20} />
+        <label className="flex items-center gap-2 input bg-superficie">
+          <IconSearch className="text-tinta-2" size={20} />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -96,27 +96,26 @@ export default function ClientesPage({ searchParams }: PageProps<"/panel/cliente
             aria-label="Buscar cliente"
           />
         </label>
-        <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 scrollbar-none">
+        <div className="flex gap-2 overflow-x-auto sin-barra -mx-4 px-4 pb-3">
           {segs.map((s) => (
             <button
               key={s}
               onClick={() => setSeg(s)}
-              className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap border ${
-                seg === s ? "bg-noche text-white border-noche" : "bg-white border-linea"
-              }`}
+              aria-pressed={seg === s}
+              className="pastilla h-10 px-4 text-sm"
             >
               {s === "todos" ? "Todos" : SEGMENT_LABEL[s]} <span className="opacity-60 tabular">{counts[s] ?? 0}</span>
             </button>
           ))}
         </div>
         <div className="flex flex-wrap gap-2 items-center text-sm">
-          <select value={minDays} onChange={(e) => setMinDays(Number(e.target.value))} className="h-10 rounded-full border border-linea bg-white px-3">
+          <select value={minDays} onChange={(e) => setMinDays(Number(e.target.value))} className="input auto h-10 text-[15px] px-4">
             <option value={0}>Cualquier última visita</option>
             <option value={14}>Más de 14 días sin venir</option>
             <option value={30}>Más de 30 días sin venir</option>
             <option value={60}>Más de 60 días sin venir</option>
           </select>
-          <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="h-10 rounded-full border border-linea bg-white px-3">
+          <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="input auto h-10 text-[15px] px-4">
             <option value="ultima">Ordenar: última visita</option>
             <option value="visitas">Ordenar: más visitas</option>
             <option value="gasto">Ordenar: más gasto</option>
@@ -126,28 +125,28 @@ export default function ClientesPage({ searchParams }: PageProps<"/panel/cliente
             <button
               onClick={() => setPorVencer((v) => !v)}
               aria-pressed={porVencer}
-              className={`h-10 px-4 rounded-full border font-semibold ${porVencer ? "bg-alerta text-white border-alerta" : "bg-white border-linea"}`}
+              className={`pastilla h-10 px-4 text-sm ${porVencer ? "!bg-alerta !border-alerta !text-white" : ""}`}
             >
               Saldo por vencer
             </button>
           )}
-          <span className="text-pizarra ml-auto tabular">{list.length} resultados</span>
+          <span className="text-tinta-2 ml-auto tabular">{list.length} resultados</span>
         </div>
       </div>
 
       {list.length === 0 ? (
-        <div className="rounded-3xl bg-white border border-linea p-10 text-center text-pizarra">
-          Ningún cliente coincide con estos filtros.
+        <div className="tarjeta">
+          <Vacio icon={<IconSearch size={24} />} titulo="Ningún cliente coincide" pie="Prueba con otro segmento, otro orden o borra lo que escribiste en la búsqueda." />
         </div>
       ) : (
-        <ul className="rounded-3xl bg-white border border-linea divide-y divide-linea overflow-hidden">
+        <ul className="tarjeta divide-y divide-borde overflow-hidden">
           {list.map((s) => (
             <li key={s.customer.id} className="px-4 sm:px-5 py-3 flex items-center gap-3">
               <Link href={`/panel/clientes/${s.customer.id}`} className="flex items-center gap-3 flex-1 min-w-0">
                 <Avatar name={s.customer.name} />
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold truncate">{s.customer.name}</div>
-                  <div className="text-sm text-pizarra truncate">
+                  <div className="text-sm text-tinta-2 truncate">
                     {relDays(s.lastVisit, now)} · {s.totalVisits} visitas
                     {s.avgFrequency ? ` · cada ${s.avgFrequency} días` : ""}
                     {porVencer && s.expiry && (
@@ -160,7 +159,7 @@ export default function ClientesPage({ searchParams }: PageProps<"/panel/cliente
                 </div>
                 <div className="hidden md:block text-right text-sm w-28">
                   <div className="font-semibold tabular">{mxn(s.totalSpent)}</div>
-                  <div className="text-pizarra tabular">{s.avgTicket ? `${mxn(s.avgTicket)} ticket` : "—"}</div>
+                  <div className="text-tinta-2 tabular">{s.avgTicket ? `${mxn(s.avgTicket)} ticket` : "—"}</div>
                 </div>
                 <div className="hidden sm:block w-24 text-right">
                   <SegmentBadge segment={s.segment} />

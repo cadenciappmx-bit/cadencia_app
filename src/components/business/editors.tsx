@@ -29,7 +29,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
         {label}
       </label>
       {children}
-      {error ? <p className="text-alerta text-sm mt-1.5">{error}</p> : hint ? <p className="text-pizarra text-sm mt-1.5">{hint}</p> : null}
+      {error ? <p className="text-alerta text-sm mt-1.5">{error}</p> : hint ? <p className="text-tinta-2 text-sm mt-1.5">{hint}</p> : null}
     </div>
   );
 }
@@ -65,13 +65,13 @@ function UbicacionField({ b, up }: StepProps) {
     >
       {punto ? (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-full bg-crema border border-linea px-3 h-11 inline-flex items-center font-medium tabular">
+          <span className="rounded-full bg-superficie-2 border border-borde px-3 h-11 inline-flex items-center font-medium tabular">
             {puntoComoTexto(punto)}
           </span>
           <a href={enlaceDeMapa(punto)} target="_blank" rel="noreferrer" className="underline font-semibold text-sm">
             Ver en el mapa
           </a>
-          <button onClick={() => up({ coords: undefined })} className="underline text-sm text-pizarra">
+          <button onClick={() => up({ coords: undefined })} className="underline text-sm text-tinta-2">
             Quitar
           </button>
         </div>
@@ -85,7 +85,7 @@ function UbicacionField({ b, up }: StepProps) {
             className="input"
           />
           {error && <p className="text-alerta text-sm mt-1.5">{error}</p>}
-          <p className="text-sm text-pizarra mt-1.5">
+          <p className="text-sm text-tinta-2 mt-1.5">
             En Google Maps, busca tu local, toca <b>Compartir</b> y pega el enlace. O pega las coordenadas tal cual.
           </p>
         </>
@@ -139,7 +139,7 @@ export function StepDatos({ b, up, errors = {} }: StepProps) {
         </Field>
         <Field label="Instagram" hint="Opcional" htmlFor="f-ig">
           <div className="flex items-center input">
-            <span className="text-pizarra mr-1">@</span>
+            <span className="text-tinta-2 mr-1">@</span>
             <input
               id="f-ig"
               value={b.instagram ?? ""}
@@ -315,13 +315,13 @@ export function StepMarca({ b, up }: StepProps) {
     <div className="space-y-8 max-w-xl">
       <section>
         <h2 className="font-semibold mb-1">Logo</h2>
-        <p className="text-pizarra text-sm mb-3">
+        <p className="text-tinta-2 text-sm mb-3">
           Súbelo o tómale foto. Si no tiene, usamos sus iniciales.{" "}
           <b>Un PNG con fondo transparente se ve mejor</b> en la tarjeta del celular.
         </p>
         <div className="flex items-center gap-4">
           <div
-            className="size-20 rounded-2xl grid place-items-center text-2xl font-bold overflow-hidden shrink-0 border border-linea"
+            className="size-20 rounded-2xl grid place-items-center text-2xl font-bold overflow-hidden shrink-0 border border-borde"
             style={{ background: b.brand.primary, color: b.brand.onPrimary }}
           >
             {b.brand.logoDataUrl ? (
@@ -332,14 +332,14 @@ export function StepMarca({ b, up }: StepProps) {
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            <label className="h-11 px-4 rounded-full bg-noche text-white font-semibold text-sm flex items-center gap-2 cursor-pointer">
+            <label className="boton boton-principal h-11 px-4 text-sm">
               <IconUpload size={18} /> {b.brand.logoDataUrl ? "Cambiar logo" : "Subir logo"}
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
             </label>
             {b.brand.logoDataUrl && (
               <button
                 onClick={() => up({ brand: { ...b.brand, logoDataUrl: undefined } })}
-                className="h-11 px-4 rounded-full border border-linea bg-white font-semibold text-sm"
+                className="boton boton-suave h-11 px-4 text-sm"
               >
                 Usar iniciales
               </button>
@@ -358,7 +358,7 @@ export function StepMarca({ b, up }: StepProps) {
           {[GIROS[b.giro].colors.primary, ...SWATCHES.filter((s) => s !== GIROS[b.giro].colors.primary)].map((c) => (
             <Swatch key={c} color={c} selected={b.brand.primary.toUpperCase() === c.toUpperCase()} onClick={() => setPrimary(c)} />
           ))}
-          <label className="size-12 rounded-full border-2 border-dashed border-linea grid place-items-center cursor-pointer text-pizarra" title="Otro color">
+          <label className="size-12 rounded-full border-2 border-dashed border-borde grid place-items-center cursor-pointer text-tinta-2" title="Otro color">
             <IconPlus size={18} />
             <input type="color" value={b.brand.primary} onChange={(e) => setPrimary(e.target.value.toUpperCase())} className="sr-only" aria-label="Elegir otro color principal" />
           </label>
@@ -376,7 +376,7 @@ export function StepMarca({ b, up }: StepProps) {
 
       <section>
         <h2 className="font-semibold mb-1">Tu sello</h2>
-        <p className="text-pizarra text-sm mb-3">
+        <p className="text-tinta-2 text-sm mb-3">
           Es el dibujo que ve tu cliente cada vez que le sumas una visita.
           {b.loyalty.mecanica === "puntos" || b.loyalty.mecanica === "cashback"
             ? " Tu programa va por barra, así que solo se usa si cambias a sellos o paquetes."
@@ -414,7 +414,7 @@ export function StepMarca({ b, up }: StepProps) {
             </button>
           )}
           <label
-            className="size-12 rounded-full border-2 border-dashed border-linea grid place-items-center cursor-pointer text-pizarra"
+            className="size-12 rounded-full border-2 border-dashed border-borde grid place-items-center cursor-pointer text-tinta-2"
             title={b.brand.selloDataUrl ? "Cambiar tu imagen" : "Subir una imagen"}
           >
             <IconUpload size={18} />
@@ -429,7 +429,7 @@ export function StepMarca({ b, up }: StepProps) {
         </div>
         {selloErr && <p className="text-alerta text-sm mt-2">{selloErr}</p>}
         {b.brand.selloDataUrl && (
-          <p className="text-sm text-pizarra mt-2">
+          <p className="text-sm text-tinta-2 mt-2">
             Estás usando tu propia imagen.{" "}
             <button onClick={() => up({ brand: { ...b.brand, selloDataUrl: undefined } })} className="underline font-semibold">
               Quitarla
@@ -441,13 +441,13 @@ export function StepMarca({ b, up }: StepProps) {
 
       <section>
         <h2 className="font-semibold mb-1">Así la ve tu cliente</h2>
-        <p className="text-pizarra text-sm mb-3">Cambia con lo que elijas aquí arriba.</p>
+        <p className="text-tinta-2 text-sm mb-3">Cambia con lo que elijas aquí arriba.</p>
         <StampCard business={b} customer={clienteMuestra(b)} />
       </section>
 
       <section>
         <h2 className="font-semibold mb-1">Y así en la cartera de su celular</h2>
-        <p className="text-pizarra text-sm mb-3">
+        <p className="text-tinta-2 text-sm mb-3">
           La misma tarjeta guardada en Apple Wallet o en la Billetera de Google, con tu logo y tus colores.
         </p>
         {/* El mismo saldo que la tarjeta de arriba: que no digan cosas distintas. */}
@@ -484,7 +484,7 @@ export function Swatch({ color, selected, onClick, label }: { color: string; sel
       style={{ background: color, color: onColor(color) }}
     >
       {selected && <IconCheck size={18} />}
-      {label && <span className="absolute -bottom-5 text-[10px] text-pizarra whitespace-nowrap">{label}</span>}
+      {label && <span className="absolute -bottom-5 text-[10px] text-tinta-2 whitespace-nowrap">{label}</span>}
     </button>
   );
 }
@@ -517,7 +517,7 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
       {t.usaMenu && (
         <section>
           <h2 className="font-semibold mb-1">{t.standLabel}</h2>
-          <p className="text-pizarra text-sm mb-3">Usa lo que ya tenga el negocio.</p>
+          <p className="text-tinta-2 text-sm mb-3">Usa lo que ya tenga el negocio.</p>
           <div className="grid sm:grid-cols-3 gap-2">
             <Option
               icon={<IconLink />}
@@ -556,10 +556,10 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
             </div>
           )}
           {b.menu.kind === "archivo" && (
-            <div className="mt-4 rounded-2xl bg-white border border-linea p-4 flex items-center gap-3">
+            <div className="mt-4 tarjeta p-4 flex items-center gap-3">
               <IconCheck className="text-exito" />
               <span className="flex-1 min-w-0 truncate">{b.menu.name}</span>
-              <button onClick={() => up({ menu: { kind: "ninguno" }, blocks: { ...b.blocks, menu: false } })} className="text-sm underline text-pizarra">
+              <button onClick={() => up({ menu: { kind: "ninguno" }, blocks: { ...b.blocks, menu: false } })} className="text-sm underline text-tinta-2">
                 Quitar
               </button>
             </div>
@@ -570,7 +570,7 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
 
       <section>
         <h2 className="font-semibold mb-1">{t.usaMenu ? "Productos destacados" : t.standLabel}</h2>
-        <p className="text-pizarra text-sm mb-3">
+        <p className="text-tinta-2 text-sm mb-3">
           {t.usaMenu ? "Opcional: lo que quieran presumir en la página." : "Ya viene la lista típica del giro; ajústala a sus precios."}
         </p>
         <ServicesEditor items={b.services} onChange={setServices} giro={b.giro} />
@@ -578,7 +578,7 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
 
       <section>
         <h2 className="font-semibold mb-1">¿Qué abre el stand?</h2>
-        <p className="text-pizarra text-sm mb-3">Lo que ve el cliente al acercar su celular o escanear el QR.</p>
+        <p className="text-tinta-2 text-sm mb-3">Lo que ve el cliente al acercar su celular o escanear el QR.</p>
         <div className="grid sm:grid-cols-2 gap-2">
           {(
             [
@@ -593,10 +593,10 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
                 type="button"
                 onClick={() => up({ standAbre: id })}
                 aria-pressed={sel}
-                className={`text-left rounded-2xl border-2 bg-white p-4 ${sel ? "border-noche" : "border-transparent"}`}
+                className={`opcion text-left p-4 ${sel ? "elegida" : ""}`}
               >
                 <span className="font-semibold block">{title}</span>
-                <span className="text-sm text-pizarra">{hint}</span>
+                <span className="text-sm text-tinta-2">{hint}</span>
               </button>
             );
           })}
@@ -626,13 +626,13 @@ export function Option({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={selected}
-      className={`text-left rounded-2xl border-2 p-4 bg-white flex flex-col gap-2 min-h-[110px] ${
-        selected ? "border-noche" : "border-transparent"
+      className={`opcion text-left p-4 flex flex-col gap-2 min-h-[110px] ${
+        selected ? "elegida" : ""
       } disabled:opacity-50 disabled:cursor-not-allowed`}
     >
-      <span className="text-noche">{icon}</span>
+      <span className="text-tinta">{icon}</span>
       <span className="font-semibold leading-tight">{title}</span>
-      <span className="text-sm text-pizarra">{hint}</span>
+      <span className="text-sm text-tinta-2">{hint}</span>
     </button>
   );
 }
@@ -642,20 +642,20 @@ export function ServicesEditor({ items, onChange, giro }: { items: Business["ser
   return (
     <div className="space-y-2">
       {items.map((s) => (
-        <div key={s.id} className="rounded-2xl bg-white border border-linea p-3 grid grid-cols-[1fr_auto] gap-2">
+        <div key={s.id} className="tarjeta p-3 grid grid-cols-[1fr_auto] gap-2">
           <input
             value={s.name}
             onChange={(e) => upd(s.id, { name: e.target.value })}
             placeholder="Nombre"
             aria-label="Nombre del servicio"
-            className="h-11 rounded-xl border border-linea px-3 min-w-0"
+            className="h-11 rounded-xl border border-borde px-3 min-w-0"
           />
-          <button onClick={() => onChange(items.filter((x) => x.id !== s.id))} className="size-11 grid place-items-center text-pizarra" aria-label={`Quitar ${s.name}`}>
+          <button onClick={() => onChange(items.filter((x) => x.id !== s.id))} className="size-11 grid place-items-center text-tinta-2" aria-label={`Quitar ${s.name}`}>
             <IconTrash size={20} />
           </button>
           <div className="col-span-2 grid grid-cols-[120px_1fr] gap-2">
-            <div className="flex items-center h-11 rounded-xl border border-linea px-3">
-              <span className="text-pizarra mr-1">$</span>
+            <div className="flex items-center h-11 rounded-xl border border-borde px-3">
+              <span className="text-tinta-2 mr-1">$</span>
               <input
                 value={s.price ?? ""}
                 onChange={(e) => {
@@ -673,14 +673,14 @@ export function ServicesEditor({ items, onChange, giro }: { items: Business["ser
               onChange={(e) => upd(s.id, { note: e.target.value || undefined })}
               placeholder={giro === "gimnasio" ? "Días y horas" : "Duración o nota"}
               aria-label="Nota"
-              className="h-11 rounded-xl border border-linea px-3 min-w-0"
+              className="h-11 rounded-xl border border-borde px-3 min-w-0"
             />
           </div>
         </div>
       ))}
       <button
         onClick={() => onChange([...items, { id: newId("s"), name: "" }])}
-        className="h-12 w-full rounded-2xl border-2 border-dashed border-linea text-pizarra font-semibold flex items-center justify-center gap-2"
+        className="h-12 w-full rounded-[var(--r-tarjeta)] border-2 border-dashed border-borde text-tinta-2 font-semibold flex items-center justify-center gap-2 transition-colors hover:border-tinta-3 hover:text-tinta"
       >
         <IconPlus size={18} /> Agregar {giro === "gimnasio" ? "clase" : "servicio"}
       </button>
@@ -690,12 +690,12 @@ export function ServicesEditor({ items, onChange, giro }: { items: Business["ser
 
 export function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-center justify-between gap-4 rounded-2xl bg-white border border-linea p-4 cursor-pointer">
+    <label className="flex items-center justify-between gap-4 tarjeta p-4 cursor-pointer">
       <span>
         <span className="block font-semibold">{label}</span>
-        {hint && <span className="block text-sm text-pizarra">{hint}</span>}
+        {hint && <span className="block text-sm text-tinta-2">{hint}</span>}
       </span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-6 accent-[var(--noche)] shrink-0" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-7 accent-[var(--noche)] shrink-0" />
     </label>
   );
 }
@@ -743,33 +743,33 @@ export function PackagesEditor({ b, up }: StepProps) {
   return (
     <div className="space-y-2">
       {b.packages.map((p) => (
-        <div key={p.id} className="rounded-2xl bg-white border border-linea p-3 grid grid-cols-3 gap-2">
+        <div key={p.id} className="tarjeta p-3 grid grid-cols-3 gap-2">
           <input
             value={p.name}
             onChange={(e) => upd(p.id, { name: e.target.value })}
             aria-label="Nombre del paquete"
-            className="col-span-2 h-11 rounded-xl border border-linea px-3 min-w-0"
+            className="col-span-2 h-11 rounded-xl border border-borde px-3 min-w-0"
           />
-          <button onClick={() => set(b.packages.filter((x) => x.id !== p.id))} className="h-11 grid place-items-center text-pizarra justify-self-end px-2" aria-label="Quitar paquete">
+          <button onClick={() => set(b.packages.filter((x) => x.id !== p.id))} className="h-11 grid place-items-center text-tinta-2 justify-self-end px-2" aria-label="Quitar paquete">
             <IconTrash size={20} />
           </button>
-          <label className="text-xs text-pizarra">
+          <label className="text-xs text-tinta-2">
             Sesiones
-            <input value={p.sessions} onChange={(e) => upd(p.id, { sessions: Math.max(1, num(e.target.value)) })} inputMode="numeric" className="mt-1 w-full h-11 rounded-xl border border-linea px-3 text-base text-noche tabular" />
+            <input value={p.sessions} onChange={(e) => upd(p.id, { sessions: Math.max(1, num(e.target.value)) })} inputMode="numeric" className="mt-1 w-full h-11 rounded-xl border border-borde bg-superficie px-3 text-base text-tinta tabular" />
           </label>
-          <label className="text-xs text-pizarra">
+          <label className="text-xs text-tinta-2">
             Precio
-            <input value={p.price} onChange={(e) => upd(p.id, { price: num(e.target.value) })} inputMode="numeric" className="mt-1 w-full h-11 rounded-xl border border-linea px-3 text-base text-noche tabular" />
+            <input value={p.price} onChange={(e) => upd(p.id, { price: num(e.target.value) })} inputMode="numeric" className="mt-1 w-full h-11 rounded-xl border border-borde bg-superficie px-3 text-base text-tinta tabular" />
           </label>
-          <label className="text-xs text-pizarra">
+          <label className="text-xs text-tinta-2">
             Vigencia (días)
-            <input value={p.validDays} onChange={(e) => upd(p.id, { validDays: Math.max(1, num(e.target.value)) })} inputMode="numeric" className="mt-1 w-full h-11 rounded-xl border border-linea px-3 text-base text-noche tabular" />
+            <input value={p.validDays} onChange={(e) => upd(p.id, { validDays: Math.max(1, num(e.target.value)) })} inputMode="numeric" className="mt-1 w-full h-11 rounded-xl border border-borde bg-superficie px-3 text-base text-tinta tabular" />
           </label>
         </div>
       ))}
       <button
         onClick={() => set([...b.packages, { id: newId("pk"), name: "Nuevo paquete", sessions: 5, price: 1000, validDays: 90 }])}
-        className="h-12 w-full rounded-2xl border-2 border-dashed border-linea text-pizarra font-semibold flex items-center justify-center gap-2"
+        className="h-12 w-full rounded-[var(--r-tarjeta)] border-2 border-dashed border-borde text-tinta-2 font-semibold flex items-center justify-center gap-2 transition-colors hover:border-tinta-3 hover:text-tinta"
       >
         <IconPlus size={18} /> Agregar paquete
       </button>
@@ -810,7 +810,7 @@ export function NumField({
   }
   return (
     <div className={`flex items-center input ${className}`}>
-      {prefix && <span className="text-pizarra mr-1.5 shrink-0">{prefix}</span>}
+      {prefix && <span className="text-tinta-2 mr-1.5 shrink-0">{prefix}</span>}
       <input
         id={id}
         aria-label={ariaLabel}
@@ -831,7 +831,7 @@ export function NumField({
         }}
         className="flex-1 bg-transparent outline-none tabular min-w-0"
       />
-      {suffix && <span className="text-pizarra ml-1.5 shrink-0">{suffix}</span>}
+      {suffix && <span className="text-tinta-2 ml-1.5 shrink-0">{suffix}</span>}
     </div>
   );
 }
@@ -861,7 +861,7 @@ function PremiosEnElCamino({ L, setL }: { L: LoyaltyConfig; setL: (p: Partial<Lo
   return (
     <div>
       <div className="font-semibold">Premios en el camino</div>
-      <p className="text-sm text-pizarra mb-3">
+      <p className="text-sm text-tinta-2 mb-3">
         Opcional. Algo chico antes de la meta, para que no se le haga larga. No le gasta{" "}
         {unidadPlural(L.unidad)}: su tarjeta sigue avanzando igual.
       </p>
@@ -870,7 +870,7 @@ function PremiosEnElCamino({ L, setL }: { L: LoyaltyConfig; setL: (p: Partial<Lo
         <ul className="space-y-2 mb-3">
           {premios.map((p, i) => (
             <li key={i} className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
-              <span className="flex items-center gap-1.5 text-sm text-pizarra whitespace-nowrap">
+              <span className="flex items-center gap-1.5 text-sm text-tinta-2 whitespace-nowrap">
                 A la
                 <NumField
                   ariaLabel={`Visita del premio ${i + 1}`}
@@ -888,7 +888,7 @@ function PremiosEnElCamino({ L, setL }: { L: LoyaltyConfig; setL: (p: Partial<Lo
               />
               <button
                 onClick={() => setL({ premios: premios.filter((_, j) => j !== i) })}
-                className="h-11 px-3 text-sm font-semibold underline text-pizarra"
+                className="h-11 px-3 text-sm font-semibold underline text-tinta-2"
               >
                 Quitar
               </button>
@@ -900,7 +900,7 @@ function PremiosEnElCamino({ L, setL }: { L: LoyaltyConfig; setL: (p: Partial<Lo
       {premios.length < 4 && L.goal > 2 && (
         <button
           onClick={() => setL({ premios: [...premios, { en: siguienteLibre(), que: "" }] })}
-          className="h-11 px-4 rounded-full border border-linea bg-white font-semibold text-sm"
+          className="boton boton-suave h-11 px-4 text-sm"
         >
           + Agregar un premio en el camino
         </button>
@@ -945,15 +945,15 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
               type="button"
               onClick={() => setMec(m.id)}
               aria-pressed={L.mecanica === m.id}
-              className={`w-full text-left rounded-2xl border-2 bg-white p-4 flex items-center gap-3 ${L.mecanica === m.id ? "border-noche" : "border-transparent"}`}
+              className={`opcion w-full text-left p-4 flex items-center gap-3 ${L.mecanica === m.id ? "elegida" : ""}`}
             >
-              <span className={`size-6 rounded-full border-2 grid place-items-center shrink-0 ${L.mecanica === m.id ? "border-noche bg-noche text-white" : "border-linea"}`}>
+              <span className={`size-6 rounded-full border-2 grid place-items-center shrink-0 ${L.mecanica === m.id ? "border-noche bg-noche text-white" : "border-borde"}`}>
                 {L.mecanica === m.id && <IconCheck size={14} />}
               </span>
               <span className="flex-1">
                 <span className="font-semibold">{MECANICA_LABEL[m.id]}</span>
                 {suggested === m.id && <span className="ml-2 text-xs font-semibold bg-ambar-soft rounded-full px-2 py-0.5">Sugerida para el giro</span>}
-                <span className="block text-sm text-pizarra">{m.hint}</span>
+                <span className="block text-sm text-tinta-2">{m.hint}</span>
               </span>
             </button>
           ))}
@@ -992,10 +992,10 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
             <div className="font-semibold mb-1.5">Cuántos puntos gana</div>
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
               <NumField ariaLabel="Puntos que gana" value={L.puntosPorBloque} min={1} onChange={(n) => setL({ puntosPorBloque: Math.round(n) || 1 })} suffix="puntos" />
-              <span className="text-pizarra text-sm">por cada</span>
+              <span className="text-tinta-2 text-sm">por cada</span>
               <NumField ariaLabel="Pesos gastados" value={L.pesosPorBloque} min={1} decimals onChange={(n) => setL({ pesosPorBloque: n || 1 })} prefix="$" />
             </div>
-            <p className="text-sm text-pizarra mt-1.5">Se redondea hacia abajo: con 1 por cada $10, una compra de $95 da 9 puntos.</p>
+            <p className="text-sm text-tinta-2 mt-1.5">Se redondea hacia abajo: con 1 por cada $10, una compra de $95 da 9 puntos.</p>
           </div>
 
           <div>
@@ -1007,10 +1007,10 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
                   type="button"
                   onClick={() => setL({ canje: c })}
                   aria-pressed={L.canje === c}
-                  className={`text-left rounded-2xl border-2 bg-white p-4 ${L.canje === c ? "border-noche" : "border-transparent"}`}
+                  className={`opcion text-left p-4 ${L.canje === c ? "elegida" : ""}`}
                 >
                   <span className="font-semibold block">{c === "premio" ? "Premio al llegar a una meta" : "Descuento en pesos"}</span>
-                  <span className="text-sm text-pizarra">{c === "premio" ? "Ej. 300 puntos = postre gratis" : "Ej. cada punto vale 50 centavos"}</span>
+                  <span className="text-sm text-tinta-2">{c === "premio" ? "Ej. 300 puntos = postre gratis" : "Ej. cada punto vale 50 centavos"}</span>
                 </button>
               ))}
             </div>
@@ -1052,7 +1052,7 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
       {L.mecanica === "paquetes" && (
         <section>
           <h2 className="font-semibold mb-1">Paquetes</h2>
-          <p className="text-pizarra text-sm mb-3">Se descuenta una sesión en cada visita y avisa cuando quedan 2 o está por vencer.</p>
+          <p className="text-tinta-2 text-sm mb-3">Se descuenta una sesión en cada visita y avisa cuando quedan 2 o está por vencer.</p>
           <PackagesEditor b={b} up={up} />
         </section>
       )}
@@ -1061,10 +1061,10 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
 
       {/* Simulador: así se ve en una compra real */}
       {(L.mecanica === "puntos" || L.mecanica === "cashback") && (
-        <section className="rounded-3xl bg-noche text-white p-5">
+        <section className="realce-azul luz-cabecera grano relative overflow-hidden rounded-[var(--r-bloque)] p-5 shadow-[var(--sombra-3)]">
           <div className="text-sm text-white/70 font-semibold">Pruébalo con una compra</div>
           <div className="mt-3 flex items-center gap-3 flex-wrap">
-            <div className="w-40 text-noche">
+            <div className="w-40">
               <NumField ariaLabel="Compra de ejemplo" value={ejemplo} decimals prefix="$" onChange={setEjemplo} />
             </div>
             <span className="text-lg">
@@ -1115,10 +1115,10 @@ function ExpiryEditor({ b, up, impact }: StepProps & { impact?: number }) {
                 type="button"
                 onClick={() => setV({ modo: id })}
                 aria-pressed={V.modo === id}
-                className={`text-left rounded-2xl border-2 bg-white p-4 ${V.modo === id ? "border-noche" : "border-transparent"}`}
+                className={`opcion text-left p-4 ${V.modo === id ? "elegida" : ""}`}
               >
                 <span className="font-semibold block">{title}</span>
-                <span className="text-sm text-pizarra">{hint}</span>
+                <span className="text-sm text-tinta-2">{hint}</span>
               </button>
             ))}
           </div>
@@ -1136,17 +1136,18 @@ function ExpiryEditor({ b, up, impact }: StepProps & { impact?: number }) {
                 key={d}
                 type="button"
                 onClick={() => setV({ dias: d })}
-                className={`h-9 px-3.5 rounded-full text-sm font-semibold border ${V.dias === d ? "bg-noche text-white border-noche" : "bg-white border-linea"}`}
+                aria-pressed={V.dias === d}
+                className="pastilla h-9 px-3.5 text-sm"
               >
                 {d === 365 ? "1 año" : `${d} días`}
               </button>
             ))}
           </div>
-          <p className="text-sm rounded-2xl bg-crema p-3">
+          <p className="tarjeta-honda text-sm p-3.5">
             Así lo verá el cliente: <b>{expiryRuleText(L)}</b>
           </p>
           {!!impact && impact > 0 && (
-            <p className="text-sm rounded-2xl bg-[#fbe3dc] text-alerta p-3 font-semibold">
+            <p className="nota nota-alerta text-sm p-3.5 font-semibold">
               Al guardar, a {impact} {impact === 1 ? "cliente se le vence" : "clientes se les vence"} su saldo hoy mismo porque ya
               pasaron el plazo. Si no quieres eso, alarga los días antes de guardar.
             </p>
@@ -1195,13 +1196,14 @@ export function RulesEditor({ b, up }: StepProps) {
               key={t}
               type="button"
               onClick={() => setR({ ticket: t })}
-              className={`h-11 px-5 rounded-full border font-semibold capitalize ${R.ticket === t ? "bg-noche text-white border-noche" : "bg-white border-linea"}`}
+              aria-pressed={R.ticket === t}
+              className="pastilla h-11 px-5 capitalize"
             >
               {t === "no" ? "No pedir" : t}
             </button>
           ))}
         </div>
-        <p className="text-sm text-pizarra mt-1.5">Obligatorio evita que se sume sin compra real.</p>
+        <p className="text-sm text-tinta-2 mt-1.5">Obligatorio evita que se sume sin compra real.</p>
       </div>
       {R.ticket !== "no" && (
         <Toggle label="No aceptar el mismo ticket dos veces" checked={R.ticketUnico} onChange={(v) => setR({ ticketUnico: v })} />
@@ -1215,7 +1217,7 @@ export function RulesEditor({ b, up }: StepProps) {
           onChange={(v) => up({ modoDemo: v })}
         />
         {b.modoDemo && (
-          <p className="text-sm rounded-2xl bg-[#fbe3dc] text-alerta p-3 font-semibold">
+          <p className="nota nota-alerta text-sm p-3.5 font-semibold">
             Activo: el código aparece en la pantalla del cliente. Úsalo solo para pruebas.
           </p>
         )}
@@ -1266,10 +1268,10 @@ export function MessagesEditor({ b, up }: StepProps) {
     <div className="space-y-6 max-w-xl">
       {/* Los dos textos de la tarjeta guardada. El de arriba lo dispara la
           ubicación y el de abajo solo se lee: ninguno gasta avisos del mes. */}
-      <section className="rounded-3xl border border-linea bg-white p-4 space-y-5">
+      <section className="tarjeta p-4 space-y-5">
         <div>
           <div className="font-semibold">En la tarjeta de la cartera</div>
-          <p className="text-sm text-pizarra mt-0.5">
+          <p className="text-sm text-tinta-2 mt-0.5">
             Esto no son avisos: no suenan solos ni gastan los seis del mes. Se quedan puestos hasta que los cambies.
           </p>
         </div>
@@ -1293,7 +1295,7 @@ export function MessagesEditor({ b, up }: StepProps) {
             onChange={(e) => up({ textoCerca: e.target.value })}
             placeholder={`Pasa por tu café, ya casi completas tu tarjeta`}
           />
-          <span className="text-sm text-pizarra">{120 - cerca.length} letras disponibles</span>
+          <span className="text-sm text-tinta-2">{120 - cerca.length} letras disponibles</span>
         </Field>
 
         <Field
@@ -1309,7 +1311,7 @@ export function MessagesEditor({ b, up }: StepProps) {
             onChange={(e) => up({ avisoFijo: e.target.value })}
             placeholder="Lun a sáb 9 a 7 · Cita por WhatsApp"
           />
-          <span className="text-sm text-pizarra">{60 - recado.length} letras disponibles · corto, para que quepa</span>
+          <span className="text-sm text-tinta-2">{60 - recado.length} letras disponibles · corto, para que quepa</span>
         </Field>
       </section>
 
@@ -1329,13 +1331,14 @@ export function MessagesEditor({ b, up }: StepProps) {
               key={x}
               type="button"
               onClick={() => up({ tono: x, messages: { ...messagesFor(t, x), teExtranamos: b.messages.teExtranamos } })}
-              className={`h-11 px-5 rounded-full border font-semibold capitalize ${b.tono === x ? "bg-noche text-white border-noche" : "bg-white border-linea"}`}
+              aria-pressed={b.tono === x}
+              className="pastilla h-11 px-5 capitalize"
             >
               {x}
             </button>
           ))}
         </div>
-        <p className="text-sm text-pizarra mt-1.5">Cambiar el tono reescribe los mensajes, menos “te echamos de menos”, que es el del giro.</p>
+        <p className="text-sm text-tinta-2 mt-1.5">Cambiar el tono reescribe los mensajes, menos “te echamos de menos”, que es el del giro.</p>
       </div>
 
       <div>
@@ -1345,7 +1348,8 @@ export function MessagesEditor({ b, up }: StepProps) {
               key={f.key}
               type="button"
               onClick={() => setSel(f.key)}
-              className={`h-9 px-3.5 rounded-full text-sm font-semibold whitespace-nowrap border ${sel === f.key ? "bg-noche text-white border-noche" : "bg-white border-linea"}`}
+              aria-pressed={sel === f.key}
+              className="pastilla h-9 px-3.5 text-sm"
             >
               {f.label}
             </button>
@@ -1359,7 +1363,7 @@ export function MessagesEditor({ b, up }: StepProps) {
           onChange={(e) => up({ messages: { ...b.messages, [sel]: e.target.value } })}
           className="input mt-3 resize-none"
         />
-        <p className="text-sm text-pizarra mt-1.5">Variables: {"{nombre} {negocio} {saldo} {premio} {faltan} {dias}"}</p>
+        <p className="text-sm text-tinta-2 mt-1.5">Variables: {"{nombre} {negocio} {saldo} {premio} {faltan} {dias}"}</p>
         <div className="mt-3 rounded-2xl bg-[#dcf8c6] text-[#111] p-3 text-[15px] max-w-sm ml-auto shadow-sm">{sample}</div>
       </div>
     </div>
@@ -1378,8 +1382,8 @@ export function StaffEditor({ b, up }: StepProps) {
   };
   return (
     <div className="space-y-4 max-w-xl">
-      <p className="text-pizarra text-[15px]">Cada sello, canje o descuento queda registrado con quién lo hizo.</p>
-      <ul className="rounded-2xl bg-white border border-linea divide-y divide-linea">
+      <p className="text-tinta-2 text-[15px]">Cada sello, canje o descuento queda registrado con quién lo hizo.</p>
+      <ul className="tarjeta divide-y divide-borde">
         {b.staff.map((s) => (
           <li key={s} className="flex items-center gap-3 px-4 h-14">
             <span className="flex-1 font-semibold">{s}</span>
@@ -1387,7 +1391,7 @@ export function StaffEditor({ b, up }: StepProps) {
               type="button"
               disabled={b.staff.length <= 1}
               onClick={() => up({ staff: b.staff.filter((x) => x !== s) })}
-              className="size-11 grid place-items-center text-pizarra disabled:opacity-30"
+              className="size-11 grid place-items-center text-tinta-2 disabled:opacity-30"
               aria-label={`Quitar a ${s}`}
             >
               <IconTrash size={20} />
@@ -1403,7 +1407,7 @@ export function StaffEditor({ b, up }: StepProps) {
         className="flex gap-2"
       >
         <input id="st-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" className="input" aria-label="Nombre del empleado" />
-        <button type="submit" className="h-14 px-5 rounded-2xl bg-noche text-white font-semibold shrink-0">
+        <button type="submit" className="boton boton-principal h-14 px-5 shrink-0">
           Agregar
         </button>
       </form>

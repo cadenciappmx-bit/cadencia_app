@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
+import { GUION_TEMA } from "@/lib/tema";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -23,7 +24,19 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es-MX" className={`${inter.variable} h-full antialiased`}>
+    <html
+      lang="es-MX"
+      data-tema="claro"
+      // El guion de arriba cambia este atributo antes de que React hidrate.
+      // Es a propósito: sin él, quien eligió oscuro vería un destello blanco.
+      suppressHydrationWarning
+      className={`${inter.variable} h-full antialiased`}
+    >
+      <head>
+        {/* Antes del primer pintado: si eligió oscuro, que nunca vea el
+            destello blanco de la pantalla clara. */}
+        <script dangerouslySetInnerHTML={{ __html: GUION_TEMA }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <StoreProvider>
           <Suspense fallback={<div className="flex-1" aria-busy="true" />}>{children}</Suspense>

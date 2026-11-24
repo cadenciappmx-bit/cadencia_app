@@ -43,19 +43,18 @@ export default function OpinionesPage() {
       <PageTitle title="Opiniones" subtitle="Las buenas se invitan a Google; las malas te llegan solo a ti." />
 
       <div className="grid grid-cols-3 gap-3 mb-6">
-        <Stat label="Promedio" value={<>{avg}<span className="text-ambar text-2xl"> ★</span></>} />
+        <Stat label="Promedio" value={<>{avg}<span className="text-tinta-2 text-2xl"> ★</span></>} />
         <Stat label="Invitadas a Google" value={toGoogle} />
         <Stat label="Sin atender" value={pend} />
       </div>
 
-      <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-4">
+      <div className="flex gap-2 overflow-x-auto sin-barra -mx-4 px-4 pb-3 mb-4">
         {tabs.map((t) => (
           <button
             key={t.id}
             onClick={() => setFiltro(t.id)}
-            className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap border ${
-              filtro === t.id ? "bg-noche text-white border-noche" : "bg-white border-linea"
-            }`}
+            aria-pressed={filtro === t.id}
+            className="pastilla h-10 px-4 text-sm"
           >
             {t.label} <span className="opacity-60 tabular">{t.n}</span>
           </button>
@@ -63,34 +62,34 @@ export default function OpinionesPage() {
       </div>
 
       {list.length === 0 ? (
-        <div className="rounded-3xl bg-white border border-linea p-10 text-center text-pizarra">
+        <div className="tarjeta p-10 text-center text-tinta-2">
           {filtro === "pendientes" ? "Todo atendido. 👏" : "Sin opiniones aquí."}
         </div>
       ) : (
-        <ul className="rounded-3xl bg-white border border-linea divide-y divide-linea overflow-hidden">
+        <ul className="tarjeta divide-y divide-borde overflow-hidden">
           {list.map((r) => {
             const s = r.customerId ? stats.get(r.customerId) : undefined;
             return (
               <li key={r.id} className="px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-ambar" aria-label={`${r.rating} estrellas`}>
+                    <span className="text-tinta" aria-label={`${r.rating} estrellas`}>
                       {"★".repeat(r.rating)}
-                      <span className="text-linea">{"★".repeat(5 - r.rating)}</span>
+                      <span className="estrella-vacia">{"★".repeat(5 - r.rating)}</span>
                     </span>
                     <span className="font-semibold">{s?.customer.name ?? "Anónimo"}</span>
-                    <span className="text-sm text-pizarra">· {relDays(new Date(r.at), now)}</span>
+                    <span className="text-sm text-tinta-2">· {relDays(new Date(r.at), now)}</span>
                     {r.sentToGoogle ? (
-                      <span className="text-xs rounded-full bg-crema px-2 py-0.5 text-pizarra">Invitado a Google</span>
+                      <span className="text-xs rounded-full bg-superficie-2 px-2 py-0.5 text-tinta-2">Invitado a Google</span>
                     ) : r.resolvedAt ? (
                       <span className="text-xs rounded-full bg-exito/10 text-exito px-2 py-0.5 font-semibold">Atendida</span>
                     ) : (
-                      <span className="text-xs rounded-full bg-[#fbe3dc] text-alerta px-2 py-0.5 font-semibold">Sin atender</span>
+                      <span className="text-xs rounded-full bg-alerta-soft text-alerta px-2 py-0.5 font-semibold">Sin atender</span>
                     )}
                   </div>
                   {r.comment && <p className="text-[15px] mt-1">“{r.comment}”</p>}
                   {s && (
-                    <p className="text-sm text-pizarra mt-1">
+                    <p className="text-sm text-tinta-2 mt-1">
                       {s.totalVisits} visitas · última {relDays(s.lastVisit, now)}
                     </p>
                   )}
@@ -98,7 +97,7 @@ export default function OpinionesPage() {
                 {isPrivate(r) && !r.resolvedAt && (
                   <div className="flex gap-2">
                     {s && <ContactButton stats={s} reason="queja" compact />}
-                    <button onClick={() => resolveReview(r.id)} className="h-11 px-4 rounded-full border border-linea font-semibold text-sm">
+                    <button onClick={() => resolveReview(r.id)} className="boton boton-suave h-11 px-4 text-sm">
                       Marcar atendida
                     </button>
                   </div>
@@ -109,17 +108,17 @@ export default function OpinionesPage() {
         </ul>
       )}
 
-      <section className="mt-6 rounded-3xl bg-white border border-linea p-5">
+      <section className="mt-6 tarjeta p-5">
         <h2 className="font-semibold">Ajustes</h2>
         <label className="mt-4 flex items-center justify-between gap-4">
           <span>
             <span className="block">Invitar a Google desde</span>
-            <span className="block text-sm text-pizarra">Calificaciones menores llegan solo a ti.</span>
+            <span className="block text-sm text-tinta-2">Calificaciones menores llegan solo a ti.</span>
           </span>
           <select
             value={b.reviews.threshold}
             onChange={(e) => updateBusiness({ reviews: { ...b.reviews, threshold: Number(e.target.value) } })}
-            className="h-11 rounded-full border border-linea bg-white px-3"
+            className="h-11 rounded-full border border-borde bg-superficie px-3"
           >
             <option value={3}>3 estrellas</option>
             <option value={4}>4 estrellas</option>
@@ -129,7 +128,7 @@ export default function OpinionesPage() {
         <label className="mt-4 flex items-center justify-between gap-4 cursor-pointer">
           <span>
             <span className="block">Pedir reseña en Google a todos</span>
-            <span className="block text-sm text-pizarra">
+            <span className="block text-sm text-tinta-2">
               Google prohíbe pedir reseñas solo a clientes contentos; activa esto si prefieres no correr ese riesgo.
             </span>
           </span>
@@ -137,7 +136,7 @@ export default function OpinionesPage() {
             type="checkbox"
             checked={b.reviews.askEveryoneForGoogle}
             onChange={(e) => updateBusiness({ reviews: { ...b.reviews, askEveryoneForGoogle: e.target.checked } })}
-            className="size-6 accent-[var(--noche)] shrink-0"
+            className="size-7 accent-[var(--noche)] shrink-0"
           />
         </label>
       </section>

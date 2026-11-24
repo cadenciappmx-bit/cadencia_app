@@ -113,16 +113,16 @@ export default function AvisosPage() {
 
   return (
     <div className="px-5 pt-5 pb-8 max-w-xl">
-      <Link href="/panel" className="inline-flex items-center gap-2 text-pizarra h-11 -ml-1 px-1">
+      <Link href="/panel" className="inline-flex items-center gap-2 text-tinta-2 h-11 -ml-1 px-1">
         <IconBack size={20} /> Hoy
       </Link>
       <PageTitle title="Avisar por la tarjeta" subtitle="Le llega al teléfono de quien ya guardó tu tarjeta." />
 
       {vigente && (
-        <section className="mt-4 rounded-3xl border border-linea bg-white p-4">
-          <div className="text-[10px] uppercase tracking-wider text-pizarra">Ahora mismo en sus tarjetas</div>
+        <section className="mt-4 tarjeta p-4">
+          <div className="text-[10px] uppercase tracking-wider text-tinta-2">Ahora mismo en sus tarjetas</div>
           <div className="font-semibold mt-0.5">{vigente.texto}</div>
-          <div className="text-sm text-pizarra mt-0.5">
+          <div className="text-sm text-tinta-2 mt-0.5">
             Se quita solo el {new Date(vigente.hasta).toLocaleDateString("es-MX", { day: "numeric", month: "long" })}.
           </div>
           <button
@@ -144,12 +144,12 @@ export default function AvisosPage() {
           className="input w-full resize-none"
           placeholder={EJEMPLOS[0]}
         />
-        <span className="text-sm text-pizarra">{180 - texto.length} letras disponibles</span>
+        <span className="text-sm text-tinta-2">{180 - texto.length} letras disponibles</span>
       </label>
 
       <div className="flex flex-wrap gap-2 mt-2">
         {EJEMPLOS.map((e) => (
-          <button key={e} onClick={() => setTexto(e)} className="text-sm rounded-full border border-linea bg-white px-3 h-9">
+          <button key={e} onClick={() => setTexto(e)} className="pastilla h-9 px-3.5 text-sm font-normal">
             {e.split(":")[0]}
           </button>
         ))}
@@ -157,14 +157,14 @@ export default function AvisosPage() {
 
       <label className="block mt-5">
         <span className="block font-semibold mb-0.5">Cuánto tiempo se ve</span>
-        <span className="block text-sm text-pizarra mb-2">Pasado ese tiempo, la promo se quita sola de la tarjeta.</span>
+        <span className="block text-sm text-tinta-2 mb-2">Pasado ese tiempo, la promo se quita sola de la tarjeta.</span>
         <div className="flex flex-wrap gap-2">
           {DIAS.map((d) => (
             <button
               key={d.v}
               onClick={() => setDias(d.v)}
               aria-pressed={dias === d.v}
-              className={`h-11 px-4 rounded-full border font-semibold text-sm ${dias === d.v ? "bg-noche text-white border-noche" : "bg-white border-linea"}`}
+              className="pastilla h-11 px-4 text-sm"
             >
               {d.t}
             </button>
@@ -175,18 +175,18 @@ export default function AvisosPage() {
       <button
         onClick={mandar}
         disabled={mandando || texto.trim().length < 3}
-        className="mt-5 w-full h-14 rounded-full bg-noche text-white text-lg font-semibold disabled:opacity-40"
+        className="boton boton-principal mt-5 w-full h-14 text-lg disabled:opacity-40"
       >
         {mandando ? "Mandando…" : "Mandar el aviso"}
       </button>
 
       {resultado && (
-        <p className={`mt-3 rounded-2xl p-4 text-[15px] ${resultado.bien ? "bg-exito text-white" : "bg-[#fbe3dc] text-alerta"}`} role="status">
+        <p className={`mt-3 rounded-2xl p-4 text-[15px] ${resultado.bien ? "bg-exito text-white" : "bg-alerta-soft text-alerta"}`} role="status">
           {resultado.texto}
         </p>
       )}
 
-      <p className="text-sm text-pizarra mt-3">
+      <p className="text-sm text-tinta-2 mt-3">
         Hay otros dos textos en la tarjeta que no son avisos y no gastan de estos seis: el que se lee al pasar cerca del
         local y el recado de siempre. Se cambian en{" "}
         <Link href="/panel/ajustes?tab=mensajes" className="underline font-semibold">
@@ -195,34 +195,34 @@ export default function AvisosPage() {
         .
       </p>
 
-      <p className="text-sm text-pizarra mt-3">
+      <p className="text-sm text-tinta-2 mt-3">
         Uno al día y seis al mes, como máximo. No es por capricho: una lista que recibe promos a diario se apaga sola, y las
         carteras marcan a quien abusa.
       </p>
 
       <section className="mt-8">
         <h2 className="font-semibold mb-1">Así lo va a ver</h2>
-        <p className="text-pizarra text-sm mb-3">En su tarjeta guardada, y como aviso en su pantalla.</p>
+        <p className="text-tinta-2 text-sm mb-3">En su tarjeta guardada, y como aviso en su pantalla.</p>
         <PasePreview b={vistaPrevia} />
       </section>
 
       {historial.length > 0 && (
         <section className="mt-8">
           <h2 className="font-semibold mb-2">Lo que ya mandaste</h2>
-          <ul className="divide-y divide-linea rounded-3xl border border-linea overflow-hidden bg-white">
+          <ul className="divide-y divide-borde rounded-3xl border border-borde overflow-hidden bg-superficie">
             {historial.map((a) => {
               const puesto = new Date(a.hasta).getTime() > ahora;
               return (
                 <li key={a.id} className="px-4 py-3 flex items-start gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="font-medium">{a.texto}</div>
-                    <div className="text-sm text-pizarra mt-0.5">
+                    <div className="text-sm text-tinta-2 mt-0.5">
                       {relDays(new Date(a.enviadoEn))}
                       {a.enviadoPor ? ` · ${a.enviadoPor}` : ""}
                       {a.apple ? ` · ${a.apple} iPhone${a.apple === 1 ? "" : "s"}` : ""}
                       {a.google === "enviado" ? " · Google ✓" : a.google && a.google !== "apagado" ? ` · Google: ${a.google}` : ""}
                     </div>
-                    <div className={`text-sm mt-0.5 ${puesto ? "text-exito" : "text-pizarra"}`}>
+                    <div className={`text-sm mt-0.5 ${puesto ? "text-exito" : "text-tinta-2"}`}>
                       {puesto
                         ? `En sus tarjetas hasta el ${new Date(a.hasta).toLocaleDateString("es-MX", { day: "numeric", month: "long" })}`
                         : "Ya se venció: no se ve en ninguna tarjeta"}
@@ -233,7 +233,7 @@ export default function AvisosPage() {
                     disabled={borrando === a.id}
                     aria-label={puesto ? "Quitar de las tarjetas y borrar" : "Borrar de la lista"}
                     title={puesto ? "Quitar de las tarjetas y borrar" : "Borrar de la lista"}
-                    className="shrink-0 h-11 w-11 -mr-2 rounded-full grid place-items-center text-pizarra hover:text-alerta disabled:opacity-40"
+                    className="shrink-0 h-11 w-11 -mr-2 rounded-full grid place-items-center text-tinta-2 hover:text-alerta disabled:opacity-40"
                   >
                     {borrando === a.id ? "…" : <IconTrash size={18} />}
                   </button>
@@ -244,11 +244,11 @@ export default function AvisosPage() {
         </section>
       )}
 
-      <section className="mt-8 rounded-3xl bg-crema p-5">
+      <section className="tarjeta-honda mt-8 p-5">
         <div className="flex items-center gap-2 font-semibold">
           <IconCard size={20} /> Para que llegue más lejos
         </div>
-        <p className="text-[15px] text-pizarra mt-1.5">
+        <p className="text-[15px] text-tinta-2 mt-1.5">
           Solo lo reciben quienes ya guardaron tu tarjeta en la cartera de su celular. Mientras más clientes la guarden, más
           lejos llega cada aviso. {b.coords ? "Y como ya pusiste tu ubicación, su tarjeta también les aparece al pasar cerca." : "Pon tu ubicación en Ajustes → Negocio y además les aparecerá al pasar cerca del local."}
         </p>

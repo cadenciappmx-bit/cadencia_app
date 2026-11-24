@@ -10,6 +10,7 @@ import { telWhatsApp } from "@/lib/telefono";
 import { balanceText, expiryRuleText, programPromise } from "@/lib/loyalty";
 import type { Business, Customer, TapButton } from "@/lib/types";
 import { Sheet } from "@/components/ui/Sheet";
+import { Onda } from "@/components/ui/Cabecera";
 import {
   IconArrow, IconCalendar, IconCard, IconCheck, IconClock, IconCopy, IconInsta, IconMenu, IconPin, IconStar, IconWifi,
 } from "@/components/ui/icons";
@@ -125,7 +126,9 @@ export function LocalView({
 
   return (
     <div inert={preview || undefined}>
-      <header className="relative px-6 pt-10 pb-16 overflow-hidden" style={{ background: b.brand.primary, color: b.brand.onPrimary }}>
+      {/* La misma onda que cierra el azul de cadencia en el panel, aquí en
+          el color del negocio: es la forma de la casa, no del color. */}
+      <header className="relative px-6 pt-10 pb-16 overflow-x-clip" style={{ background: b.brand.primary, color: b.brand.onPrimary }}>
         <div className="absolute -right-20 -top-24 size-64 rounded-full opacity-20" style={{ background: b.brand.accent }} aria-hidden />
         <div className="absolute right-10 bottom-4 size-24 rounded-full opacity-10" style={{ background: b.brand.accent }} aria-hidden />
         <div className="relative flex items-center gap-4">
@@ -135,34 +138,35 @@ export function LocalView({
             {b.tagline && <p className="opacity-80 text-[15px]">{b.tagline}</p>}
           </div>
         </div>
+        <Onda style={{ color: "#fff" }} />
       </header>
 
-      <div className="px-5 -mt-10 relative space-y-4">
+      <div className="px-5 -mt-5 relative z-10 space-y-4">
         {/* La invitación a la tarjeta aparece antes que el menú */}
         {me ? (
           <Link
             href={`${base}/tarjeta`}
-            className="flex items-center gap-4 rounded-3xl bg-white p-4 shadow-[0_12px_30px_-14px_rgba(22,35,58,.4)] border border-linea min-h-[72px]"
+            className="tarjeta tarjeta-toca flex items-center gap-4 p-4 !shadow-[var(--sombra-3)] min-h-[76px]"
           >
             <div className="size-12 rounded-full bg-ambar-soft grid place-items-center text-noche">
               <IconCard />
             </div>
             <div className="flex-1">
               <div className="font-semibold">Hola, {me.name.split(" ")[0]}</div>
-              <div className="text-pizarra text-[15px]">
+              <div className="text-tinta-2 text-[15px]">
                 {b.loyalty.mecanica === "sellos" || b.loyalty.mecanica === "paquetes" ? "Llevas " : "Tienes "}
                 <b className="text-noche tabular">{balanceText(b, me)}</b>
               </div>
             </div>
-            <IconArrow className="text-pizarra" />
+            <IconArrow className="text-tinta-2" />
           </Link>
         ) : (
           <Link
             href={`${base}/unirme${cola}`}
             onClick={() => tap("unirme")}
-            className="block rounded-3xl bg-noche text-white p-5 shadow-[0_16px_34px_-14px_rgba(22,35,58,.6)]"
+            className="tarjeta-toca block rounded-[var(--r-tarjeta)] realce-azul luz-cabecera grano p-5 shadow-[var(--sombra-3)] relative overflow-hidden"
           >
-            <div className="flex items-start gap-4">
+            <div className="sobre-luz flex items-start gap-4">
               <div className="size-12 rounded-full bg-ambar grid place-items-center text-noche shrink-0">
                 <IconCard />
               </div>
@@ -171,7 +175,7 @@ export function LocalView({
                 <div className="text-white/75 text-[15px] mt-0.5">{promesa} Sin descargar nada.</div>
               </div>
             </div>
-            <div className="mt-4 h-12 rounded-full bg-ambar text-noche font-semibold grid place-items-center">Unirme en 3 toques</div>
+            <div className="sobre-luz boton boton-ambar mt-4 h-12 w-full">Unirme en 3 toques</div>
           </Link>
         )}
         {!me && (
@@ -225,14 +229,14 @@ export function LocalView({
         )}
 
         {showServicios && (
-          <section className="rounded-3xl border border-linea overflow-hidden">
+          <section className="rounded-3xl border border-borde overflow-hidden">
             <h2 className="px-5 pt-4 pb-2 font-bold">{t.usaMenu ? "Destacados" : t.standLabel}</h2>
-            <ul className="divide-y divide-linea">
+            <ul className="divide-y divide-borde">
               {b.services.map((s) => (
                 <li key={s.id} className="px-5 py-3 flex items-baseline gap-3">
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold">{s.name}</span>
-                    {s.note && <span className="block text-sm text-pizarra">{s.note}</span>}
+                    {s.note && <span className="block text-sm text-tinta-2">{s.note}</span>}
                   </span>
                   {s.price != null && <span className="font-semibold tabular">{mxn(s.price)}</span>}
                 </li>
@@ -249,7 +253,7 @@ export function LocalView({
                 <li key={p.id} className="flex items-baseline gap-3">
                   <span className="flex-1">
                     <span className="font-semibold">{p.name}</span>
-                    <span className="block text-sm text-pizarra">Vigencia {p.validDays} días · pregunta en recepción</span>
+                    <span className="block text-sm text-tinta-2">Vigencia {p.validDays} días · pregunta en recepción</span>
                   </span>
                   <span className="font-semibold tabular">{mxn(p.price)}</span>
                 </li>
@@ -294,16 +298,16 @@ export function LocalView({
         </div>
 
         {(b.hours || b.address) && (
-          <div className="rounded-3xl bg-crema p-5 space-y-3 text-[15px]">
+          <div className="tarjeta-honda p-5 space-y-3 text-[15px]">
             {b.hours && (
               <div className="flex gap-3">
-                <IconClock className="text-pizarra shrink-0 mt-0.5" size={20} />
+                <IconClock className="text-tinta-2 shrink-0 mt-0.5" size={20} />
                 <span>{b.hours}</span>
               </div>
             )}
             {b.address && (
               <div className="flex gap-3">
-                <IconPin className="text-pizarra shrink-0 mt-0.5" size={20} />
+                <IconPin className="text-tinta-2 shrink-0 mt-0.5" size={20} />
                 <span>{conCiudad(b.address, b.city)}</span>
               </div>
             )}
@@ -312,23 +316,23 @@ export function LocalView({
       </div>
 
       <Sheet open={wifiOpen} onClose={() => setWifiOpen(false)} title="Wi-Fi para clientes">
-        <dl className="rounded-2xl bg-crema p-4 space-y-3">
+        <dl className="tarjeta-honda p-4 space-y-3">
           <div>
-            <dt className="text-sm text-pizarra">Red</dt>
+            <dt className="text-sm text-tinta-2">Red</dt>
             <dd className="text-lg font-semibold break-all">{b.wifi?.ssid}</dd>
           </div>
           <div>
-            <dt className="text-sm text-pizarra">Contraseña</dt>
+            <dt className="text-sm text-tinta-2">Contraseña</dt>
             <dd className="text-lg font-semibold break-all tabular">{b.wifi?.password || "Sin contraseña"}</dd>
           </div>
         </dl>
         {b.wifi?.password && (
-          <button onClick={copyPass} className="mt-4 w-full h-14 rounded-full bg-noche text-white font-semibold flex items-center justify-center gap-2">
+          <button onClick={copyPass} className="boton boton-principal mt-4 w-full h-14">
             {copied ? <IconCheck /> : <IconCopy />}
             {copied ? "¡Copiada!" : "Copiar contraseña"}
           </button>
         )}
-        <p className="text-sm text-pizarra mt-3 text-center">Abre los ajustes de Wi-Fi de tu celular, elige la red y pega la contraseña.</p>
+        <p className="text-sm text-tinta-2 mt-3 text-center">Abre los ajustes de Wi-Fi de tu celular, elige la red y pega la contraseña.</p>
       </Sheet>
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={t.standLabel}>
@@ -358,13 +362,13 @@ function ActionTile({
   external?: boolean;
   onClick?: () => void;
 }) {
-  const cls = "flex flex-col gap-3 rounded-3xl border border-linea bg-white p-4 min-h-[112px] text-left hover:border-noche/30 transition-colors";
+  const cls = "flex flex-col gap-3 rounded-3xl border border-borde bg-white p-4 min-h-[112px] text-left hover:border-noche/30 transition-colors";
   const inner = (
     <>
-      <span className="size-11 rounded-2xl bg-crema grid place-items-center text-noche">{icon}</span>
+      <span className="icono-caja size-11">{icon}</span>
       <span className="min-w-0">
         <span className="block font-semibold">{label}</span>
-        <span className="block text-sm text-pizarra truncate">{hint}</span>
+        <span className="block text-sm text-tinta-2 truncate">{hint}</span>
       </span>
     </>
   );

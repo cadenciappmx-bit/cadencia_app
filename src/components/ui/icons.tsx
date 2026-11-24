@@ -111,3 +111,27 @@ export const IconTrash = ({ className, size }: P) => (
 export const IconSwitch = ({ className, size }: P) => (
   <svg {...base(size)} className={className}><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>
 );
+export const IconMail = ({ className, size }: P) => (
+  <svg {...base(size)} className={className}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m3.5 7.5 7.4 5.2a2 2 0 0 0 2.2 0l7.4-5.2" /></svg>
+);
+export const IconLock = ({ className, size }: P) => (
+  <svg {...base(size)} className={className}><rect x="4" y="10" width="16" height="10" rx="3" /><path d="M8 10V7.5a4 4 0 0 1 8 0V10" /><circle cx="12" cy="15" r="1.2" fill="currentColor" /></svg>
+);
+export const IconEye = ({ className, size }: P) => (
+  <svg {...base(size)} className={className}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></svg>
+);
+export const IconEyeOff = ({ className, size }: P) => (
+  <svg {...base(size)} className={className}><path d="M9.6 6a9.6 9.6 0 0 1 2.4-.3c6 0 9.5 6.3 9.5 6.3a16 16 0 0 1-3 3.6M6.4 7.8A16 16 0 0 0 2.5 12S6 18.3 12 18.3a9.5 9.5 0 0 0 3.7-.7" /><path d="M10 10a2.8 2.8 0 0 0 4 4M3 3l18 18" /></svg>
+);
+export const IconKey = ({ className, size }: P) => (
+  <svg {...base(size)} className={className}><circle cx="8" cy="12" r="4" /><path d="M12 12h9M18 12v3.5M15.5 12v2.5" /></svg>
+);
+export const IconSun = ({ className, size }: P) => (
+  <svg {...base(size)} className={className}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4" /></svg>
+);
+export const IconMoon = ({ className, size }: P) => (
+  <svg {...base(size)} className={className}><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>
+);
+export const IconDevice = ({ className, size }: P) => (
+  <svg {...base(size)} className={className}><rect x="2.5" y="5" width="19" height="12" rx="2.5" /><path d="M8 20h8" /></svg>
+);

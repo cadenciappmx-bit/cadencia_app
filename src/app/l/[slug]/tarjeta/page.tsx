@@ -6,7 +6,7 @@ import { useStore } from "@/lib/store";
 import { PackageCard, StampCard } from "@/components/loyalty/StampCard";
 import { QR } from "@/components/ui/QR";
 import { Sheet } from "@/components/ui/Sheet";
-import { IconBack, IconStar } from "@/components/ui/icons";
+import { IconBack, IconCard, IconStar } from "@/components/ui/icons";
 import { relDays } from "@/lib/analytics";
 import { amountText, balanceText, canRedeem, earnLabel, expiryInfo, expiryRuleText, mxnC } from "@/lib/loyalty";
 
@@ -106,10 +106,13 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
 
   if (!me) {
     return (
-      <div className="p-8 text-center">
-        <h1 className="text-xl font-bold">Aún no tienes tarjeta aquí</h1>
-        <p className="text-pizarra mt-2">Únete en 3 toques y empieza a juntar sellos.</p>
-        <Link href={`/l/${b.slug}/unirme`} className="mt-6 inline-flex h-14 px-8 items-center rounded-full bg-noche text-white font-semibold">
+      <div className="px-6 py-12 text-center">
+        <span className="icono-caja icono-caja-ambar mx-auto mb-5" style={{ width: 56, height: 56 }}>
+          <IconCard size={26} />
+        </span>
+        <h1 className="text-[24px] font-bold leading-tight">Aún no tienes tarjeta aquí</h1>
+        <p className="text-tinta-2 mt-2 max-w-xs mx-auto">Únete en 3 toques y empieza a juntar sellos.</p>
+        <Link href={`/l/${b.slug}/unirme`} className="boton boton-principal mt-7 h-14 px-8">
           Unirme
         </Link>
         <Link href={`/l/${b.slug}/entrar`} className="mt-3 flex h-11 items-center justify-center font-semibold underline">
@@ -131,7 +134,7 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
           su página (menú, servicios, Wi-Fi). Si el stand manda directo a la
           tarjeta, esa página el cliente no la ha visto nunca. */}
       {(b.standAbre ?? "pagina") === "pagina" && (
-        <Link href={`/l/${b.slug}`} className="inline-flex items-center gap-2 text-pizarra h-11 -ml-1 px-1 max-w-full">
+        <Link href={`/l/${b.slug}`} className="inline-flex items-center gap-2 text-tinta-2 h-11 -ml-1 px-1 max-w-full">
           <IconBack size={20} />
           <span className="truncate">{b.name}</span>
         </Link>
@@ -162,13 +165,13 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
           if (!b.loyalty.vence.activo) return null;
           if (next && next.inDays <= b.loyalty.vence.avisoDias)
             return (
-              <p className="mt-3 rounded-2xl bg-[#fbe3dc] text-alerta p-3 text-[15px] font-semibold" role="status">
+              <p className="mt-3 rounded-2xl bg-alerta-soft text-alerta p-3 text-[15px] font-semibold" role="status">
                 {next.inDays === 0 ? "Hoy" : next.inDays === 1 ? "Mañana" : `En ${next.inDays} días`} vencen {amountText(b.loyalty, next.amount)}.
                 {b.loyalty.vence.modo === "inactividad" ? " Con tu próxima visita se renuevan." : " Úsalos antes."}
               </p>
             );
           return (
-            <p className="mt-3 text-sm text-pizarra">
+            <p className="mt-3 text-sm text-tinta-2">
               {expiryRuleText(b.loyalty)}
               {next && ` Próximo vencimiento: ${new Date(next.at).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}.`}
             </p>
@@ -221,19 +224,19 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
           ))}
       </div>
 
-      <div className="mt-6 rounded-3xl border border-linea p-5 flex flex-col items-center text-center">
+      <div className="mt-6 rounded-3xl border border-borde p-5 flex flex-col items-center text-center">
         <div className="font-semibold">Tu código</div>
-        <div className="text-sm text-pizarra">Muéstralo al pagar</div>
+        <div className="text-sm text-tinta-2">Muéstralo al pagar</div>
         <div className="mt-3">
           <QR value={`cadencia:${b.slug}:${me.code}`} size={176} />
         </div>
         <div className="mt-2 text-2xl font-bold tracking-[.2em] tabular">{me.code}</div>
-        <div className="text-sm text-pizarra mt-1">O dicta tu celular terminación {me.phone.slice(-4)}</div>
+        <div className="text-sm text-tinta-2 mt-1">O dicta tu celular terminación {me.phone.slice(-4)}</div>
       </div>
 
       <Link
         href={`/l/${b.slug}/opinar`}
-        className="mt-4 flex items-center gap-3 rounded-3xl bg-crema p-4 min-h-[64px]"
+        className="tarjeta-honda tarjeta-toca mt-4 flex items-center gap-3 p-4 min-h-[68px]"
       >
         <IconStar className="text-ambar" />
         <span className="flex-1 font-semibold">¿Cómo estuvo tu visita?</span>
@@ -242,11 +245,11 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
       {visits.length > 0 && (
         <section className="mt-6">
           <h2 className="font-semibold mb-2">Tus visitas</h2>
-          <ul className="divide-y divide-linea rounded-3xl border border-linea overflow-hidden">
+          <ul className="divide-y divide-borde rounded-3xl border border-borde overflow-hidden">
             {visits.slice(0, 5).map((v) => (
               <li key={v.id} className="px-4 py-3 flex justify-between text-[15px]">
                 <span>{new Date(v.at).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" })}</span>
-                <span className="text-pizarra">
+                <span className="text-tinta-2">
                   {v.packageId ? "Sesión de paquete" : b.loyalty.mecanica === "cashback" ? `+${mxnC(v.stamps)}` : `+${earnLabel(b.loyalty, v.stamps)}`} · {relDays(new Date(v.at))}
                 </span>
               </li>
@@ -255,7 +258,7 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
         </section>
       )}
 
-      <button onClick={() => setMe(null)} className="mt-6 w-full text-center text-sm text-pizarra underline h-11">
+      <button onClick={() => setMe(null)} className="mt-6 w-full text-center text-sm text-tinta-2 underline h-11">
         No soy {me.name.split(" ")[0]}
       </button>
 
@@ -264,7 +267,7 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
         onClose={() => setWalletOpen(null)}
         title={walletOpen === "apple" ? "Apple Wallet" : "Google Wallet"}
       >
-        <p className="text-[15px] text-pizarra">
+        <p className="text-[15px] text-tinta-2">
           Tu tarjeta se guarda en la cartera de tu celular y se actualiza sola con cada sello.
         </p>
         <p className="text-[15px] mt-3 rounded-2xl bg-ambar-soft p-3">

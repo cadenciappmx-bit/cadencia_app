@@ -35,12 +35,12 @@ export default function EntrarPage() {
 
   return (
     <div className="px-5 pt-5 pb-4">
-      <Link href={`/l/${b.slug}`} className="inline-flex items-center gap-2 text-pizarra h-11 -ml-1 px-1">
+      <Link href={`/l/${b.slug}`} className="inline-flex items-center gap-2 text-tinta-2 h-11 -ml-1 px-1">
         <IconBack size={20} /> {b.name}
       </Link>
 
       <h1 className="text-[26px] font-bold leading-tight mt-3">{sent ? `Hola, ${sent.firstName}` : "Entra a tu tarjeta"}</h1>
-      {!sent && <p className="text-pizarra mt-1">Escribe el celular con el que te registraste en {b.name}.</p>}
+      {!sent && <p className="text-tinta-2 mt-1">Escribe el celular con el que te registraste en {b.name}.</p>}
 
       <div className="mt-6">
         {sent ? (
@@ -67,7 +67,7 @@ export default function EntrarPage() {
               />
             </label>
             {error === "notfound" ? (
-              <div className="rounded-2xl bg-crema p-4 text-[15px]" role="alert">
+              <div className="tarjeta-honda p-4 text-[15px]" role="alert">
                 No encontramos una tarjeta de {b.name} con ese número.{" "}
                 <Link href={`/l/${b.slug}/unirme`} className="font-semibold underline">
                   Crea tu tarjeta
@@ -80,10 +80,10 @@ export default function EntrarPage() {
                 </p>
               )
             )}
-            <button type="submit" disabled={lada === "52" ? digits.length !== 10 : digits.length < 6} className="w-full h-14 rounded-full bg-noche text-white text-lg font-semibold disabled:opacity-40">
+            <button type="submit" disabled={lada === "52" ? digits.length !== 10 : digits.length < 6} className="boton boton-principal w-full h-14 text-lg disabled:opacity-40">
               Enviarme un código
             </button>
-            <p className="text-sm text-pizarra text-center">
+            <p className="text-sm text-tinta-2 text-center">
               ¿Primera vez?{" "}
               <Link href={`/l/${b.slug}/unirme`} className="underline text-noche font-semibold">
                 Únete a la tarjeta

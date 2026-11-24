@@ -179,7 +179,7 @@ export function PackageCard({ pkg, accent }: { pkg: CustomerPackage; accent?: st
   const expired = days < 0;
   const urgent = !expired && (days <= 7 || pkg.remaining <= 2);
   return (
-    <div className="rounded-3xl border border-linea bg-white p-4">
+    <div className="rounded-3xl border border-borde bg-white p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="font-semibold">{pkg.name}</div>
         <div className="text-sm font-semibold tabular">
@@ -195,7 +195,7 @@ export function PackageCard({ pkg, accent }: { pkg: CustomerPackage; accent?: st
           />
         ))}
       </div>
-      <div className={`text-sm mt-2 ${expired ? "text-pizarra" : urgent ? "text-alerta font-semibold" : "text-pizarra"}`}>
+      <div className={`text-sm mt-2 ${expired ? "text-tinta-2" : urgent ? "text-alerta font-semibold" : "text-tinta-2"}`}>
         {expired
           ? "Vencido"
           : pkg.remaining === 0

@@ -29,7 +29,9 @@ export default function DemoPage() {
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
-    const measure = () => setSize({ w: el.clientWidth, h: window.innerHeight });
+    // Se descuenta el aire de los lados: si no, el teléfono se calcula con
+    // un ancho que no tiene y se asoma por el borde en celular.
+    const measure = () => setSize({ w: Math.max(0, el.clientWidth - 32), h: window.innerHeight });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -66,10 +68,13 @@ export default function DemoPage() {
   if (!ready) return <div className="flex-1 bg-crema" aria-busy="true" />;
 
   return (
-    <div className="flex-1 bg-crema flex flex-col">
+    // `overflow-x-clip`: mientras se mide el ancho real, el primer cuadro se
+    // arma con tres teléfonos en fila; sin esto, esa fila deja una barra de
+    // desplazamiento horizontal que ya no se va.
+    <div className="siempre-claro flex-1 !bg-crema flex flex-col overflow-x-clip">
       <header className="bg-noche text-white">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-3">
-          <Link href="/" className="text-white/80 flex items-center gap-1.5 text-sm shrink-0" aria-label="Inicio">
+          <Link href="/" className="text-white/80 inline-flex items-center justify-center h-11 min-w-11 px-2 gap-1.5 text-sm shrink-0" aria-label="Inicio">
             <IconBack size={18} />
             <span className="hidden sm:inline">Inicio</span>
           </Link>
@@ -138,9 +143,7 @@ export default function DemoPage() {
               role="tab"
               aria-selected={tab === p.role}
               onClick={() => setTab(p.role)}
-              className={`h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap border ${
-                tab === p.role ? "bg-noche text-white border-noche" : "bg-white border-linea"
-              }`}
+              className="pastilla h-10 px-4 text-sm"
             >
               {p.label}
             </button>
@@ -157,7 +160,7 @@ export default function DemoPage() {
                 <div className="font-bold">{p.label}</div>
                 <div className="text-sm text-pizarra">
                   {p.hint} ·{" "}
-                  <button onClick={() => reload(p.role)} className="underline">
+                  <button onClick={() => reload(p.role)} className="underline h-9 px-1">
                     volver al inicio
                   </button>
                 </div>

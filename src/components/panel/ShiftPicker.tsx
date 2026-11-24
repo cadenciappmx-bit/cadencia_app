@@ -18,7 +18,7 @@ export function ShiftPicker() {
 
   if (pin) {
     return (
-      <div className="mb-4 flex items-center gap-3 rounded-2xl bg-white border border-linea px-4 py-3 text-[15px]">
+      <div className="mb-4 flex items-center gap-3 tarjeta px-4 py-3 text-[15px]">
         <span className="size-2.5 rounded-full bg-exito" aria-hidden />
         <span className="flex-1">
           Atiende <b>{pin.nombre}</b>
@@ -32,10 +32,10 @@ export function ShiftPicker() {
 
   if (staff.length === 0) {
     return (
-      <div className="rounded-3xl bg-white border border-linea p-6 text-center">
+      <div className="tarjeta p-6 text-center">
         <h2 className="text-lg font-bold">Agrega a tu personal</h2>
-        <p className="text-pizarra mt-1">Cada quien tendrá un PIN de 4 dígitos para usar el escáner.</p>
-        <Link href="/panel/ajustes?tab=personal" className="mt-5 inline-flex h-12 px-6 items-center rounded-full bg-noche text-white font-semibold">
+        <p className="text-tinta-2 mt-1">Cada quien tendrá un PIN de 4 dígitos para usar el escáner.</p>
+        <Link href="/panel/ajustes?tab=personal" className="boton boton-principal mt-5 h-12 px-6">
           Agregar personal
         </Link>
       </div>
@@ -57,12 +57,12 @@ export function ShiftPicker() {
   const name = staff.find((s) => s.id === who)?.name;
 
   return (
-    <div className="rounded-3xl bg-white border border-linea p-5">
+    <div className="tarjeta p-5">
       <h2 className="text-lg font-bold">{who ? `Hola, ${name}` : "¿Quién atiende?"}</h2>
       {!who ? (
         <div className="mt-4 grid grid-cols-2 gap-2">
           {staff.map((s) => (
-            <button key={s.id} onClick={() => setWho(s.id)} className="h-14 rounded-2xl border border-linea font-semibold">
+            <button key={s.id} onClick={() => setWho(s.id)} className="h-14 rounded-2xl border border-borde font-semibold">
               {s.name}
             </button>
           ))}
@@ -91,7 +91,7 @@ export function ShiftPicker() {
               {error}
             </p>
           )}
-          <button type="submit" disabled={code.length !== 4 || busy} className="w-full h-14 rounded-full bg-noche text-white font-semibold disabled:opacity-40">
+          <button type="submit" disabled={code.length !== 4 || busy} className="boton boton-principal w-full h-14 disabled:opacity-40">
             {busy ? "Verificando…" : "Empezar turno"}
           </button>
           <button
@@ -101,7 +101,7 @@ export function ShiftPicker() {
               setCode("");
               setError("");
             }}
-            className="w-full h-11 text-pizarra font-semibold"
+            className="w-full h-11 text-tinta-2 font-semibold"
           >
             No soy {name}
           </button>

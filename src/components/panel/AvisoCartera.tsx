@@ -69,7 +69,7 @@ export function AvisoCartera({
         }}
         aria-label={etiqueta ?? `Avisar por la tarjeta a ${cuantos === 1 ? "esta persona" : `estas ${cuantos} personas`}`}
         title={etiqueta ?? "Avisar por la tarjeta"}
-        className={`shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border border-linea bg-white font-semibold ${
+        className={`shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border border-borde bg-superficie font-semibold ${
           compact ? "size-11" : "h-11 px-4 text-sm"
         }`}
       >
@@ -78,7 +78,7 @@ export function AvisoCartera({
       </button>
 
       <Sheet open={abierto} onClose={() => setAbierto(false)} title="Avisar por la tarjeta">
-        <p className="text-[15px] text-pizarra">
+        <p className="text-[15px] text-tinta-2">
           {cuantos === 1
             ? "Le llega al teléfono de esta persona, solo a ella, si ya guardó su tarjeta en la cartera."
             : `Le llega al teléfono de estas ${cuantos} personas, solo a ellas, a las que ya guardaron su tarjeta.`}{" "}
@@ -92,7 +92,7 @@ export function AvisoCartera({
           aria-label="Texto del aviso"
           className="input w-full resize-none mt-3"
         />
-        <span className="text-sm text-pizarra">{180 - texto.length} letras disponibles</span>
+        <span className="text-sm text-tinta-2">{180 - texto.length} letras disponibles</span>
 
         <div className="mt-3">
           <div className="font-semibold mb-1.5 text-[15px]">Cuánto tiempo se ve</div>
@@ -104,7 +104,7 @@ export function AvisoCartera({
                 onClick={() => setDias(d.v)}
                 aria-pressed={dias === d.v}
                 className={`h-11 px-4 rounded-full border font-semibold text-sm ${
-                  dias === d.v ? "bg-noche text-white border-noche" : "bg-white border-linea"
+                  dias === d.v ? "bg-noche text-white border-noche" : "bg-superficie border-borde"
                 }`}
               >
                 {d.t}
@@ -116,21 +116,21 @@ export function AvisoCartera({
         <button
           onClick={mandar}
           disabled={mandando || texto.trim().length < 3}
-          className="mt-4 w-full h-14 rounded-full bg-noche text-white text-lg font-semibold disabled:opacity-50"
+          className="boton boton-principal mt-4 w-full h-14 text-lg disabled:opacity-50"
         >
           {mandando ? "Mandando…" : cuantos === 1 ? "Mandar el aviso" : `Mandar a ${cuantos}`}
         </button>
 
         {resultado && (
           <p
-            className={`mt-3 rounded-2xl p-4 text-[15px] ${resultado.bien ? "bg-exito text-white" : "bg-[#fbe3dc] text-alerta"}`}
+            className={`mt-3 rounded-2xl p-4 text-[15px] ${resultado.bien ? "bg-exito text-white" : "bg-alerta-soft text-alerta"}`}
             role="status"
           >
             {resultado.texto}
           </p>
         )}
 
-        <p className="text-sm text-pizarra mt-3">
+        <p className="text-sm text-tinta-2 mt-3">
           A cada persona, un aviso por semana como máximo. No es un capricho: lo que hace valioso un aviso en la cartera
           es que casi nunca suena.
         </p>

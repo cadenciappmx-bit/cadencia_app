@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useStore } from "@/lib/store";
 import { Logo } from "@/components/brand/Logo";
+import { Cabecera } from "@/components/ui/Cabecera";
 
 export default function PlataformaLayout({ children }: LayoutProps<"/plataforma">) {
   const { session, authChecked, ensureOwner, signOut, mode } = useStore();
@@ -29,24 +30,24 @@ export default function PlataformaLayout({ children }: LayoutProps<"/plataforma"
   if (!authChecked || !session) return <div className="flex-1" aria-busy="true" />;
 
   return (
-    <div className="flex-1 flex flex-col bg-crema min-h-dvh">
-      <header className="bg-noche text-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-          <Link href="/plataforma" className="text-white flex items-center gap-2">
+    <div className="flex-1 flex flex-col bg-fondo min-h-dvh">
+      <header>
+        <Cabecera alto="max-w-3xl mx-auto px-4 sm:px-6 pt-4 pb-11 flex items-center justify-between gap-3">
+          <Link href="/plataforma" className="text-white inline-flex items-center gap-2 h-11">
             <Logo size={24} />
             <span className="text-sm text-white/60">plataforma</span>
           </Link>
           <div className="flex items-center gap-3 text-sm">
-            <span className="text-white/60 truncate max-w-[40vw]" title={session.email}>
+            <span className="text-white/70 truncate max-w-[36vw]" title={session.email}>
               {session.email}
             </span>
             <button onClick={() => signOut()} className="underline text-white/80">
               Salir
             </button>
           </div>
-        </div>
+        </Cabecera>
       </header>
-      <main className="flex-1 w-full">{listo ? children : <div className="p-8 text-pizarra">Un momento…</div>}</main>
+      <main className="flex-1 w-full">{listo ? children : <div className="p-8 text-tinta-2">Un momento…</div>}</main>
     </div>
   );
 }

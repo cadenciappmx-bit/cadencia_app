@@ -8,8 +8,8 @@ import { use, useEffect, useState } from "react";
 import { codigoGuardado, guardarCodigo } from "@/lib/codigo-alta";
 import { useStore } from "@/lib/store";
 import { supabaseConfigured } from "@/lib/supabase/client";
-import { Logo } from "@/components/brand/Logo";
-import { IconBack } from "@/components/ui/icons";
+import { Pantalla } from "@/components/ui/Cabecera";
+import { IconArrow, IconLock, IconMail, IconEye, IconEyeOff, IconKey } from "@/components/ui/icons";
 
 type Vista = "entrar" | "registro" | "olvide" | "nueva";
 
@@ -25,6 +25,7 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
   const [pass, setPass] = useState("");
   const [codigo, setCodigo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [verPass, setVerPass] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState(sp.confirmado === "1" ? "¡Correo confirmado! Ya puedes entrar." : "");
 
@@ -36,8 +37,8 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
   if (!supabaseConfigured) {
     return (
       <Shell>
-        <p className="text-pizarra">Esta versión es solo de demostración y no tiene cuentas.</p>
-        <Link href="/demo" className="mt-6 inline-flex h-12 px-6 items-center rounded-full bg-noche text-white font-semibold">
+        <p className="text-tinta-2">Esta versión es solo de demostración y no tiene cuentas.</p>
+        <Link href="/demo" className="boton boton-principal mt-6 h-12 px-6">
           Ver la demo
         </Link>
       </Shell>
@@ -102,8 +103,8 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
 
   return (
     <Shell>
-      <h1 className="text-[28px] font-bold leading-tight">{titulos[vista]}</h1>
-      <p className="text-pizarra mt-1">
+      <h1 className="text-[34px] font-bold leading-[1.08]">{titulos[vista]}</h1>
+      <p className="text-tinta-2 mt-2 text-[17px] leading-snug">
         {vista === "registro"
           ? siguiente === "/alta"
             ? "Primero tu cuenta; enseguida das de alta tu negocio. Tu personal usará un PIN en el escáner."
@@ -114,15 +115,14 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
       </p>
 
       {aviso && (
-        <p className="mt-5 rounded-2xl bg-exito/10 text-exito p-4 text-[15px] font-semibold" role="status">
+        <p className="mt-5 rounded-[var(--r-tarjeta)] bg-exito/10 border border-exito/25 text-exito p-4 text-[15px] font-semibold" role="status">
           {aviso}
         </p>
       )}
 
-      <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+      <form onSubmit={submit} className="mt-7 space-y-5" noValidate>
         {pideCodigo && (
-          <label className="block">
-            <span className="block font-semibold mb-1.5">Tu código de cadencia</span>
+          <Campo etiqueta="Tu código de cadencia" icono={<IconKey size={17} />} para="cuenta-codigo">
             <input
               id="cuenta-codigo"
               value={codigo}
@@ -135,14 +135,13 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
               placeholder="000000"
               className="input text-center text-2xl tracking-[.35em] font-bold tabular"
             />
-            <span className="block text-sm text-pizarra mt-1.5">
+            <span className="pista block">
               Te lo damos nosotros al dar de alta tu negocio. Sin él no se crea la cuenta.
             </span>
-          </label>
+          </Campo>
         )}
         {vista !== "nueva" && (
-          <label className="block">
-            <span className="block font-semibold mb-1.5">Correo</span>
+          <Campo etiqueta="Correo" icono={<IconMail size={17} />} para="cuenta-email">
             <input
               id="cuenta-email"
               type="email"
@@ -152,21 +151,33 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
               className="input"
               placeholder="tu@negocio.com"
             />
-          </label>
+          </Campo>
         )}
         {vista !== "olvide" && (
-          <label className="block">
-            <span className="block font-semibold mb-1.5">Contraseña</span>
-            <input
-              id="cuenta-pass"
-              type="password"
-              value={pass}
-              onChange={(e) => setPass(e.target.value)}
-              autoComplete={vista === "entrar" ? "current-password" : "new-password"}
-              className="input"
-              placeholder={vista === "entrar" ? "" : "Mínimo 8 caracteres"}
-            />
-          </label>
+          <Campo etiqueta="Contraseña" icono={<IconLock size={17} />} para="cuenta-pass">
+            <span className="relative block">
+              <input
+                id="cuenta-pass"
+                type={verPass ? "text" : "password"}
+                value={pass}
+                onChange={(e) => setPass(e.target.value)}
+                autoComplete={vista === "entrar" ? "current-password" : "new-password"}
+                className="input pr-14"
+                placeholder={vista === "entrar" ? "" : "Mínimo 8 caracteres"}
+              />
+              {/* Ver lo que se escribe: en un teclado de celular, con una
+                  contraseña larga, es la diferencia entre entrar y rendirse. */}
+              <button
+                type="button"
+                onClick={() => setVerPass((v) => !v)}
+                aria-label={verPass ? "Ocultar la contraseña" : "Ver la contraseña"}
+                aria-pressed={verPass}
+                className="absolute right-2 top-1/2 -translate-y-1/2 size-11 grid place-items-center rounded-full text-tinta-2 hover:text-tinta"
+              >
+                {verPass ? <IconEyeOff size={20} /> : <IconEye size={20} />}
+              </button>
+            </span>
+          </Campo>
         )}
         {error && (
           <p className="text-alerta text-sm" role="alert">
@@ -176,30 +187,39 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
         <button
           type="submit"
           disabled={busy || (pideCodigo && codigo.length !== 6)}
-          className="w-full h-14 rounded-full bg-noche text-white text-lg font-semibold disabled:opacity-50"
+          aria-busy={busy}
+          className="boton boton-principal w-full h-15 text-lg !h-[60px]"
         >
+          {busy ? <span className="rueda" aria-hidden /> : null}
           {busy ? "Un momento…" : boton[vista]}
+          {!busy && <IconArrow size={20} />}
         </button>
       </form>
 
-      <div className="mt-6 space-y-1 text-[15px]">
+      <div className="mt-7 text-[15px]">
         {vista === "entrar" && (
           <>
-            <button onClick={() => setVista("olvide")} className="block h-11 underline">
-              Olvidé mi contraseña
-            </button>
-            <button onClick={() => setVista("registro")} className="block h-11 font-semibold underline">
-              ¿Primera vez? Crea tu cuenta
+            {/* El filete con el enlace en medio: separa sin poner una caja. */}
+            <div className="flex items-center gap-4">
+              <span className="h-px flex-1 bg-borde" />
+              <button onClick={() => setVista("olvide")} className="h-11 px-2 underline underline-offset-4 text-tinta-2 hover:text-tinta">
+                ¿Olvidé mi contraseña?
+              </button>
+              <span className="h-px flex-1 bg-borde" />
+            </div>
+            <button onClick={() => setVista("registro")} className="boton boton-suave w-full h-14 mt-2">
+              ¿Primera vez? <b>Crea tu cuenta</b>
+              <IconArrow size={18} />
             </button>
           </>
         )}
         {(vista === "registro" || vista === "olvide") && (
-          <button onClick={() => setVista("entrar")} className="block h-11 font-semibold underline">
+          <button onClick={() => setVista("entrar")} className="boton boton-suave w-full h-14">
             Ya tengo cuenta, quiero entrar
           </button>
         )}
         {session && vista === "nueva" && (
-          <button onClick={() => signOut()} className="block h-11 underline text-pizarra">
+          <button onClick={() => signOut()} className="block h-11 underline text-tinta-2 mx-auto">
             Cerrar sesión
           </button>
         )}
@@ -209,17 +229,28 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
+  return <Pantalla atras={{ href: "/", label: "Volver al inicio" }}>{children}</Pantalla>;
+}
+
+/** Un campo con su icono y su etiqueta arriba, como en el resto de la app. */
+function Campo({
+  etiqueta,
+  icono,
+  para,
+  children,
+}: {
+  etiqueta: string;
+  icono: React.ReactNode;
+  para: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="flex-1 bg-crema">
-      <header className="bg-noche text-white">
-        <div className="max-w-md mx-auto px-5 h-14 flex items-center gap-3">
-          <Link href="/" className="text-white/80" aria-label="Inicio">
-            <IconBack size={20} />
-          </Link>
-          <Logo size={22} />
-        </div>
-      </header>
-      <main className="max-w-md mx-auto px-5 py-8">{children}</main>
+    <div>
+      <label htmlFor={para} className="flex items-center gap-2.5 mb-2">
+        <span className="icono-caja size-8 text-tinta-2">{icono}</span>
+        <span className="font-semibold">{etiqueta}</span>
+      </label>
+      {children}
     </div>
   );
 }

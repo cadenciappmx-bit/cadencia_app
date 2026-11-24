@@ -59,7 +59,7 @@ export function VerifyCode({
       {req.demoCode && (
         <div className="rounded-2xl border-2 border-dashed border-ambar bg-ambar-soft p-3 text-[15px]" role="note">
           <b>Código de prueba: <span className="tabular tracking-[.2em]">{req.demoCode}</span></b>
-          <span className="block text-sm text-pizarra mt-0.5">En la versión real llega por SMS o WhatsApp y no se muestra aquí.</span>
+          <span className="block text-sm text-tinta-2 mt-0.5">En la versión real llega por SMS o WhatsApp y no se muestra aquí.</span>
         </div>
       )}
 
@@ -83,19 +83,19 @@ export function VerifyCode({
         {error && <p className="text-alerta text-sm mt-1.5" role="alert">{error}</p>}
       </label>
 
-      <button type="submit" className="w-full h-14 rounded-full bg-noche text-white text-lg font-semibold">
+      <button type="submit" className="boton boton-principal w-full h-14 text-lg">
         Entrar a mi tarjeta
       </button>
 
       <div className="flex justify-between text-sm">
-        <button type="button" onClick={onChangePhone} className="underline text-pizarra h-11">
+        <button type="button" onClick={onChangePhone} className="underline text-tinta-2 h-11">
           Cambiar número
         </button>
-        <button type="button" onClick={resend} disabled={wait > 0} className="underline h-11 disabled:no-underline disabled:text-pizarra">
+        <button type="button" onClick={resend} disabled={wait > 0} className="underline h-11 disabled:no-underline disabled:text-tinta-2">
           {wait > 0 ? `Reenviar en ${wait} s` : "Reenviar código"}
         </button>
       </div>
-      <p className="text-xs text-pizarra">Por seguridad, el código vence en 10 minutos y se bloquea tras 5 intentos.</p>
+      <p className="text-xs text-tinta-2">Por seguridad, el código vence en 10 minutos y se bloquea tras 5 intentos.</p>
     </form>
   );
 }

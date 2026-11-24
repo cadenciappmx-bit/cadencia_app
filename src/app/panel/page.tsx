@@ -6,10 +6,11 @@ import { useStore } from "@/lib/store";
 import { avisoCartera, panelMetrics, porSucursal, relDays, staffReport, todayView, type CustomerStats } from "@/lib/analytics";
 import { saldoTexto } from "@/lib/giros";
 import type { Business, ContactReason } from "@/lib/types";
-import { Avatar, PageTitle, Section, SegmentBadge } from "@/components/panel/bits";
+import { Avatar, IconoCaja, PageTitle, Pulso, Section, SegmentBadge } from "@/components/panel/bits";
+import { seriesDelPulso } from "@/lib/serie";
 import { ContactButton } from "@/components/panel/ContactButton";
 import { AvisoCartera } from "@/components/panel/AvisoCartera";
-import { IconAlert, IconCake, IconCard, IconChart, IconClock, IconGift, IconSprout, IconUsers } from "@/components/ui/icons";
+import { IconAlert, IconArrow, IconCake, IconCalendar, IconCard, IconChart, IconChat, IconClock, IconGift, IconSprout, IconUsers } from "@/components/ui/icons";
 import { amountText } from "@/lib/loyalty";
 
 export default function HoyPage() {
@@ -38,6 +39,8 @@ export default function HoyPage() {
   const t = useMemo(() => todayView(vista, now), [vista, now]);
   const m = useMemo(() => panelMetrics(vista, now), [vista, now]);
   const flagged = useMemo(() => staffReport(vista, now).filter((s) => s.flagged), [vista, now]);
+  // Las curvitas del pulso: los mismos números de las cifras, día por día.
+  const series = useMemo(() => seriesDelPulso(vista, now), [vista, now]);
 
   const fecha = now.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
   const pendientes =
@@ -54,7 +57,7 @@ export default function HoyPage() {
       />
 
       {flagged.length > 0 && (
-        <Link href="/panel/analisis" className="mb-4 flex items-start gap-3 rounded-2xl bg-[#fbe3dc] text-alerta p-4">
+        <Link href="/panel/analisis" className="nota nota-alerta tarjeta-toca mb-4 flex items-start gap-3 p-4">
           <IconAlert size={20} className="shrink-0 mt-0.5" />
           <span className="text-[15px]">
             <b>Movimientos inusuales hoy:</b>{" "}
@@ -64,16 +67,14 @@ export default function HoyPage() {
       )}
 
       {esDueno && sucursales.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 mb-4">
+        <div className="flex gap-2 overflow-x-auto sin-barra -mx-1 px-1 pb-3 mb-4">
           {[{ id: null as string | null, name: "Todas" }, ...sucursales].map((x) => (
             <button
               key={x.id ?? "todas"}
               type="button"
               onClick={() => setSuc(x.id)}
               aria-pressed={suc === x.id}
-              className={`h-10 px-4 rounded-full border font-semibold text-sm whitespace-nowrap ${
-                suc === x.id ? "bg-noche text-white border-noche" : "bg-white border-linea"
-              }`}
+              className="pastilla"
             >
               {x.name}
             </button>
@@ -81,22 +82,23 @@ export default function HoyPage() {
         </div>
       )}
 
-      {/* Pulso rápido */}
-      <div className="grid grid-cols-3 gap-3 mb-6">
-        <Pulse label="Visitas (30 días)" value={m.visits30} />
-        <Pulse label="Regresaron" value={m.returning30} />
-        <Pulse label="Volvieron por tu mensaje" value={m.returnedThanksToContact} />
+      {/* Pulso rápido. Cada cifra con su curva de los últimos 30 días. */}
+      <div className="grid grid-cols-3 gap-3 mb-5">
+        <Pulso i={0} label="Visitas (30 días)" value={m.visits30} serie={series.visitas} icon={<IconUsers size={18} />} />
+        <Pulso i={1} label="Regresaron" value={m.returning30} serie={series.regresos} icon={<IconCalendar size={18} />} />
+        <Pulso i={2} label="Volvieron por tu mensaje" value={m.returnedThanksToContact} serie={series.porAviso} icon={<IconChat size={18} />} />
       </div>
 
       {/* El tablero de la plataforma, para llegar a él desde el celular:
           la barra lateral solo existe en pantalla grande. */}
       {admin && (
-        <Link href="/plataforma" className="flex items-center gap-3 rounded-3xl bg-white border border-linea p-4 min-h-[64px] mb-4">
-          <IconChart size={22} />
+        <Link href="/plataforma" className="tarjeta tarjeta-toca flex items-center gap-3 p-4 min-h-[68px] mb-4">
+          <IconoCaja><IconChart size={20} /></IconoCaja>
           <span className="flex-1">
             <span className="font-semibold block leading-tight">Tablero de cadencia</span>
-            <span className="text-pizarra text-sm">Todos los negocios, su cobro y los códigos de alta</span>
+            <span className="text-tinta-2 text-sm">Todos los negocios, su cobro y los códigos de alta</span>
           </span>
+          <IconArrow size={18} className="text-tinta-3" />
         </Link>
       )}
 
@@ -104,12 +106,17 @@ export default function HoyPage() {
           guardaron, sin pedirles nada. Es el canal más barato del negocio. */}
       <Link
         href="/panel/avisos"
-        className="flex items-center gap-3 rounded-3xl bg-noche text-white p-4 min-h-[64px] mb-4"
+        className="tarjeta-toca relative overflow-hidden flex items-center gap-3.5 rounded-[var(--r-tarjeta)] realce-azul luz-cabecera grano p-4 pr-3 min-h-[76px] mb-5 shadow-[var(--sombra-3)]"
       >
-        <IconCard size={22} />
-        <span className="flex-1">
+        <span className="sobre-luz size-11 rounded-2xl grid place-items-center bg-white/10 border border-white/15 shrink-0">
+          <IconCard size={21} />
+        </span>
+        <span className="sobre-luz flex-1 min-w-0">
           <span className="font-semibold block leading-tight">{promo ? "Tu promoción está en sus tarjetas" : "Avisar por la tarjeta"}</span>
-          <span className="text-white/70 text-sm">{promo || "Una promo al teléfono de quien ya la guardó"}</span>
+          <span className="text-white/70 text-sm line-clamp-2">{promo || "Una promo al teléfono de quien ya la guardó"}</span>
+        </span>
+        <span className="sobre-luz size-9 rounded-full grid place-items-center bg-white/10 border border-white/15 shrink-0">
+          <IconArrow size={17} />
         </span>
       </Link>
 
@@ -120,9 +127,9 @@ export default function HoyPage() {
           count={t.birthdaysToday.length + t.birthdaysWeek.length}
           empty="Nadie cumple años esta semana."
         >
-          <ul className="divide-y divide-linea">
+          <ul className="divide-y divide-borde border-t border-borde">
             {t.birthdaysToday.map((s) => (
-              <Row key={s.customer.id} negocio={db.business} s={s} reason="cumpleanos" detail={<b className="text-ambar">¡Hoy!</b>} />
+              <Row key={s.customer.id} negocio={db.business} s={s} reason="cumpleanos" detail={<b className="ficha bg-ambar text-noche">¡Hoy!</b>} />
             ))}
             {t.birthdaysWeek.map((s) => (
               <Row
@@ -150,7 +157,7 @@ export default function HoyPage() {
             />
           }
         >
-          <ul className="divide-y divide-linea">
+          <ul className="divide-y divide-borde border-t border-borde">
             {t.nearReward.slice(0, 5).map((s) => (
               <Row key={s.customer.id} negocio={db.business} s={s} reason="cerca-premio" detail={`${saldoTexto(db.business, s.customer.stamps, s.customer.saldoCentavos)} · ${relDays(s.lastVisit, now)}`} />
             ))}
@@ -173,7 +180,7 @@ export default function HoyPage() {
           }
             href={t.expiring.length > 5 ? "/panel/clientes?filtro=por-vencer" : undefined}
           >
-            <ul className="divide-y divide-linea">
+            <ul className="divide-y divide-borde border-t border-borde">
               {t.expiring.slice(0, 5).map((s) => (
                 <Row
                   negocio={db.business}
@@ -199,7 +206,7 @@ export default function HoyPage() {
             count={t.packageAlerts.length}
             empty="Ningún paquete por terminarse ni por vencer."
           >
-            <ul className="divide-y divide-linea">
+            <ul className="divide-y divide-borde border-t border-borde">
               {t.packageAlerts.slice(0, 5).map((a) => (
                 <Row
                   negocio={db.business}
@@ -237,7 +244,7 @@ export default function HoyPage() {
             />
           }
         >
-          <ul className="divide-y divide-linea">
+          <ul className="divide-y divide-borde border-t border-borde">
             {t.missing.slice(0, 5).map((s) => (
               <Row
                 negocio={db.business}
@@ -256,7 +263,7 @@ export default function HoyPage() {
           count={t.newThisWeek.length}
           empty="Aún no hay inscritos esta semana. ¿Los stands están a la vista?"
         >
-          <ul className="divide-y divide-linea">
+          <ul className="divide-y divide-borde border-t border-borde">
             {t.newThisWeek.slice(0, 5).map((s) => (
               <Row key={s.customer.id} negocio={db.business} s={s} reason="bienvenida" detail={`${s.totalVisits} ${s.totalVisits === 1 ? "visita" : "visitas"}`} />
             ))}
@@ -271,17 +278,17 @@ export default function HoyPage() {
             empty="No hay quejas pendientes."
             href={t.openComplaints.length > 3 ? "/panel/opiniones" : undefined}
           >
-            <ul className="divide-y divide-linea">
+            <ul className="divide-y divide-borde border-t border-borde">
               {t.openComplaints.slice(0, 3).map((r) => (
-                <li key={r.id} className="px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <li key={r.id} className="px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 border-t border-borde">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-ambar tracking-tight" aria-label={`${r.rating} estrellas`}>
+                      <span className="text-tinta tracking-tight" aria-label={`${r.rating} estrellas`}>
                         {"★".repeat(r.rating)}
-                        <span className="text-linea">{"★".repeat(5 - r.rating)}</span>
+                        <span className="estrella-vacia">{"★".repeat(5 - r.rating)}</span>
                       </span>
                       <span className="font-semibold truncate">{r.stats?.customer.name ?? "Anónimo"}</span>
-                      <span className="text-sm text-pizarra">· {relDays(new Date(r.at), now)}</span>
+                      <span className="text-sm text-tinta-2">· {relDays(new Date(r.at), now)}</span>
                     </div>
                     {r.comment && <p className="text-[15px] mt-1">“{r.comment}”</p>}
                   </div>
@@ -289,7 +296,7 @@ export default function HoyPage() {
                     {r.stats && <ContactButton stats={r.stats} reason="queja" compact />}
                     <button
                       onClick={() => resolveReview(r.id)}
-                      className="h-11 px-4 rounded-full border border-linea font-semibold text-sm"
+                      className="boton boton-suave h-11 px-4 text-sm"
                     >
                       Marcar atendida
                     </button>
@@ -304,18 +311,9 @@ export default function HoyPage() {
   );
 }
 
-function Pulse({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-2xl bg-white border border-linea p-3 sm:p-4">
-      <div className="text-2xl sm:text-3xl font-bold tabular">{value}</div>
-      <div className="text-xs sm:text-sm text-pizarra leading-tight mt-0.5">{label}</div>
-    </div>
-  );
-}
-
 function Row({ s, reason, detail, pkg, negocio }: { s: CustomerStats; reason: ContactReason; detail: React.ReactNode; pkg?: import("@/lib/types").CustomerPackage; negocio: Business }) {
   return (
-    <li className="px-5 py-3 flex items-center gap-3">
+    <li className="px-4 sm:px-5 py-3 flex items-center gap-3 transition-colors hover:bg-[color-mix(in_srgb,var(--tinta)_3%,transparent)]">
       <Link href={`/panel/clientes/${s.customer.id}`} className="flex items-center gap-3 flex-1 min-w-0">
         <Avatar name={s.customer.name} />
         <div className="min-w-0">
@@ -325,7 +323,7 @@ function Row({ s, reason, detail, pkg, negocio }: { s: CustomerStats; reason: Co
               <SegmentBadge segment={s.segment} />
             </span>
           </div>
-          <div className="text-sm text-pizarra truncate">{detail}</div>
+          <div className="text-sm text-tinta-2 truncate">{detail}</div>
         </div>
       </Link>
       <AvisoCartera

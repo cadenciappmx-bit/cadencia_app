@@ -37,7 +37,7 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
   if (!c || !s) {
     return (
       <div className="text-center py-16">
-        <p className="text-pizarra">No encontramos a este cliente.</p>
+        <p className="text-tinta-2">No encontramos a este cliente.</p>
         <Link href="/panel/clientes" className="underline font-semibold mt-3 inline-block">
           Volver a clientes
         </Link>
@@ -54,18 +54,18 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
 
   return (
     <div>
-      <Link href="/panel/clientes" className="inline-flex items-center gap-2 text-pizarra h-11 -ml-1 px-1 mb-2">
+      <Link href="/panel/clientes" className="inline-flex items-center gap-2 text-tinta-2 h-11 -ml-1 px-1 mb-2">
         <IconBack size={20} /> Clientes
       </Link>
 
-      <div className="rounded-3xl bg-white border border-linea p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+      <div className="tarjeta p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
         <Avatar name={c.name} size={64} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-bold">{c.name}</h1>
             <SegmentBadge segment={s.segment} />
           </div>
-          <div className="text-pizarra mt-1 text-[15px]">
+          <div className="text-tinta-2 mt-1 text-[15px]">
             {telMostrar(c.phone)} · Cumpleaños {bday} · Desde{" "}
             {new Date(c.joinedAt).toLocaleDateString("es-MX", { month: "short", year: "numeric" })}
           </div>
@@ -95,7 +95,7 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
       {s.expiry && db.business.loyalty.vence.activo && (
         <p
           className={`mt-4 rounded-2xl p-4 text-[15px] ${
-            s.expiry.inDays <= db.business.loyalty.vence.avisoDias ? "bg-[#fbe3dc] text-alerta" : "bg-white border border-linea"
+            s.expiry.inDays <= db.business.loyalty.vence.avisoDias ? "bg-alerta-soft text-alerta" : "bg-superficie border border-borde"
           }`}
         >
           Vencen {amountText(db.business.loyalty, s.expiry.amount)} el{" "}
@@ -104,17 +104,17 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
       )}
 
       {s.daysSince > s.missAfter && (
-        <p className="mt-4 rounded-2xl bg-[#fbe3dc] text-alerta p-4 text-[15px]">
+        <p className="mt-4 rounded-2xl bg-alerta-soft text-alerta p-4 text-[15px]">
           Normalmente viene cada {s.avgFrequency ?? db.business.missDays} días y lleva {s.daysSince} sin venir.
         </p>
       )}
 
       {db.business.packages.length > 0 && (
-        <section className="rounded-3xl bg-white border border-linea p-5 mt-4">
+        <section className="tarjeta p-5 mt-4">
           <div className="flex items-center justify-between gap-3 mb-3">
             <h2 className="font-semibold">Paquetes</h2>
             {!selling && (
-              <button onClick={() => setSelling(true)} className="h-10 px-4 rounded-full border border-linea font-semibold text-sm">
+              <button onClick={() => setSelling(true)} className="boton boton-suave h-10 px-4 text-sm">
                 Vender paquete
               </button>
             )}
@@ -128,21 +128,21 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
                     sellPackage(c.id, p.id);
                     setSelling(false);
                   }}
-                  className="rounded-2xl border border-linea bg-crema px-4 py-3 text-left"
+                  className="rounded-2xl border border-borde bg-superficie-2 px-4 py-3 text-left"
                 >
                   <span className="block font-semibold">{p.name}</span>
-                  <span className="block text-sm text-pizarra">
+                  <span className="block text-sm text-tinta-2">
                     {mxn(p.price)} · vigencia {p.validDays} días
                   </span>
                 </button>
               ))}
-              <button onClick={() => setSelling(false)} className="h-11 text-pizarra font-semibold">
+              <button onClick={() => setSelling(false)} className="h-11 text-tinta-2 font-semibold">
                 Cancelar
               </button>
             </div>
           )}
           {allPackages.length === 0 ? (
-            <p className="text-pizarra text-[15px]">No tiene paquetes.</p>
+            <p className="text-tinta-2 text-[15px]">No tiene paquetes.</p>
           ) : (
             <div className="grid sm:grid-cols-2 gap-3">
               {allPackages.map((p) => (
@@ -154,21 +154,21 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
       )}
 
       <div className="grid lg:grid-cols-2 gap-4 mt-4">
-        <section className="rounded-3xl bg-white border border-linea p-5">
+        <section className="tarjeta p-5">
           <h2 className="font-semibold mb-3">Historial de visitas</h2>
           {s.visits.length === 0 ? (
-            <p className="text-pizarra">Sin visitas aún.</p>
+            <p className="text-tinta-2">Sin visitas aún.</p>
           ) : (
-            <ul className="divide-y divide-linea text-[15px]">
+            <ul className="divide-y divide-borde text-[15px]">
               {[...s.visits].reverse().slice(0, 12).map((v) => (
                 <li key={v.id} className="py-2.5 flex justify-between gap-3">
                   <span>
                     {new Date(v.at).toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" })}{" "}
-                    <span className="text-pizarra">
+                    <span className="text-tinta-2">
                       {new Date(v.at).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </span>
-                  <span className="text-pizarra tabular">
+                  <span className="text-tinta-2 tabular">
                     {v.packageId ? "Sesión de paquete" : v.spent ? mxn(v.spent) : "—"} · {v.staff}
                   </span>
                 </li>
@@ -178,16 +178,16 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
         </section>
 
         <div className="space-y-4">
-          <section className="rounded-3xl bg-white border border-linea p-5">
+          <section className="tarjeta p-5">
             <h2 className="font-semibold mb-3">Contactos</h2>
             {contacts.length === 0 ? (
-              <p className="text-pizarra text-[15px]">Aún no le has escrito.</p>
+              <p className="text-tinta-2 text-[15px]">Aún no le has escrito.</p>
             ) : (
               <ul className="space-y-2 text-[15px]">
                 {contacts.map((ct) => {
                   const back = s.visits.find((v) => v.at > ct.at);
                   return (
-                    <li key={ct.id} className="rounded-2xl bg-crema p-3">
+                    <li key={ct.id} className="tarjeta-honda p-3.5">
                       Mensaje enviado el{" "}
                       {new Date(ct.at).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} por {ct.by} (
                       {ct.channel === "whatsapp" ? "WhatsApp" : "tarjeta"}, {REASON_LABEL[ct.reason]})
@@ -203,17 +203,17 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
             )}
           </section>
 
-          <section className="rounded-3xl bg-white border border-linea p-5">
+          <section className="tarjeta p-5">
             <h2 className="font-semibold mb-3">Opiniones</h2>
             {s.reviews.length === 0 ? (
-              <p className="text-pizarra text-[15px]">Sin opiniones.</p>
+              <p className="text-tinta-2 text-[15px]">Sin opiniones.</p>
             ) : (
               <ul className="space-y-2 text-[15px]">
                 {s.reviews.map((r) => (
                   <li key={r.id}>
-                    <span className="text-ambar">{"★".repeat(r.rating)}</span>
-                    <span className="text-linea">{"★".repeat(5 - r.rating)}</span>{" "}
-                    <span className="text-pizarra">{relDays(new Date(r.at), now)}</span>
+                    <span className="text-tinta">{"★".repeat(r.rating)}</span>
+                    <span className="estrella-vacia">{"★".repeat(5 - r.rating)}</span>{" "}
+                    <span className="text-tinta-2">{relDays(new Date(r.at), now)}</span>
                     {r.comment && <p>“{r.comment}”</p>}
                   </li>
                 ))}
@@ -228,10 +228,10 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
 
 function Mini({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-2xl bg-white border border-linea p-4">
-      <div className="text-sm text-pizarra">{label}</div>
+    <div className="tarjeta p-4">
+      <div className="text-sm text-tinta-2">{label}</div>
       <div className="text-xl font-bold tabular mt-0.5">{value}</div>
-      {sub && <div className="text-sm text-pizarra">{sub}</div>}
+      {sub && <div className="text-sm text-tinta-2">{sub}</div>}
     </div>
   );
 }

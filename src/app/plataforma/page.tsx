@@ -45,13 +45,13 @@ export default function PlataformaPage() {
     };
   }, [esAdmin, recargar, mode]);
 
-  if (admin === null) return <div className="p-8 text-pizarra">Un momento…</div>;
+  if (admin === null) return <div className="p-8 text-tinta-2">Un momento…</div>;
   if (!admin) {
     return (
       <div className="px-5 pt-8 max-w-md">
         <h1 className="text-xl font-bold">Esta parte no es para tu negocio</h1>
-        <p className="text-pizarra mt-2">Es el tablero de cadencia. Si crees que deberías verlo, escríbenos.</p>
-        <Link href="/panel" className="mt-6 inline-flex h-12 px-6 items-center rounded-full bg-noche text-white font-semibold">
+        <p className="text-tinta-2 mt-2">Es el tablero de cadencia. Si crees que deberías verlo, escríbenos.</p>
+        <Link href="/panel" className="boton boton-principal mt-6 h-12 px-6">
           Ir a mi panel
         </Link>
       </div>
@@ -99,7 +99,7 @@ export default function PlataformaPage() {
     <div className="px-5 pt-5 pb-10 max-w-3xl mx-auto">
       <PageTitle title="Tus negocios" subtitle="Quién está dado de alta, cuánto paga y quién ya pagó este mes." />
 
-      {aviso && <p className="rounded-2xl bg-[#fbe3dc] text-alerta p-3 text-[15px] mb-4">{aviso}</p>}
+      {aviso && <p className="rounded-2xl bg-alerta-soft text-alerta p-3 text-[15px] mb-4">{aviso}</p>}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Dato label="Negocios activos" valor={String(activos.length)} />
@@ -109,7 +109,7 @@ export default function PlataformaPage() {
       </div>
 
       {atrasados.length > 0 && (
-        <div className="mt-3 rounded-2xl bg-[#fbe3dc] text-alerta p-4 text-[15px]">
+        <div className="mt-3 rounded-2xl bg-alerta-soft text-alerta p-4 text-[15px]">
           <b>
             {atrasados.length} {atrasados.length === 1 ? "negocio va atrasado" : "negocios van atrasados"}:
           </b>{" "}
@@ -121,24 +121,24 @@ export default function PlataformaPage() {
       )}
 
       {/* Código de alta */}
-      <section className="mt-6 rounded-3xl bg-noche text-white p-5">
+      <section className="realce-azul luz-cabecera grano relative overflow-hidden mt-6 rounded-[var(--r-bloque)] p-5 shadow-[var(--sombra-3)]">
         <h2 className="font-semibold">Dar de alta un negocio</h2>
         <p className="text-white/70 text-[15px] mt-1">
           Genera un código y dícteselo a quien va a registrarse. Dura 15 minutos y sirve una sola vez.
         </p>
         {codigo ? (
-          <div className="mt-4 rounded-2xl bg-white text-noche p-4 text-center">
+          <div className="tarjeta mt-4 p-4 text-center">
             <div className="text-4xl font-bold tracking-[.3em] tabular">{codigo.codigo}</div>
-            <div className="text-sm text-pizarra mt-1">
+            <div className="text-sm text-tinta-2 mt-1">
               Vence {new Date(codigo.venceEn).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" })} · se usa en
               appcadencia.com/alta
             </div>
-            <button onClick={nuevoCodigo} className="mt-3 h-11 px-4 rounded-full border border-linea font-semibold text-sm">
+            <button onClick={nuevoCodigo} className="boton boton-suave mt-3 h-11 px-4 text-sm">
               Generar otro
             </button>
           </div>
         ) : (
-          <button onClick={nuevoCodigo} className="mt-4 h-12 px-5 rounded-full bg-ambar text-noche font-semibold">
+          <button onClick={nuevoCodigo} className="boton boton-ambar mt-4 h-12 px-5">
             Generar código
           </button>
         )}
@@ -162,31 +162,31 @@ export default function PlataformaPage() {
         <h2 className="font-semibold mb-2">Negocios</h2>
         <ul className="space-y-3">
           {negocios.map((n) => (
-            <li key={n.id} className={`rounded-3xl border p-4 bg-white ${n.activo ? "border-linea" : "border-[#fbe3dc] bg-[#fdf6f4]"}`}>
+            <li key={n.id} className={`rounded-3xl border p-4 bg-superficie ${n.activo ? "border-borde" : "border-alerta/25 bg-alerta-soft"}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="font-semibold flex items-center gap-2">
                     {n.nombre}
-                    {!n.activo && <span className="text-xs font-semibold rounded-full bg-[#fbe3dc] text-alerta px-2 py-0.5">Desactivado</span>}
+                    {!n.activo && <span className="text-xs font-semibold rounded-full bg-alerta-soft text-alerta px-2 py-0.5">Desactivado</span>}
                     {n.activo && n.pagado_este_mes && (
                       <span className="text-xs font-semibold rounded-full bg-exito text-white px-2 py-0.5 inline-flex items-center gap-1">
                         <IconCheck size={12} /> Pagó
                       </span>
                     )}
                   </div>
-                  <div className="text-sm text-pizarra">
+                  <div className="text-sm text-tinta-2">
                     /{n.slug} · desde {comoFecha(n.arranque)} · {n.dueno ?? "sin dueño"}
                   </div>
-                  <div className="text-sm text-pizarra mt-0.5">
+                  <div className="text-sm text-tinta-2 mt-0.5">
                     {n.clientes} {n.clientes === 1 ? "cliente" : "clientes"} · {n.visitas30} visitas en 30 días ·{" "}
                     {n.ultima_visita ? `última ${relDays(new Date(n.ultima_visita))}` : "sin visitas"}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
                   <div className="font-semibold tabular">{n.plan_centavos ? mxnC(n.plan_centavos) : "sin precio"}</div>
-                  <div className="text-sm text-pizarra">al mes · día {n.cobro_dia}</div>
+                  <div className="text-sm text-tinta-2">al mes · día {n.cobro_dia}</div>
                   {n.debe_centavos > 0 && (
-                    <div className={`text-sm font-semibold mt-1 ${n.vencido ? "text-alerta" : "text-pizarra"}`}>
+                    <div className={`text-sm font-semibold mt-1 ${n.vencido ? "text-alerta" : "text-tinta-2"}`}>
                       debe {mxnC(n.debe_centavos)}
                       <span className="block font-normal">
                         {n.meses_debiendo} {n.meses_debiendo === 1 ? "mes" : "meses"}
@@ -199,17 +199,17 @@ export default function PlataformaPage() {
 
               <div className="flex flex-wrap gap-2 mt-3">
                 {n.activo && !n.pagado_este_mes && n.plan_centavos > 0 && (
-                  <button onClick={() => marcarPagado(n)} className="h-10 px-4 rounded-full bg-noche text-white font-semibold text-sm">
+                  <button onClick={() => marcarPagado(n)} className="boton boton-principal h-10 px-4 text-sm">
                     Marcar pagado este mes
                   </button>
                 )}
                 <button
                   onClick={() => setAbierto(abierto === n.id ? null : n.id)}
-                  className="h-10 px-4 rounded-full border border-linea font-semibold text-sm"
+                  className="boton boton-suave h-10 px-4 text-sm"
                 >
                   {abierto === n.id ? "Cerrar" : "Cobro y estado"}
                 </button>
-                <Link href={`/l/${n.slug}`} target="_blank" className="h-10 px-4 rounded-full border border-linea font-semibold text-sm inline-flex items-center">
+                <Link href={`/l/${n.slug}`} target="_blank" className="boton boton-suave h-10 px-4 text-sm">
                   Ver su página
                 </Link>
               </div>
@@ -225,8 +225,8 @@ export default function PlataformaPage() {
 
 function Dato({ label, valor }: { label: string; valor: string }) {
   return (
-    <div className="rounded-2xl bg-white border border-linea p-3">
-      <div className="text-xs text-pizarra">{label}</div>
+    <div className="tarjeta p-3">
+      <div className="text-xs text-tinta-2">{label}</div>
       <div className="text-xl font-bold tabular">{valor}</div>
     </div>
   );
@@ -249,11 +249,11 @@ function Detalle({
   const [notas, setNotas] = useState(n.notas ?? "");
 
   return (
-    <div className="mt-3 border-t border-linea pt-3 grid sm:grid-cols-2 gap-3">
+    <div className="mt-3 border-t border-borde pt-3 grid sm:grid-cols-2 gap-3">
       <label className="block">
         <span className="block text-sm font-semibold mb-1">Cuánto paga al mes</span>
         <div className="flex items-center input">
-          <span className="text-pizarra mr-1">$</span>
+          <span className="text-tinta-2 mr-1">$</span>
           <input
             value={precio}
             onChange={(e) => setPrecio(e.target.value.replace(/[^\d.]/g, ""))}
@@ -290,11 +290,11 @@ function Detalle({
               notas,
             })
           }
-          className="h-11 px-5 rounded-full bg-noche text-white font-semibold"
+          className="boton boton-principal h-11 px-5"
         >
           Guardar
         </button>
-        <button onClick={() => extra(n)} className="h-11 px-5 rounded-full border border-linea font-semibold">
+        <button onClick={() => extra(n)} className="boton boton-suave h-11 px-5">
           Permitir un aviso extra
         </button>
         <button
@@ -305,7 +305,7 @@ function Detalle({
         </button>
       </div>
       {n.activo && (
-        <p className="sm:col-span-2 text-sm text-pizarra">
+        <p className="sm:col-span-2 text-sm text-tinta-2">
           Al desactivar, la página de sus clientes deja de abrir y sus tarjetas dejan de actualizarse. Su dueño sigue
           entrando a su panel y no se borra nada. Tampoco se le siguen generando cobros.
         </p>
@@ -344,11 +344,11 @@ function EstadoDeCuenta({ n, alCambiar }: { n: NegocioEnPlataforma; alCambiar: (
     <section className="sm:col-span-2">
       <h3 className="font-semibold text-[15px] mb-2">Estado de cuenta</h3>
       {cobros.length === 0 ? (
-        <p className="text-sm text-pizarra">
+        <p className="text-sm text-tinta-2">
           Todavía no hay cobros. Se crean solos en cuanto este negocio tenga precio y fecha de arranque.
         </p>
       ) : (
-        <ul className="rounded-2xl border border-linea divide-y divide-linea bg-white">
+        <ul className="rounded-2xl border border-borde divide-y divide-borde bg-superficie">
           {cobros.map((k) => {
             const atrasado = k.estado === "por_cobrar" && new Date(k.vence_en) < new Date();
             return (
@@ -362,15 +362,15 @@ function EstadoDeCuenta({ n, alCambiar }: { n: NegocioEnPlataforma; alCambiar: (
                     k.estado === "pagado"
                       ? "bg-exito text-white"
                       : k.estado === "perdonado"
-                        ? "bg-crema text-pizarra"
+                        ? "bg-superficie-2 text-tinta-2"
                         : atrasado
-                          ? "bg-[#fbe3dc] text-alerta"
-                          : "bg-ambar-soft text-noche"
+                          ? "bg-alerta-soft text-alerta"
+                          : "bg-ambar-soft text-tinta"
                   }`}
                 >
                   {k.estado === "pagado" ? "Pagado" : k.estado === "perdonado" ? "Perdonado" : atrasado ? "Vencido" : "Por cobrar"}
                 </span>
-                <span className="text-sm text-pizarra flex-1 min-w-0 truncate">
+                <span className="text-sm text-tinta-2 flex-1 min-w-0 truncate">
                   {k.estado === "pagado"
                     ? `${k.metodo ?? "sin método"}${k.referencia ? ` · ${k.referencia}` : ""}`
                     : k.estado === "perdonado"
@@ -387,7 +387,7 @@ function EstadoDeCuenta({ n, alCambiar }: { n: NegocioEnPlataforma; alCambiar: (
                         setOcupado(k.periodo);
                         tras(Promise.resolve(adminPago(n.id, k.periodo, k.monto_centavos, metodo)));
                       }}
-                      className="h-9 px-3 rounded-full bg-noche text-white font-semibold text-sm disabled:opacity-50"
+                      className="boton boton-principal h-9 px-3 text-sm disabled:opacity-50"
                     >
                       Pagó
                     </button>
@@ -399,7 +399,7 @@ function EstadoDeCuenta({ n, alCambiar }: { n: NegocioEnPlataforma; alCambiar: (
                         setOcupado(k.periodo);
                         tras(Promise.resolve(adminPerdonar(n.id, k.periodo, razon)));
                       }}
-                      className="h-9 px-3 rounded-full border border-linea font-semibold text-sm disabled:opacity-50"
+                      className="boton boton-suave h-9 px-3 text-sm disabled:opacity-50"
                     >
                       Perdonar
                     </button>
@@ -410,7 +410,7 @@ function EstadoDeCuenta({ n, alCambiar }: { n: NegocioEnPlataforma; alCambiar: (
                       if (!confirm("¿Deshacer? Ese mes vuelve a quedar por cobrar.")) return;
                       tras(Promise.resolve(adminBorrarPago(n.id, k.periodo)));
                     }}
-                    className="h-9 px-3 rounded-full border border-linea text-pizarra font-semibold text-sm shrink-0"
+                    className="boton boton-suave h-9 px-3 text-tinta-2 text-sm shrink-0"
                   >
                     Deshacer
                   </button>

@@ -38,17 +38,17 @@ export function AccesosEditor() {
 
   return (
     <div className="space-y-5 max-w-xl">
-      <p className="text-pizarra text-[15px]">
+      <p className="text-tinta-2 text-[15px]">
         Esto no es el personal de la caja. Quien tiene acceso aquí entra al panel con su propio correo y su propia
         contraseña; quien solo sella usa su PIN y no necesita cuenta.
       </p>
 
-      <ul className="rounded-2xl bg-white border border-linea divide-y divide-linea">
+      <ul className="tarjeta divide-y divide-borde">
         {lista.map((a) => (
           <li key={a.userId} className="flex items-center gap-3 px-4 py-3">
             <div className="flex-1 min-w-0">
               <div className="font-semibold truncate">{a.name || a.email}</div>
-              <div className="text-sm text-pizarra truncate">
+              <div className="text-sm text-tinta-2 truncate">
                 {a.rol === "dueno" ? "Dueño · ve y cambia todo" : `Encargado · ${nombreSuc(a.sucursalId)}`}
                 {a.email && a.name ? ` · ${a.email}` : ""}
               </div>
@@ -63,7 +63,7 @@ export function AccesosEditor() {
                   recargar();
                 }}
                 aria-label={`Quitar el acceso a ${a.name || a.email}`}
-                className="size-11 grid place-items-center text-pizarra hover:text-alerta"
+                className="size-11 grid place-items-center text-tinta-2 hover:text-alerta"
               >
                 <IconTrash size={18} />
               </button>
@@ -80,7 +80,7 @@ export function AccesosEditor() {
           setError("");
           setAbierto(true);
         }}
-        className="inline-flex items-center gap-2 h-11 px-4 rounded-full border border-linea bg-white font-semibold text-sm"
+        className="boton boton-suave h-11 px-4 text-sm"
       >
         <IconPlus size={18} /> Dar acceso a alguien
       </button>
@@ -89,11 +89,11 @@ export function AccesosEditor() {
         {codigo ? (
           <div>
             <p className="text-[15px]">Pásale este código. Entra a cadencia, crea su cuenta y lo escribe.</p>
-            <div className="mt-3 rounded-2xl bg-crema p-5 text-center">
+            <div className="tarjeta-honda mt-3 p-5 text-center">
               <div className="text-3xl font-bold tracking-[.3em] tabular">{codigo}</div>
-              <div className="text-sm text-pizarra mt-1">Sirve una vez y dura 48 horas.</div>
+              <div className="text-sm text-tinta-2 mt-1">Sirve una vez y dura 48 horas.</div>
             </div>
-            <p className="text-sm text-pizarra mt-3">
+            <p className="text-sm text-tinta-2 mt-3">
               El código es la llave: quien lo tenga entra. Mándaselo directo, no lo pegues en un grupo.
             </p>
           </div>
@@ -108,7 +108,7 @@ export function AccesosEditor() {
                 inputMode="email"
                 className="input"
               />
-              <span className="text-sm text-pizarra">Para acordarte de a quién se lo diste. No le llega nada todavía.</span>
+              <span className="text-sm text-tinta-2">Para acordarte de a quién se lo diste. No le llega nada todavía.</span>
             </label>
 
             {sucursales.length > 0 && (
@@ -122,7 +122,7 @@ export function AccesosEditor() {
                     </option>
                   ))}
                 </select>
-                <span className="text-sm text-pizarra">
+                <span className="text-sm text-tinta-2">
                   Un encargado de sucursal ve los clientes, las visitas y los canjes de la suya. Nunca cambia el
                   programa, ni abre sucursales, ni ve lo que le pagas a cadencia.
                 </span>
@@ -137,7 +137,7 @@ export function AccesosEditor() {
                 setCodigo(r.codigo);
                 recargar();
               }}
-              className="w-full h-14 rounded-full bg-noche text-white text-lg font-semibold"
+              className="boton boton-principal w-full h-14 text-lg"
             >
               Generar el código
             </button>

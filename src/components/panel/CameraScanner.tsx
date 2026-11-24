@@ -139,7 +139,7 @@ export function CameraScanner({ onResult, onClose }: { onResult: (v: string) => 
               href="/panel/escaner"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 h-12 px-5 rounded-full bg-ambar text-noche font-semibold inline-flex items-center gap-2"
+              className="boton boton-ambar mt-4 h-12 px-5"
             >
               <IconExternal size={18} /> Abrir en una pestaña
             </a>

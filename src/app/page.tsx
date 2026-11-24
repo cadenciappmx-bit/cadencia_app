@@ -38,17 +38,20 @@ export default function Home() {
   }, [menu]);
 
   return (
-    <div className="flex-1 bg-crema text-noche">
+    // La portada es la cara pública de cadencia: no sigue el tema que el
+    // dueño eligió para su panel, igual que un folleto impreso no cambia de
+    // color porque quien lo lee tenga el teléfono en oscuro.
+    <div className="siempre-claro flex-1 !bg-crema text-noche">
       {/* ---------- Portada ---------- */}
       <header className="fondo-noche luz-hero grano relative overflow-hidden text-white">
         <div className="sobre-luz max-w-6xl mx-auto px-4 sm:px-8">
           <nav className="flex items-center justify-between gap-4 h-[72px] border-b border-white/10" aria-label="Principal">
-            <Link href="/" aria-label="cadencia, inicio">
+            <Link href="/" aria-label="cadencia, inicio" className="inline-flex items-center h-11">
               <Logo size={30} />
             </Link>
             <div className="hidden lg:flex items-center gap-7 text-[15px] text-white/80">
               {NAV.map((n) => (
-                <a key={n.href} href={n.href} className="hover:text-white">
+                <a key={n.href} href={n.href} className="inline-flex items-center h-11 px-1 transition-colors hover:text-white">
                   {n.label}
                 </a>
               ))}
@@ -315,7 +318,7 @@ export default function Home() {
             <Logo size={24} className="text-noche" />
             <p className="mt-2 text-sm text-pizarra">Cada visita cuenta.</p>
           </div>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[15px]" aria-label="Pie de página">
+          <nav className="flex flex-wrap gap-x-6 gap-y-0 text-[15px] [&>a]:inline-flex [&>a]:items-center [&>a]:h-11" aria-label="Pie de página">
             <Link href="/demo" className="hover:underline">
               Demo
             </Link>

@@ -36,7 +36,7 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
     return (
       <div className="mx-auto max-w-md p-8 text-center">
         <h1 className="text-xl font-bold">No encontramos este local</h1>
-        <p className="text-pizarra mt-2">Revisa el enlace o vuelve a tocar el stand.</p>
+        <p className="text-tinta-2 mt-2">Revisa el enlace o vuelve a tocar el stand.</p>
       </div>
     );
   }
@@ -44,8 +44,8 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
     return (
       <div className="mx-auto max-w-md p-8 text-center">
         <h1 className="text-xl font-bold">No pudimos cargar la página</h1>
-        <p className="text-pizarra mt-2">Revisa tu conexión e inténtalo de nuevo.</p>
-        <button onClick={() => location.reload()} className="mt-5 h-12 px-6 rounded-full bg-noche text-white font-semibold">
+        <p className="text-tinta-2 mt-2">Revisa tu conexión e inténtalo de nuevo.</p>
+        <button onClick={() => location.reload()} className="boton boton-principal mt-5 h-12 px-6">
           Reintentar
         </button>
       </div>
@@ -58,12 +58,12 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
     return registro ? (
       <div className="flex-1 bg-noche" aria-busy="true" />
     ) : (
-      <div className="mx-auto w-full max-w-md p-5 space-y-4" aria-busy="true">
-        <div className="skeleton h-44" />
-        <div className="skeleton h-16" />
+      <div className="siempre-claro mx-auto w-full max-w-md p-5 space-y-4" aria-busy="true" aria-label="Cargando">
+        <div className="skeleton h-44 rounded-[var(--r-tarjeta)]" />
+        <div className="skeleton h-16 rounded-[var(--r-tarjeta)]" />
         <div className="grid grid-cols-2 gap-3">
-          <div className="skeleton h-24" />
-          <div className="skeleton h-24" />
+          <div className="skeleton h-24 rounded-[var(--r-tarjeta)]" />
+          <div className="skeleton h-24 rounded-[var(--r-tarjeta)]" />
         </div>
       </div>
     );
@@ -71,7 +71,7 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
 
   return (
     <div
-      className={`flex-1 flex flex-col ${registro ? "bg-noche" : "bg-white sm:bg-crema"}`}
+      className={`siempre-claro flex-1 flex flex-col ${registro ? "!bg-noche" : "sm:!bg-crema"}`}
       style={
         {
           "--biz": b.brand.primary,
@@ -82,12 +82,12 @@ export default function LocalLayout({ children, params }: LayoutProps<"/l/[slug]
     >
       <div
         className={`mx-auto w-full max-w-md flex-1 flex flex-col ${
-          registro ? "" : "bg-white sm:my-6 sm:rounded-[32px] sm:overflow-hidden sm:shadow-[0_30px_60px_-30px_rgba(22,35,58,.35)]"
+          registro ? "" : "bg-white sm:my-6 sm:rounded-[var(--r-bloque)] sm:overflow-hidden sm:shadow-[var(--sombra-3)] sm:border sm:border-linea"
         }`}
       >
         <div className="flex-1">{children}</div>
         <footer
-          className={`py-5 text-center text-xs flex items-center justify-center gap-1.5 ${registro ? "text-white/60" : "text-pizarra"}`}
+          className={`py-5 text-center text-xs flex items-center justify-center gap-1.5 ${registro ? "text-white/60" : "text-tinta-2"}`}
         >
           <LogoMark size={14} /> Hecho con cadencia
         </footer>

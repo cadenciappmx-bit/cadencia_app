@@ -34,7 +34,7 @@ export default function OpinarPage() {
 
   return (
     <div className="px-5 pt-5">
-      <Link href={`/l/${b.slug}`} className="inline-flex items-center gap-2 text-pizarra h-11 -ml-1 px-1">
+      <Link href={`/l/${b.slug}`} className="inline-flex items-center gap-2 text-tinta-2 h-11 -ml-1 px-1">
         <IconBack size={20} /> {b.name}
       </Link>
 
@@ -42,17 +42,17 @@ export default function OpinarPage() {
         <div className="py-10 text-center anim-sube">
           <div className="text-5xl">🙏</div>
           <h1 className="text-2xl font-bold mt-4">Gracias por decírnoslo</h1>
-          <p className="text-pizarra mt-2">
+          <p className="text-tinta-2 mt-2">
             Tu comentario le llegó directo al equipo de {b.name}. Lo vamos a atender.
           </p>
-          <Link href={`/l/${b.slug}`} className="mt-8 inline-flex h-14 px-8 items-center rounded-full bg-noche text-white font-semibold">
+          <Link href={`/l/${b.slug}`} className="boton boton-principal mt-8 h-14 px-8">
             Volver
           </Link>
         </div>
       ) : (
         <>
           <h1 className="text-[26px] font-bold leading-tight mt-3">¿Cómo estuvo tu visita?</h1>
-          <p className="text-pizarra mt-1">Un toque y listo.</p>
+          <p className="text-tinta-2 mt-1">Un toque y listo.</p>
 
           <div className="mt-8 flex justify-between" role="radiogroup" aria-label="Calificación">
             {[1, 2, 3, 4, 5].map((n) => (
@@ -63,7 +63,7 @@ export default function OpinarPage() {
                 aria-label={`${n} ${n === 1 ? "estrella" : "estrellas"}`}
                 onClick={() => rate(n)}
                 className={`size-14 grid place-items-center rounded-full transition-transform active:scale-90 ${
-                  n <= rating ? "text-ambar" : "text-linea"
+                  n <= rating ? "text-ambar" : "text-borde"
                 }`}
               >
                 <IconStar size={44} filled={n <= rating} />
@@ -73,18 +73,18 @@ export default function OpinarPage() {
           <div className="text-center h-7 mt-2 font-semibold">{LABELS[rating]}</div>
 
           {done === "google" && good && (
-            <div className="mt-6 rounded-3xl bg-crema p-5 text-center anim-sube">
+            <div className="tarjeta-honda mt-6 p-5 text-center anim-sube">
               <div className="font-bold text-lg">¡Qué gusto! ¿Nos ayudas con una reseña?</div>
-              <p className="text-pizarra text-[15px] mt-1">Así más personas conocen {b.name}.</p>
+              <p className="text-tinta-2 text-[15px] mt-1">Así más personas conocen {b.name}.</p>
               <a
                 href={b.googleReviewUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 h-14 rounded-full bg-noche text-white font-semibold flex items-center justify-center gap-2"
+                className="boton boton-principal mt-4 h-14"
               >
                 Califícanos en Google <IconExternal size={18} />
               </a>
-              <Link href={`/l/${b.slug}`} className="mt-2 h-12 flex items-center justify-center text-pizarra">
+              <Link href={`/l/${b.slug}`} className="mt-2 h-12 flex items-center justify-center text-tinta-2">
                 Ahora no
               </Link>
             </div>
@@ -103,8 +103,8 @@ export default function OpinarPage() {
                 placeholder="Cuéntanos qué pasó"
                 className="input resize-none"
               />
-              <p className="text-sm text-pizarra mt-2">Solo lo verá el equipo de {b.name}.</p>
-              <button type="submit" className="mt-4 w-full h-14 rounded-full bg-noche text-white font-semibold">
+              <p className="text-sm text-tinta-2 mt-2">Solo lo verá el equipo de {b.name}.</p>
+              <button type="submit" className="boton boton-principal mt-4 w-full h-14">
                 Enviar
               </button>
             </form>
