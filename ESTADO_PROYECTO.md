@@ -216,6 +216,11 @@ tener la tarjeta en las dos carteras y que todo sea real.
   tarjeta en el navegador. Así no hay una llave nueva que cuidar y, si al cliente le corrigen el
   número, sus pases viejos dejan de actualizarse igual que sus sesiones.
 - **El botón oficial de una cartera solo se muestra cuando de verdad guarda el pase.**
+- **La fecha del pase es la más nueva de las tres: cliente, negocio y promo.** El iPhone pregunta
+  con un `If-Modified-Since`; si la fecha que le damos no se movió, contestamos 304 y se queda con
+  el pase viejo *para siempre*. Por eso cambiar el color no llegaba nunca y cambiar la mecánica sí
+  (convertir saldos toca a cada cliente). Cualquier dato nuevo que salga en el pase tiene que mover
+  alguna de esas tres fechas.
 - **Al regenerar funciones de Postgres, partir de la versión vigente**, no de la migración original:
   así se perdieron una vez el freno por IP y la redacción de los intentos.
 - **Un premio del camino no gasta sellos.** Si los gastara, el cliente nunca llegaría al premio
@@ -267,7 +272,7 @@ tener la tarjeta en las dos carteras y que todo sea real.
 - `src/components/brand/CargaMarca.tsx` — la pantalla de carga de la marca y el gancho `useCarga`,
   que decide cuánto se queda. `src/components/ui/Pestanas.tsx` — la fila de pestañas que se
   desplaza, con la orilla que se desvanece del lado donde queda algo por ver.
-- `supabase/migrations/*.sql` (19) · `supabase/tests/*.sql` (12) · `supabase/README.md`
+- `supabase/migrations/*.sql` (41) · `supabase/tests/*.sql` (21) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 - `.env.production` — datos públicos de Supabase y el ID de emisor de Google.
 

@@ -11,7 +11,7 @@
 
 import { rpcServidor } from "@/lib/supabase/servidor";
 import { rowToBusiness, type Fila } from "@/lib/fila";
-import { actualizarSaldo, limpiarAvisos, walletListo } from "@/lib/wallet/google";
+import { actualizarSaldo, asegurarClase, limpiarAvisos, walletListo } from "@/lib/wallet/google";
 import { emisorApple } from "@/lib/wallet/apple";
 import { appleListo, origenDe } from "@/lib/wallet/apple-pase";
 import { avisarPases } from "@/lib/wallet/apple-push";
@@ -32,6 +32,8 @@ interface Pendiente {
   saldo: number;
   saldo_centavos: number;
   premios_usados: number[] | null;
+  /** Si lo que cambió fue el negocio (color, logo, premio) y no el saldo. */
+  negocio_cambio: boolean | null;
 }
 
 /** Las tarjetas que cambiaron y cuya cartera no se enteró.
@@ -47,6 +49,10 @@ async function ponerTarjetasAlDia(clave: string, origin: string) {
   const e = emisorApple();
   let hechas = 0;
   const negocios = new Map<string, ReturnType<typeof rowToBusiness> | null>();
+  // El color, el logo y el premio viven en el *programa* de Google, no en la
+  // tarjeta de cada quien. Si lo que cambió fue el negocio, hay que tocar el
+  // programa una vez; poner al día las tarjetas una por una no lo cambiaría.
+  const programasAlDia = new Set<string>();
 
   for (const p of pendientes) {
     if (!negocios.has(p.slug)) {
@@ -55,6 +61,11 @@ async function ponerTarjetasAlDia(clave: string, origin: string) {
     }
     const b = negocios.get(p.slug);
     if (!b) continue;
+
+    if (p.negocio_cambio && walletListo() && !programasAlDia.has(p.slug)) {
+      programasAlDia.add(p.slug);
+      await asegurarClase(b, origin);
+    }
 
     const tarjeta = {
       code: p.codigo,
