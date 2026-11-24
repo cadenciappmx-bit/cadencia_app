@@ -29,23 +29,36 @@ import { puntosDelLogo } from "@/components/brand/Logo";
  *  desincronicen: si uno dura menos que la otra, se ve cortada. */
 export const DURA_LA_MARCA = 1700;
 
+// El origen del tiempo de la entrada que está en curso.
+//
+// Dos piezas preguntan por él casi en el mismo instante: el gancho, que
+// decide cuándo desmontar, y la pantalla, que decide cuándo empezar a irse.
+// Tienen que recibir la misma respuesta o se desincronizan, así que la
+// respuesta se guarda un momento y se reparte a quien pregunte enseguida.
+let origenEnCurso: { valor: number; decididoEn: number } | null = null;
+
 /** Desde cuándo se cuenta el tiempo de esta pantalla.
  *
  *  La animación la mueve el CSS, y el CSS arranca cuando el navegador pinta
  *  —no cuando React hidrata—. Si el reloj de salida arrancara al montar, la
- *  pantalla duraría lo suyo *más* lo que haya tardado la hidratación, y en un
- *  teléfono lento eso son otros ochocientos milisegundos de logo.
+ *  pantalla duraría lo suyo *más* lo que haya tardado la hidratación: en una
+ *  conexión lenta son dos segundos de logo de más, que es justo lo que se
+ *  veía en producción.
  *
- *  Por eso, si esto se monta junto con la página, el origen es la carga; y si
- *  se monta después (al navegar dentro de la app), el origen es el montaje,
- *  que es cuando empieza la animación. */
+ *  Por eso la primera de la página cuenta desde que arrancó la página —viene
+ *  en el HTML, así que se pintó entonces— y las que se montan después al
+ *  navegar cuentan desde su montaje, que es cuando empieza su animación. */
 function origenDelTiempo(): number {
+  let ahora = 0;
   try {
-    const desdeLaCarga = performance.now();
-    return desdeLaCarga < 1500 ? 0 : desdeLaCarga;
+    ahora = performance.now();
   } catch {
     return 0;
   }
+  if (origenEnCurso && ahora - origenEnCurso.decididoEn < 1000) return origenEnCurso.valor;
+  const valor = origenEnCurso === null ? 0 : ahora;
+  origenEnCurso = { valor, decididoEn: ahora };
+  return valor;
 }
 
 function yaPasaron(origen: number): number {

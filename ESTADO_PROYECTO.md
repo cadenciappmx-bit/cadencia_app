@@ -52,9 +52,10 @@ tener la tarjeta en las dos carteras y que todo sea real.
   despacio. La geometría no se copia: la da `puntosDelLogo`, la misma que dibuja el logotipo de la
   cabecera, así que el símbolo que se arma y el que está arriba son el mismo. Sale en cuatro
   momentos —abrir la portada, abrir la app, entrar al panel tras iniciar sesión y abrir el registro
-  del local— y nunca con esqueleto antes. Dura **1.7 s contados desde que arranca la página**, no
+  del local— y nunca con esqueleto antes. Dura **unos 2 s contados desde que arranca la página**, no
   desde que React hidrata: la animación la mueve el CSS, que empieza al pintar, y si el reloj de
-  salida arrancara al montar, en un teléfono lento la entrada duraría casi un segundo de más. En la
+  salida arrancara al montar, en una conexión lenta la entrada duraría dos segundos de más (en
+  producción duraba 4 s). Medido con la CPU frenada 6×: 1.98 s, igual que sin frenar. En la
   portada va dentro del HTML del servidor para que sea lo primero que se ve, con un `<noscript>`
   que la esconde si no hay JavaScript, y solo sale una vez por carga de página: volver desde el
   panel no es entrar, es regresar.
