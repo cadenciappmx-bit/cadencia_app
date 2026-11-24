@@ -201,8 +201,26 @@ export interface NegocioEnPlataforma {
   visitas30: number;
   ultima_visita?: string | null;
   pagado_este_mes: boolean;
+  // Lo que debe hoy: la suma de sus meses sin saldar, cuántos son y desde
+  // cuándo. Sale de los cobros, no de restar meses a ojo.
+  debe_centavos: number;
+  meses_debiendo: number;
+  debe_desde?: string | null;
+  vencido: boolean;
   ultimo_pago?: { periodo: string; monto_centavos: number; pagado_en: string } | null;
   meses_pagados: number;
+}
+
+/** Un mes de un negocio: lo que se le cobra y cómo quedó. */
+export interface CobroEnPlataforma {
+  periodo: string;
+  monto_centavos: number;
+  vence_en: string;
+  estado: "por_cobrar" | "pagado" | "perdonado";
+  pagado_en?: string | null;
+  metodo?: string | null;
+  referencia?: string | null;
+  nota?: string | null;
 }
 
 export interface PagoEnPlataforma {

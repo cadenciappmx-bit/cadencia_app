@@ -11,7 +11,7 @@ import { PageTitle } from "@/components/panel/bits";
 import { IconCheck } from "@/components/ui/icons";
 import { mxnC } from "@/lib/loyalty";
 import { relDays } from "@/lib/analytics";
-import type { NegocioEnPlataforma } from "@/lib/types";
+import type { CobroEnPlataforma, NegocioEnPlataforma } from "@/lib/types";
 
 const mes = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
 const comoFecha = (s?: string | null) =>
@@ -90,7 +90,10 @@ export default function PlataformaPage() {
   const activos = negocios.filter((n) => n.activo);
   const pagaron = activos.filter((n) => n.pagado_este_mes);
   const cobrado = pagaron.reduce((s, n) => s + n.plan_centavos, 0);
-  const porCobrar = activos.filter((n) => !n.pagado_este_mes).reduce((s, n) => s + n.plan_centavos, 0);
+  // Lo que se debe, no lo que falta de este mes: un negocio puede deber tres
+  // meses, y sumarlo como uno solo es engañarse en el dato que más importa.
+  const porCobrar = activos.reduce((s, n) => s + n.debe_centavos, 0);
+  const atrasados = negocios.filter((n) => n.vencido);
 
   return (
     <div className="px-5 pt-5 pb-10 max-w-3xl mx-auto">
@@ -104,6 +107,18 @@ export default function PlataformaPage() {
         <Dato label="Cobrado" valor={mxnC(cobrado)} />
         <Dato label="Por cobrar" valor={mxnC(porCobrar)} />
       </div>
+
+      {atrasados.length > 0 && (
+        <div className="mt-3 rounded-2xl bg-[#fbe3dc] text-alerta p-4 text-[15px]">
+          <b>
+            {atrasados.length} {atrasados.length === 1 ? "negocio va atrasado" : "negocios van atrasados"}:
+          </b>{" "}
+          {atrasados
+            .map((n) => `${n.nombre} (${n.meses_debiendo} ${n.meses_debiendo === 1 ? "mes" : "meses"}, ${mxnC(n.debe_centavos)})`)
+            .join(" · ")}
+          .
+        </div>
+      )}
 
       {/* Código de alta */}
       <section className="mt-6 rounded-3xl bg-noche text-white p-5">
@@ -170,6 +185,15 @@ export default function PlataformaPage() {
                 <div className="text-right shrink-0">
                   <div className="font-semibold tabular">{n.plan_centavos ? mxnC(n.plan_centavos) : "sin precio"}</div>
                   <div className="text-sm text-pizarra">al mes · día {n.cobro_dia}</div>
+                  {n.debe_centavos > 0 && (
+                    <div className={`text-sm font-semibold mt-1 ${n.vencido ? "text-alerta" : "text-pizarra"}`}>
+                      debe {mxnC(n.debe_centavos)}
+                      <span className="block font-normal">
+                        {n.meses_debiendo} {n.meses_debiendo === 1 ? "mes" : "meses"}
+                        {n.debe_desde ? ` · desde el ${comoFecha(n.debe_desde)}` : ""}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -190,7 +214,7 @@ export default function PlataformaPage() {
                 </Link>
               </div>
 
-              {abierto === n.id && <Detalle n={n} guardar={guardar} extra={avisoExtra} />}
+              {abierto === n.id && <Detalle n={n} guardar={guardar} extra={avisoExtra} alCambiar={recargar} />}
             </li>
           ))}
         </ul>
@@ -212,10 +236,12 @@ function Detalle({
   n,
   guardar,
   extra,
+  alCambiar,
 }: {
   n: NegocioEnPlataforma;
   guardar: (n: NegocioEnPlataforma, cambios: Record<string, unknown>) => void;
   extra: (n: NegocioEnPlataforma) => void;
+  alCambiar: () => void;
 }) {
   const [precio, setPrecio] = useState(String(n.plan_centavos / 100));
   const [dia, setDia] = useState(String(n.cobro_dia));
@@ -281,9 +307,119 @@ function Detalle({
       {n.activo && (
         <p className="sm:col-span-2 text-sm text-pizarra">
           Al desactivar, la página de sus clientes deja de abrir y sus tarjetas dejan de actualizarse. Su dueño sigue
-          entrando a su panel y no se borra nada.
+          entrando a su panel y no se borra nada. Tampoco se le siguen generando cobros.
         </p>
       )}
+
+      <EstadoDeCuenta n={n} alCambiar={alCambiar} />
     </div>
+  );
+}
+
+/** Mes por mes: lo que se le cobró, cómo quedó y con qué se saldó.
+ *
+ *  Es el que contesta la llamada incómoda: "yo ya te pagué" / "¿cuál mes?".
+ *  Por eso cada renglón guarda el método y, cuando lo haya, el folio. */
+function EstadoDeCuenta({ n, alCambiar }: { n: NegocioEnPlataforma; alCambiar: () => void }) {
+  const { adminCobros, adminPago, adminPerdonar, adminBorrarPago } = useStore();
+  const [cobros, setCobros] = useState<CobroEnPlataforma[]>([]);
+  const [ocupado, setOcupado] = useState("");
+
+  const recargar = () => {
+    Promise.resolve(adminCobros(n.id))
+      .then(setCobros)
+      .catch(() => {});
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(recargar, [n.id]);
+
+  const tras = (p: Promise<unknown>) =>
+    p.then(() => {
+      setOcupado("");
+      recargar();
+      alCambiar();
+    });
+
+  return (
+    <section className="sm:col-span-2">
+      <h3 className="font-semibold text-[15px] mb-2">Estado de cuenta</h3>
+      {cobros.length === 0 ? (
+        <p className="text-sm text-pizarra">
+          Todavía no hay cobros. Se crean solos en cuanto este negocio tenga precio y fecha de arranque.
+        </p>
+      ) : (
+        <ul className="rounded-2xl border border-linea divide-y divide-linea bg-white">
+          {cobros.map((k) => {
+            const atrasado = k.estado === "por_cobrar" && new Date(k.vence_en) < new Date();
+            return (
+              <li key={k.periodo} className="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-semibold tabular w-28 capitalize">
+                  {new Date(k.periodo + "T12:00:00").toLocaleDateString("es-MX", { month: "long", year: "numeric" })}
+                </span>
+                <span className="tabular">{mxnC(k.monto_centavos)}</span>
+                <span
+                  className={`text-xs font-semibold rounded-full px-2 py-0.5 ${
+                    k.estado === "pagado"
+                      ? "bg-exito text-white"
+                      : k.estado === "perdonado"
+                        ? "bg-crema text-pizarra"
+                        : atrasado
+                          ? "bg-[#fbe3dc] text-alerta"
+                          : "bg-ambar-soft text-noche"
+                  }`}
+                >
+                  {k.estado === "pagado" ? "Pagado" : k.estado === "perdonado" ? "Perdonado" : atrasado ? "Vencido" : "Por cobrar"}
+                </span>
+                <span className="text-sm text-pizarra flex-1 min-w-0 truncate">
+                  {k.estado === "pagado"
+                    ? `${k.metodo ?? "sin método"}${k.referencia ? ` · ${k.referencia}` : ""}`
+                    : k.estado === "perdonado"
+                      ? k.nota || "sin razón anotada"
+                      : `vence el ${comoFecha(k.vence_en)}`}
+                </span>
+                {k.estado === "por_cobrar" ? (
+                  <span className="flex gap-2 shrink-0">
+                    <button
+                      disabled={ocupado === k.periodo}
+                      onClick={() => {
+                        const metodo = prompt("¿Cómo pagó? (transferencia, efectivo, tarjeta…)", "transferencia");
+                        if (metodo === null) return;
+                        setOcupado(k.periodo);
+                        tras(Promise.resolve(adminPago(n.id, k.periodo, k.monto_centavos, metodo)));
+                      }}
+                      className="h-9 px-3 rounded-full bg-noche text-white font-semibold text-sm disabled:opacity-50"
+                    >
+                      Pagó
+                    </button>
+                    <button
+                      disabled={ocupado === k.periodo}
+                      onClick={() => {
+                        const razon = prompt("¿Por qué se le perdona este mes?", "");
+                        if (razon === null) return;
+                        setOcupado(k.periodo);
+                        tras(Promise.resolve(adminPerdonar(n.id, k.periodo, razon)));
+                      }}
+                      className="h-9 px-3 rounded-full border border-linea font-semibold text-sm disabled:opacity-50"
+                    >
+                      Perdonar
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => {
+                      if (!confirm("¿Deshacer? Ese mes vuelve a quedar por cobrar.")) return;
+                      tras(Promise.resolve(adminBorrarPago(n.id, k.periodo)));
+                    }}
+                    className="h-9 px-3 rounded-full border border-linea text-pizarra font-semibold text-sm shrink-0"
+                  >
+                    Deshacer
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

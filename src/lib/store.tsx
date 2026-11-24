@@ -15,7 +15,7 @@ import { createSeed, DB_VERSION, demoBusinesses } from "./seed";
 import { newId } from "./giros";
 import type {
   Aviso, Business, CodigoDeAlta, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, NegocioEnPlataforma,
-  PagoEnPlataforma, Redemption, Review, TapEvent, Visit,
+  CobroEnPlataforma, PagoEnPlataforma, Redemption, Review, TapEvent, Visit,
 } from "./types";
 import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC, premiosDe } from "./loyalty";
 import { supabase, supabaseConfigured } from "./supabase/client";
@@ -1161,6 +1161,26 @@ const api = {
 
   async adminPagos(id: string): Promise<PagoEnPlataforma[]> {
     return (await rpc<PagoEnPlataforma[]>("admin_pagos", { p_negocio: id })) ?? [];
+  },
+
+  /** El estado de cuenta de un negocio: todos sus meses, saldados o no. */
+  async adminCobros(id: string): Promise<CobroEnPlataforma[]> {
+    return (await rpc<CobroEnPlataforma[]>("admin_cobros", { p_negocio: id })) ?? [];
+  },
+
+  /** Perdonar un mes: deja de deberse y queda escrito por qué. */
+  async adminPerdonar(id: string, periodo: string, nota: string): Promise<Result> {
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("admin_perdonar", {
+        p_negocio: id,
+        p_periodo: periodo,
+        p_nota: nota || null,
+      });
+      if (!r?.ok) return { ok: false, reason: r?.motivo ?? "No se pudo." };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
   },
 
   /** Dejar que un negocio mande un aviso extra, saltándose el freno una vez. */
