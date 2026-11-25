@@ -92,6 +92,8 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
 | Precios de los planes | CENPOD y Nails están en `$0`, así que no se generan cobros. Falta ponerles `plan_centavos`, `cobro_dia` y `arranque` (Nails no tiene arranque). |
 | Cobro automático | Decisión tomada: se sigue cobrando a mano. Cuando toque, Mercado Pago (`POST /preapproval`); falta verificar comisiones. |
 | Datos de CENPOD | Falta su ubicación (para que la tarjeta aparezca al pasar cerca) y volver a subir el logo en PNG. |
+| **Código de verificación del cliente** | Lo único que bloquea el lanzamiento. Con el modo prueba encendido, el código sale en pantalla y cualquiera con el número de un cliente entra a su tarjeta; apagado, la pantalla promete un SMS que nadie manda. Tres caminos: contratar SMS/WhatsApp, que el acceso lo dé el personal desde el panel, o dejarlo a sabiendas mientras el piloto sea gente conocida. |
+| Avisar si algo se cae | Hoy, si la red de la hora dejara de correr o una ruta empezara a fallar, nadie se entera hasta que un dueño se queje. |
 | Contraseña de la cuenta de plataforma | Se escribió en un chat una vez; hay que cambiarla. |
 
 ## Decisiones que hay que respetar
@@ -129,6 +131,13 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
   campo que cambia de valor, y por eso quedó la duda de si el primer aviso de un cliente llegaría
   en silencio. Probado el 25 de noviembre en un iPhone sin aviso previo: salió la notificación. El
   campo de la promo se queda como está, apareciendo y desapareciendo con ella.
+- **Un 401 solo cuando la base dijo que no.** Si la base no contestó, al iPhone se le responde 503. Un 401 hace
+  que Apple borre el pase del teléfono para siempre, y confundir "no existe" con "no pude preguntar" habría
+  borrado los pases de todos los clientes que preguntaran durante una caída (`rpcDetallado` en
+  `src/lib/supabase/servidor.ts`).
+- **La promo vencida se apaga antes de avisarle al teléfono, no después.** Entre una cosa y la otra pasan dos
+  segundos y los teléfonos contestan en ese rato: llegaban con la promo todavía puesta, recibían un 304 y se
+  quedaban con ella. `tarjetas_pendientes` dice ahora cuáles vienen por una promo vencida.
 - **Haberle avisado a un teléfono no es que haya venido.** Lo único que prueba que el pase nuevo
   llegó es `pases_apple.bajado_en`, que solo se escribe al entregar el archivo completo. La red de
   la hora insiste mientras esa fecha sea anterior al cambio, hasta tres días.
@@ -172,7 +181,9 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
   `src/components/ui/Pestanas.tsx` · `src/components/panel/bits.tsx` — las piezas compartidas.
 - `src/lib/wallet/apple-push.ts` — el aviso a Apple. El `apns-expiration` de aquí decide si el
   recado sobrevive a un teléfono apagado.
-- `supabase/migrations/*.sql` (42) · `supabase/tests/*.sql` (22) · `supabase/README.md`
+- `src/app/error.tsx` · `src/app/global-error.tsx` · `src/app/not-found.tsx` — la red de seguridad: sin ellas,
+  cualquier dato inesperado dejaba al dueño mirando el "Application error" de Next, en inglés y sin a dónde ir.
+- `supabase/migrations/*.sql` (43) · `supabase/tests/*.sql` (22) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 
 **Cambios locales pendientes:** ninguno. `git status` limpio y nada sin subir. `.env.local` existe
@@ -227,6 +238,13 @@ Todas pasaron. No hay errores conocidos pendientes.
 - **Flujos, no pinturas:** registrarse y llegar a la tarjeta con su QR, sumar un sello en el escáner,
   los cinco destinos de la barra, las pestañas de Ajustes, los filtros de Clientes, y que con
   *movimiento reducido* las animaciones se apaguen.
+
+## Revisión de lanzamiento (25 de noviembre)
+
+Se revisaron todos los procesos contra la base real y el sitio publicado. Seis fallas: cinco arregladas y subidas
+—el 401 irreversible, la promo que se apagaba tarde, el tiempo de las rutas largas (60 s), las tres pantallas de
+error y dos pruebas que seguían creyendo lo de antes— y una que no es de código: el código de verificación del
+cliente, arriba en la tabla. El informe completo está en el artifact «Revisión de lanzamiento».
 
 ## Siguiente paso exacto
 
