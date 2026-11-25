@@ -87,6 +87,7 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
 | --- | --- |
 | Insignia oficial de Apple | El botón de hoy es nuestro. Falta bajar la de Apple, como se hizo con la de Google. |
 | Guardar un pase de Google en un teléfono | Nadie lo ha hecho todavía; ya no hace falta cuenta de prueba. |
+| Confirmar que el aviso enciende la pantalla del iPhone | Apple solo documenta que enseña el recado cuando **cambia el valor de un campo que ya existía**. El campo de la promo hoy aparece y desaparece con ella, así que el primer aviso de un cliente podría actualizar el pase sin avisar en la pantalla. Se sabrá mandándose uno a sí mismo. |
 | Ver la franja y el premio en un teléfono de verdad | Aquí se comprobó sobre el PNG que de verdad arma el servidor, no sobre un pase bajado a un iPhone y un Android. Falta esa última mirada. |
 | Envío del código por SMS o WhatsApp | No bloquea: el personal lo entrega en el mostrador. |
 | Precios de los planes | CENPOD y Nails están en `$0`, así que no se generan cobros. Falta ponerles `plan_centavos`, `cobro_dia` y `arranque` (Nails no tiene arranque). |
@@ -122,6 +123,12 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
   siempre*. Cualquier dato nuevo que salga en el pase tiene que mover alguna de esas tres.
 - Las **llaves privadas** nunca pasan por el chat ni por el repositorio: van directo a Vercel.
 - Un negocio en pausa contesta **503, no 401**: Apple, ante un 401, da de baja el pase para siempre.
+- **`apns-expiration: 0` no es "sin vencimiento": es un intento y si no se puede, se tira.** Un pase
+  vive en un teléfono que de madrugada está apagado o sin señal, así que el aviso se perdía aunque
+  Apple contestara 200. Va con 24 horas, para que Apple lo guarde y lo reintente.
+- **Haberle avisado a un teléfono no es que haya venido.** Lo único que prueba que el pase nuevo
+  llegó es `pases_apple.bajado_en`, que solo se escribe al entregar el archivo completo. La red de
+  la hora insiste mientras esa fecha sea anterior al cambio, hasta tres días.
 - Las imágenes del pase van **a sangre y sin bordes**: cada cartera las estira y recorta.
 
 **Diseño**
@@ -160,7 +167,9 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
   completar la tarjeta y las maquetas de las dos carteras.
 - `src/components/brand/CargaMarca.tsx` · `src/components/ui/Cabecera.tsx` ·
   `src/components/ui/Pestanas.tsx` · `src/components/panel/bits.tsx` — las piezas compartidas.
-- `supabase/migrations/*.sql` (41) · `supabase/tests/*.sql` (21) · `supabase/README.md`
+- `src/lib/wallet/apple-push.ts` — el aviso a Apple. El `apns-expiration` de aquí decide si el
+  recado sobrevive a un teléfono apagado.
+- `supabase/migrations/*.sql` (42) · `supabase/tests/*.sql` (22) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 
 **Cambios locales pendientes:** ninguno. `git status` limpio y nada sin subir. `.env.local` existe
@@ -178,6 +187,11 @@ Todas pasaron. No hay errores conocidos pendientes.
   fecha, que el Wi-Fi no la mueva, que la fecha del pase gane a la del cliente, que la red la recoja
   diciendo por qué, que deje de estar pendiente al avisarle, y que un negocio en pausa no despierte
   a nadie). No dejan datos.
+- **La red de la hora le insiste al teléfono que no vino** (7 revisiones): que sin pase de Apple no
+  cambie nada, que un pase que bajó el archivo *antes* del cambio siga pendiente aunque la app ya
+  haya marcado la tarjeta como atendida, que uno que nunca bajó nada también, que deje de estarlo
+  cuando el teléfono de verdad viene, que no se insista una semana después y que un negocio en pausa
+  no despierte a nadie. Las dos revisiones del medio fallan con el código de antes.
 - **Apple Wallet en producción, en iPhones de verdad:** los cinco pases registrados de CENPOD
   bajaron la versión nueva a los pocos segundos del aviso (queda escrito en `pases_apple.bajado_en`,
   que solo se escribe cuando se entrega el archivo completo, no en un 304).
