@@ -11,6 +11,7 @@ import { PackageCard } from "@/components/loyalty/StampCard";
 import { Avatar, PageTitle, SegmentBadge } from "@/components/panel/bits";
 import { NumField } from "@/components/business/editors";
 import { ShiftPicker } from "@/components/panel/ShiftPicker";
+import { EntregarTarjeta } from "@/components/panel/EntregarTarjeta";
 import { CameraScanner } from "@/components/panel/CameraScanner";
 import { IconCheck, IconGift, IconScan, IconSearch } from "@/components/ui/icons";
 
@@ -474,8 +475,12 @@ export default function EscanerPage() {
           {/* Ayudas del mostrador */}
           {ayuda === null ? (
             <div className="mt-3 flex flex-wrap gap-2">
+              {/* El camino normal: un QR que el cliente escanea. El código de
+                  seis dígitos de al lado es el respaldo, para un teléfono que
+                  no puede leerlo. */}
+              <EntregarTarjeta clienteId={selected.id} nombre={selected.name.split(" ")[0]} />
               <button onClick={() => setAyuda("codigo")} className="boton boton-suave flex-1 min-w-[150px] h-12 text-[15px]">
-                Entrar en otro celular
+                Dictarle un código
               </button>
               <button onClick={() => setAyuda("telefono")} className="boton boton-suave flex-1 min-w-[150px] h-12 text-[15px]">
                 Cambió de número
@@ -489,13 +494,13 @@ export default function EscanerPage() {
                     <p className="text-sm text-tinta-2">Dile este código a {selected.name.split(" ")[0]}:</p>
                     <p className="text-[40px] font-bold tabular tracking-[.18em] text-center my-2">{codigo.code}</p>
                     <p className="text-sm text-tinta-2">
-                      En su celular: abre la página del local, toca <b>¿Ya tienes tarjeta?</b>, escribe su celular y este código.
-                      Sirve {codigo.minutos} minutos.
+                      En su celular: abre la página del local, toca <b>¿Perdiste tu tarjeta?</b>, escribe su celular y
+                      este código. Sirve {codigo.minutos} minutos.
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="font-semibold">¿Va a entrar desde otro celular?</p>
+                    <p className="font-semibold">¿Su teléfono no pudo leer el código?</p>
                     <p className="text-sm text-tinta-2 mt-1">
                       Le damos un código de una sola vez. Sus sellos no se pierden: están aquí, no en su teléfono.
                     </p>

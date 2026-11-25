@@ -34,14 +34,29 @@ begin
   out := out || jsonb_build_object('6_saldo_tras_vencer', (select saldo_centavos from public.clientes where id = cli),
                                    '7_registro', (select descripcion from public.canjes where cliente_id = cli and tipo = 'vencimiento'));
 
-  -- Código de verificación y tarjeta (como anónimo)
+  -- Código de verificación y tarjeta (como anónimo).
+  --
+  -- Nadie de fuera puede pedir un código: ese era el agujero —escribir el
+  -- número de un cliente y leer su código en la propia pantalla—. Los códigos
+  -- ahora solo los crea el personal con su PIN, y con uno de esos sí se entra.
   execute 'set local role anon';
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-  r := public.pedir_codigo('prueba-tienda', '662 333 4455');
-  out := out || jsonb_build_object('8_pedir_codigo', r - 'codigo_demo', '9_trae_codigo_demo', r ? 'codigo_demo');
+  begin
+    perform public.pedir_codigo('prueba-tienda', '662 333 4455');
+    out := out || '{"8_pedir_codigo_desde_fuera":"SE PUDO (MAL)"}';
+  exception when insufficient_privilege then
+    out := out || '{"8_pedir_codigo_desde_fuera":"cerrado"}';
+  end;
   out := out || jsonb_build_object('10_codigo_malo', public.verificar_codigo('prueba-tienda', '6623334455', '000000')->'motivo');
-  r := public.verificar_codigo('prueba-tienda', '6623334455', r->>'codigo_demo');
-  out := out || jsonb_build_object('11_codigo_bueno', r ? 'token', '12_tarjeta', public.mi_tarjeta(r->>'token')->'cliente');
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  r := public.entregar_codigo(cli, emp, '4321');
+  execute 'reset role';
+  execute 'set local role anon';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  r := public.verificar_codigo('prueba-tienda', '6623334455', r->>'codigo');
+  out := out || jsonb_build_object('11_codigo_del_personal', r ? 'token', '12_tarjeta', public.mi_tarjeta(r->>'token')->'cliente');
   out := out || jsonb_build_object('13_token_falso', public.mi_tarjeta('abc'));
   out := out || jsonb_build_object('14_opinion_mala', public.opinar('prueba-tienda', 2, 'Tardaron', tok), '15_opinion_buena', public.opinar('prueba-tienda', 5, null, tok));
 

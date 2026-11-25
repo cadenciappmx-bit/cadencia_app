@@ -12,6 +12,7 @@ import { useState } from "react";
 import { Avatar, SegmentBadge } from "@/components/panel/bits";
 import { ContactButton } from "@/components/panel/ContactButton";
 import { AvisoCartera } from "@/components/panel/AvisoCartera";
+import { EntregarTarjeta } from "@/components/panel/EntregarTarjeta";
 import { IconBack } from "@/components/ui/icons";
 
 const REASON_LABEL: Record<string, string> = {
@@ -70,13 +71,14 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
             {new Date(c.joinedAt).toLocaleDateString("es-MX", { month: "short", year: "numeric" })}
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
           <AvisoCartera
             ids={[c.id]}
             sugerido={avisoCartera(db.business, reason, s)}
             motivo={reason}
             etiqueta="Por la tarjeta"
           />
+          <EntregarTarjeta clienteId={c.id} nombre={c.name.split(" ")[0]} compact />
           <ContactButton stats={s} reason={reason} />
         </div>
       </div>

@@ -200,9 +200,6 @@ export interface Business {
     // de donde lo atendieron la primera vez?
     cliente: "ambas" | "primera";
   };
-  // Solo pruebas: el código de verificación del cliente se muestra en pantalla
-  // en lugar de enviarse por SMS/WhatsApp. Quitarlo antes de abrir a clientes reales.
-  modoDemo?: boolean;
   packages: PackageDef[];
   reviews: {
     threshold: number;

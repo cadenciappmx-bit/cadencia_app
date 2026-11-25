@@ -13,10 +13,9 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { useStore, type CodeRequest } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { TelefonoInput } from "@/components/ui/TelefonoInput";
 import { LADA_POR_OMISION, telCompleto } from "@/lib/telefono";
-import { VerifyCode } from "@/components/local/VerifyCode";
 import { expiryRuleText, programPromise } from "@/lib/loyalty";
 import { PasePreview } from "@/components/loyalty/PasePreview";
 import Link from "next/link";
@@ -25,10 +24,14 @@ import { IconBack } from "@/components/ui/icons";
 import { textos, useIdioma } from "@/lib/idioma";
 
 export default function UnirmePage() {
-  const { db, join, requestCode } = useStore();
+  const { db, join } = useStore();
   const [idioma, setIdioma] = useIdioma();
   const t = textos(idioma);
-  const [existing, setExisting] = useState<Extract<CodeRequest, { ok: true }> | null>(null);
+  // Ese número ya tiene tarjeta aquí. No se verifica desde la página: la
+  // tarjeta se la devuelven en el mostrador. Antes esto pedía un código, y
+  // como el código salía en pantalla, era la misma puerta abierta que
+  // "¿Ya tienes tarjeta?".
+  const [yaTiene, setYaTiene] = useState(false);
   const [codeError, setCodeError] = useState("");
   const router = useRouter();
   // De qué stand vino. Cada sucursal tiene el suyo, y así sabemos cuál trae
@@ -72,10 +75,7 @@ export default function UnirmePage() {
     setSending(false);
     if (r.ok) return router.push(`/l/${b.slug}/tarjeta?nuevo=1`);
     if (!("exists" in r)) return setCodeError(r.reason);
-    // Ese número ya tiene tarjeta: se verifica con código en vez de crear otra.
-    const c = await requestCode(digits);
-    if (c.ok) setExisting(c);
-    else setCodeError(c.reason);
+    setYaTiene(true);
   };
 
   return (
@@ -119,16 +119,20 @@ export default function UnirmePage() {
       </header>
 
       <div className="anim-aparece rounded-[var(--r-bloque)] bg-white text-noche p-5 shadow-[0_2px_6px_rgba(0,0,0,.14),0_28px_56px_-28px_rgba(0,0,0,.55)]">
-        {existing ? (
+        {yaTiene ? (
           <>
-            <h2 className="text-[22px] font-bold leading-tight">{t.yaTienes(existing.firstName)}</h2>
-            <p className="text-tinta-2 mt-1 mb-6">{t.yaTienesPie(b.name)}</p>
-            <VerifyCode
-              phone={completo}
-              initial={existing}
-              onVerified={() => router.push(`/l/${b.slug}/tarjeta`)}
-              onChangePhone={() => setExisting(null)}
-            />
+            <h2 className="text-[22px] font-bold leading-tight">Ya tienes tarjeta aquí</h2>
+            <p className="text-tinta-2 mt-1">
+              Ese número ya está registrado en {b.name}, con todos tus sellos. Para volver a tenerla en este
+              teléfono, pídesela a quien te atienda: te enseña un código en su pantalla, lo escaneas y listo.
+            </p>
+            <button
+              type="button"
+              onClick={() => setYaTiene(false)}
+              className="boton boton-suave h-12 w-full mt-6"
+            >
+              Usar otro número
+            </button>
           </>
         ) : (
           <>
@@ -204,7 +208,7 @@ export default function UnirmePage() {
         )}
       </div>
 
-      {!existing && (
+      {!yaTiene && (
         <section className="mt-7 text-center">
           <p className="text-white/70 text-sm">{t.asiSeVe}</p>
           <div className="anim-flota mt-3 flex justify-center">

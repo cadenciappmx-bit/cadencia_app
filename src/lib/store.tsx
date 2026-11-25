@@ -157,11 +157,36 @@ function subscribe(l: () => void) {
 
 // ---------- Acciones ----------
 
-const OTP_TTL_MS = 10 * 60_000; // el código dura 10 minutos
-const OTP_RESEND_MS = 30_000; // reenviar después de 30 segundos
+// El código de respaldo, el que el personal dicta de viva voz. Ya nadie lo
+// puede pedir desde fuera: solo lo crea el mostrador.
 const OTP_MAX_ATTEMPTS = 5;
 const OTP_LOCK_MS = 10 * 60_000;
 const otps = new Map<string, { code: string; sentAt: number; expiresAt: number; attempts: number; customerId: string; lockedUntil?: number }>();
+
+// Las entregas del demo.
+//
+// En la app de verdad viven en la base: el mostrador crea una y el teléfono
+// del cliente, que es otro aparato, la recoge. En el demo no hay servidor y
+// los "tres iPhones" son tres pestañas del mismo navegador, así que se guardan
+// donde las tres puedan verlas.
+const LLAVE_ENTREGAS = "cadencia.entregas.v1";
+
+function leerEntregas(): Record<string, { customerId: string; vence: number }> {
+  try {
+    return JSON.parse(localStorage.getItem(LLAVE_ENTREGAS) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+function guardarEntregas(e: Record<string, { customerId: string; vence: number }>) {
+  try {
+    localStorage.setItem(LLAVE_ENTREGAS, JSON.stringify(e));
+  } catch {}
+}
+
+export type Entrega =
+  | { ok: true; codigo: string; vence: string; por: string; nombre: string }
+  | { ok: false; reason: string };
 
 export type CodeRequest =
   | { ok: true; demoCode: string; firstName: string; masked: string }
@@ -245,25 +270,37 @@ const local = {
     return { ok: true, customer: c };
   },
 
-  // ---------- Verificación por código (simulada en el prototipo) ----------
-  // En producción el código se genera y valida en el servidor y llega por SMS o WhatsApp.
-  // Aquí se devuelve para mostrarlo en pantalla como "código de prueba".
-  requestCode(rawPhone: string): CodeRequest {
-    const { customers, business } = active();
-    const phone = telDe(rawPhone, business.lada);
-    if (phone.length < 8) return { ok: false, reason: "Escribe tu celular completo." };
-    const c = customers.find((x) => x.phone === phone);
-    if (!c) return { ok: false, reason: "notfound" };
-    const key = `${business.id}:${phone}`;
-    const prev = otps.get(key);
-    const now = Date.now();
-    if (prev?.lockedUntil && prev.lockedUntil > now)
-      return { ok: false, reason: `Demasiados intentos. Prueba de nuevo en ${Math.ceil((prev.lockedUntil - now) / 60000)} min.` };
-    if (prev && now - prev.sentAt < OTP_RESEND_MS)
-      return { ok: false, reason: `Espera ${Math.ceil((OTP_RESEND_MS - (now - prev.sentAt)) / 1000)} segundos para pedir otro código.` };
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    otps.set(key, { code, sentAt: now, expiresAt: now + OTP_TTL_MS, attempts: 0, customerId: c.id });
-    return { ok: true, demoCode: code, firstName: c.name.split(" ")[0], masked: `${phone.slice(0, 3)} ••• ${phone.slice(-4)}` };
+  // ---------- Devolverle la tarjeta a alguien (simulado en el prototipo) ----------
+  // En la app de verdad esto lo hace el servidor: el personal pone su PIN y
+  // sale una entrega de un solo uso que caduca a los diez minutos.
+  entregarTarjeta(customerId: string): Entrega {
+    const { customers } = active();
+    const c = customers.find((x) => x.id === customerId);
+    if (!c) return { ok: false, reason: "No encontramos a esa persona." };
+    const codigo = Array.from({ length: 4 }, () => Math.random().toString(16).slice(2, 10)).join("").slice(0, 32);
+    const todas = leerEntregas();
+    todas[codigo] = { customerId: c.id, vence: Date.now() + 10 * 60_000 };
+    guardarEntregas(todas);
+    return {
+      ok: true,
+      codigo,
+      vence: new Date(Date.now() + 10 * 60_000).toISOString(),
+      por: "Personal",
+      nombre: c.name.split(" ")[0],
+    };
+  },
+
+  recogerTarjeta(codigo: string): { ok: true; nombre: string } | { ok: false; reason: string } {
+    const todas = leerEntregas();
+    const e = todas[codigo];
+    if (!e) return { ok: false, reason: "Este código ya no sirve. Pídele al personal que te la vuelva a dar." };
+    if (Date.now() > e.vence) return { ok: false, reason: "Este código se venció. Pídele al personal uno nuevo." };
+    delete todas[codigo];
+    guardarEntregas(todas);
+    const c = active().customers.find((x) => x.id === e.customerId);
+    if (!c) return { ok: false, reason: "No encontramos esa tarjeta." };
+    api.setMe(c.id);
+    return { ok: true, nombre: c.name.split(" ")[0] };
   },
 
   // El personal entrega un código de viva voz para que el cliente entre
@@ -1050,13 +1087,21 @@ const api = {
     return { ok: true, customer: remote.full!.customers[0] };
   },
 
-  async requestCode(phone: string): Promise<CodeRequest> {
-    if (remote.mode !== "publico") return local.requestCode(phone);
-    const r = await rpc<{ ok: boolean; motivo?: string; nombre?: string; enmascarado?: string; codigo_demo?: string }>("pedir_codigo", {
-      p_slug: remote.slug, p_telefono: phone,
-    });
-    if (!r.ok) return { ok: false, reason: r.motivo ?? "No pudimos enviar el código." };
-    return { ok: true, demoCode: r.codigo_demo ?? "", firstName: r.nombre ?? "", masked: r.enmascarado ?? "" };
+  /** El cliente recupera su tarjeta con la entrega que le dio el personal:
+   *  escanea el QR del mostrador y aquí se cambia por su sesión. */
+  async recogerTarjeta(slug: string, codigo: string): Promise<{ ok: true; nombre: string } | { ok: false; reason: string }> {
+    if (remote.mode !== "publico") return local.recogerTarjeta(codigo);
+    try {
+      const r = await rpc<{ ok: boolean; token?: string; nombre?: string; motivo?: string }>("recoger_tarjeta", {
+        p_slug: slug, p_codigo: codigo,
+      });
+      if (!r.ok || !r.token) return { ok: false, reason: r.motivo ?? "Este código ya no sirve." };
+      writeToken(slug, r.token);
+      await reloadPublic(slug);
+      return { ok: true, nombre: r.nombre ?? "" };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
   },
 
   async verifyCode(phone: string, code: string): Promise<{ ok: true; customer: Customer } | { ok: false; reason: string }> {
@@ -1537,6 +1582,26 @@ const api = {
       await reloadOwner();
       avisarWallet(customerId);
       return { ok: true, redemption: { id: "", customerId, at: new Date().toISOString(), reward: r.descripcion } };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  /** Devolverle la tarjeta a alguien desde el mostrador.
+   *
+   *  Sale un código de un solo uso que caduca en diez minutos y que se enseña
+   *  como QR. El cliente lo escanea con su teléfono y ahí recupera su tarjeta.
+   *  Nadie que no esté frente al mostrador puede pedirlo: por eso se quitó el
+   *  camino en el que el cliente se mandaba el código a sí mismo. */
+  async entregarTarjeta(customerId: string): Promise<Entrega> {
+    if (remote.mode !== "dueno") return local.entregarTarjeta(customerId);
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string; codigo?: string; vence?: string; por?: string; nombre?: string }>(
+        "entregar_tarjeta",
+        { p_cliente: customerId, p_personal: remote.pin?.personalId ?? null, p_pin: remote.pin?.pin ?? null },
+      );
+      if (!r.ok || !r.codigo) return { ok: false, reason: r.motivo ?? "No pudimos preparar la entrega." };
+      return { ok: true, codigo: r.codigo, vence: r.vence ?? "", por: r.por ?? "", nombre: r.nombre ?? "" };
     } catch (e) {
       return { ok: false, reason: msg(e) };
     }
