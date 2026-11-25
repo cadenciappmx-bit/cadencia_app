@@ -48,12 +48,16 @@ export function AvisoCartera({
     const r = await avisarPersonal(ids, texto.trim(), dias, motivo);
     setMandando(false);
     if (!r.ok) return setResultado({ bien: false, texto: r.reason });
+    // "Se mandó", no "le llegó": lo que sabemos es que Apple y Google lo
+    // recibieron. Un teléfono apagado o sin señal lo recoge cuando aparece, y
+    // decir que ya llegó manda al dueño a buscar un fallo donde no lo hay.
     setResultado({
       bien: true,
       texto:
         r.avisados === 0
           ? "A todos se les avisó hace menos de una semana. Déjalos descansar."
-          : `Listo, le llegó a ${r.avisados} ${r.avisados === 1 ? "persona" : "personas"}.` +
+          : `Listo, se mandó a ${r.avisados} ${r.avisados === 1 ? "persona" : "personas"}. ` +
+            "Les aparece en cuanto su teléfono se conecte." +
             (r.esperando ? ` A ${r.esperando} no, porque ya se les avisó esta semana.` : ""),
     });
   };

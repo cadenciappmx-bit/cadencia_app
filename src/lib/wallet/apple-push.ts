@@ -10,6 +10,16 @@ import { certificadoApple } from "./apple-firma";
 const SERVIDOR = "https://api.push.apple.com";
 const ESPERA = 8000;
 
+/** Cuánto tiempo le pedimos a Apple que guarde el aviso si el teléfono no
+ *  está disponible en ese momento.
+ *
+ *  Antes aquí iba un cero, y un cero no significa "sin vencimiento": significa
+ *  *un solo intento, y si no se puede, se tira*. Un pase vive en un teléfono
+ *  que a las dos de la mañana está apagado, sin señal o en modo de ahorro, así
+ *  que el aviso se perdía y el cliente nunca veía la promo. Con una fecha,
+ *  Apple lo guarda y lo vuelve a intentar hasta que el teléfono aparece. */
+const GUARDA_HORAS = 24;
+
 export interface Aviso {
   dispositivo: string;
   push: string;
@@ -28,6 +38,7 @@ export async function avisarPases(passTypeId: string, avisos: Aviso[]): Promise<
   const cred = certificadoApple();
   if (!cred || avisos.length === 0) return r;
 
+  const vence = String(Math.floor(Date.now() / 1000) + GUARDA_HORAS * 3600);
   const sesion = http2.connect(SERVIDOR, { cert: cred.cert, key: cred.key });
   const cerrar = () => sesion.close();
   try {
@@ -45,7 +56,7 @@ export async function avisarPases(passTypeId: string, avisos: Aviso[]): Promise<
               ":method": "POST",
               ":path": `/3/device/${encodeURIComponent(a.push)}`,
               "apns-topic": passTypeId,
-              "apns-expiration": "0",
+              "apns-expiration": vence,
               "content-type": "application/json",
             });
             let estado = 0;
