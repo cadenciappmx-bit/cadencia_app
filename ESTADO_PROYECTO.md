@@ -87,7 +87,6 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
 | --- | --- |
 | Insignia oficial de Apple | El botón de hoy es nuestro. Falta bajar la de Apple, como se hizo con la de Google. |
 | Guardar un pase de Google en un teléfono | Nadie lo ha hecho todavía; ya no hace falta cuenta de prueba. |
-| Confirmar que el aviso enciende la pantalla del iPhone | Apple solo documenta que enseña el recado cuando **cambia el valor de un campo que ya existía**. El campo de la promo hoy aparece y desaparece con ella, así que el primer aviso de un cliente podría actualizar el pase sin avisar en la pantalla. Se sabrá mandándose uno a sí mismo. |
 | Ver la franja y el premio en un teléfono de verdad | Aquí se comprobó sobre el PNG que de verdad arma el servidor, no sobre un pase bajado a un iPhone y un Android. Falta esa última mirada. |
 | Envío del código por SMS o WhatsApp | No bloquea: el personal lo entrega en el mostrador. |
 | Precios de los planes | CENPOD y Nails están en `$0`, así que no se generan cobros. Falta ponerles `plan_centavos`, `cobro_dia` y `arranque` (Nails no tiene arranque). |
@@ -126,6 +125,10 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
 - **`apns-expiration: 0` no es "sin vencimiento": es un intento y si no se puede, se tira.** Un pase
   vive en un teléfono que de madrugada está apagado o sin señal, así que el aviso se perdía aunque
   Apple contestara 200. Va con 24 horas, para que Apple lo guarde y lo reintente.
+- Un **campo que no existía antes sí enciende la pantalla**. Apple solo documenta el caso de un
+  campo que cambia de valor, y por eso quedó la duda de si el primer aviso de un cliente llegaría
+  en silencio. Probado el 25 de noviembre en un iPhone sin aviso previo: salió la notificación. El
+  campo de la promo se queda como está, apareciendo y desapareciendo con ella.
 - **Haberle avisado a un teléfono no es que haya venido.** Lo único que prueba que el pase nuevo
   llegó es `pases_apple.bajado_en`, que solo se escribe al entregar el archivo completo. La red de
   la hora insiste mientras esa fecha sea anterior al cambio, hasta tres días.
@@ -192,6 +195,11 @@ Todas pasaron. No hay errores conocidos pendientes.
   haya marcado la tarjeta como atendida, que uno que nunca bajó nada también, que deje de estarlo
   cuando el teléfono de verdad viene, que no se insista una semana después y que un negocio en pausa
   no despierte a nadie. Las dos revisiones del medio fallan con el código de antes.
+- **El aviso, de punta a punta en producción, el 25 de noviembre.** La tarjeta que llevaba cuatro
+  horas atorada (aviso a la 01:05:59, pase sin bajar desde la 01:04:12) la recogió la red de la
+  hora a las 05:17:06 y el iPhone bajó el pase a las 05:17:09, tres segundos después. Y un aviso
+  personal mandado a las 05:40:51 llegó a los dos teléfonos del dueño a las 05:40:59, con la
+  notificación en pantalla.
 - **Apple Wallet en producción, en iPhones de verdad:** los cinco pases registrados de CENPOD
   bajaron la versión nueva a los pocos segundos del aviso (queda escrito en `pases_apple.bajado_en`,
   que solo se escribe cuando se entrega el archivo completo, no en un 304).
