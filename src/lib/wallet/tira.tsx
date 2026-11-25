@@ -19,6 +19,8 @@ import { ImageResponse } from "next/og";
 import { fuentes } from "./fuentes";
 import { selloDe } from "@/lib/sellos";
 import { palomaDataUri, regaloDataUri, selloDataUri } from "@/lib/sellos-figuras";
+import { premioDataUri, premioDe } from "@/lib/premios-figuras";
+import { franjaDe } from "@/lib/franja";
 import { claridadMarca, tieneAlfa } from "./imagen";
 import { conAlfa, hexValido } from "@/lib/color";
 import { columnasSello, pintaSello } from "@/lib/sello-estilo";
@@ -33,7 +35,7 @@ const AMBAR = "#E39B2E";
  *  Viaja en la dirección de las imágenes de Google: sin eso, Google y la CDN
  *  se quedan con las de antes (las guardamos un día, a propósito, porque casi
  *  nunca cambian). */
-export const VERSION_TIRA = 4;
+export const VERSION_TIRA = 5;
 
 /** Cuántos sellos lleva, cuántos faltan y qué decir debajo. */
 export function progreso(b: Business, c: Tarjeta) {
@@ -63,7 +65,7 @@ export function progreso(b: Business, c: Tarjeta) {
   const pie = debido
     ? `Te ganaste: ${debido.que}`
     : listo
-      ? "Recompensa disponible"
+      ? "Premio disponible"
       : esCash
         ? `Te faltan ${mxnC(faltan)} para usarlo`
         : esPuntos
@@ -123,8 +125,15 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
   const premios = premiosDe(b.loyalty);
   const dados = c.premiosUsados ?? [];
 
+  // La última casilla no es un sello más: es el premio. Lleva el dibujo que
+  // eligió el negocio, en contorno mientras falte y relleno cuando ya es suyo.
+  const icono = premioDe(b);
+  const finContorno = premioDataUri(icono, acento, false);
+  const finLleno = premioDataUri(icono, pinta.dibujoPuesto, true);
+
   const lugar = (i: number) => {
     const puesto = i < Math.min(p.valor, p.meta);
+    const fin = i === p.meta - 1;
     const premio = premios.find((x) => x.en === i + 1);
     const debido = Boolean(premio) && puesto && !dados.includes(i + 1);
     const insignia = Math.round(diam * 0.3);
@@ -140,8 +149,9 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
             // misma en los dos; cambia cuánto se ve.
             background: puesto ? pinta.fondoPuesto : pinta.fondoPendiente,
             // Un premio ganado y no entregado lleva aro del color de acento:
-            // es lo que el negocio le debe.
-            border: debido
+            // es lo que el negocio le debe. La casilla del premio también,
+            // ganada o no: es el final del camino y se ve desde lejos.
+            border: debido || (fin && !puesto)
               ? `${Math.max(2, aro + 1)}px solid ${acento}`
               : puesto
                 ? pinta.aroPuesto === "none"
@@ -151,7 +161,15 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
             opacity: puesto ? 1 : pinta.opacidadPendiente,
           }}
         >
-          {premio ? (
+          {fin ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={puesto ? finLleno : finContorno}
+              width={Math.round(diam * 0.58)}
+              height={Math.round(diam * 0.58)}
+              alt=""
+            />
+          ) : premio ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={regaloDataUri(puesto ? pinta.dibujoPuesto : acento)}
@@ -194,19 +212,44 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
     Array.from({ length: p.meta }, (_, i) => i).slice(f * columnas, (f + 1) * columnas),
   );
 
+  // La imagen de fondo, si el negocio puso una. Va ya cocida: el encuadre y el
+  // desenfoque los resolvió el navegador del dueño, porque aquí no hay forma
+  // de desenfocar nada.
+  const franja = franjaDe(b);
+
   return (
     <div
       style={{
-        width: "100%", height: "100%", display: "flex", fontFamily: "Inter",
+        width: "100%", height: "100%", display: "flex", position: "relative", fontFamily: "Inter",
         // El mismo fondo del pase: así no se ve un bloque pegado encima, sino
         // una parte más de la tarjeta.
-        background: marca, padding: `${margenY}px ${margenX}px`,
+        background: marca,
       }}
     >
+      {franja && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={franja.render}
+            width={ancho}
+            height={alto}
+            style={{ position: "absolute", top: 0, left: 0, objectFit: "cover", opacity: Math.min(1, Math.max(0, franja.opacidad)) }}
+            alt=""
+          />
+          {/* El velo: abajo va el renglón del premio y sobre una foto se pierde. */}
+          <div
+            style={{
+              position: "absolute", top: 0, left: 0, width: ancho, height: alto, display: "flex",
+              backgroundImage: `linear-gradient(to bottom, ${conAlfa(marca, 0.08)}, ${conAlfa(marca, 0.42)})`,
+            }}
+          />
+        </>
+      )}
       <div
         style={{
-          flex: 1, display: "flex", flexDirection: "column",
+          flex: 1, display: "flex", flexDirection: "column", position: "relative",
           alignItems: "center", justifyContent: "center", gap: respiro,
+          padding: `${margenY}px ${margenX}px`,
         }}
       >
         {p.conSellos ? (
@@ -236,7 +279,25 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
             </div>
           </div>
         )}
-        <div style={{ display: "flex", fontSize: pieTam, fontWeight: 700, color: p.listo ? acento : conAlfa(tinta, 0.88) }}>
+        {/* Con una foto detrás, el renglón va sobre una placa del color de la
+            tarjeta, del mismo color y sin transparencia. No es un parche:
+            sobre una imagen cualquiera un texto suelto deja de leerse, y este
+            es justo el que dice si el premio está listo. Así se lee igual que
+            sin foto, porque el fondo del renglón es exactamente el mismo.
+            Sin foto, el fondo ya es ese color y la placa no hace falta. */}
+        <div
+          style={{
+            display: "flex", fontSize: pieTam, fontWeight: 700,
+            color: p.listo ? acento : conAlfa(tinta, 0.88),
+            ...(franja
+              ? {
+                  background: marca,
+                  borderRadius: 999,
+                  padding: `${Math.round(4 * esc)}px ${Math.round(12 * esc)}px`,
+                }
+              : {}),
+          }}
+        >
           {p.pie}
         </div>
       </div>

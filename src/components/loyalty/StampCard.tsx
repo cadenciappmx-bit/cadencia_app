@@ -6,11 +6,14 @@ import {
   canRedeem, goalFor, mxnC, premioPendiente, premiosDe, progressFor, siguientePremio, unidadPlural,
 } from "@/lib/loyalty";
 import { BizLogo } from "@/components/local/LocalView";
-import { SelloIcon } from "@/components/loyalty/SelloIcon";
+import { PremioIcon, SelloIcon } from "@/components/loyalty/SelloIcon";
 import { IconGift } from "@/components/ui/icons";
 import { useClaridad } from "@/components/loyalty/useClaridad";
 import { selloDe } from "@/lib/sellos";
+import { premioDe } from "@/lib/premios-figuras";
 import { columnasSello, pintaSello } from "@/lib/sello-estilo";
+import { franjaDe } from "@/lib/franja";
+import { Franja } from "@/components/loyalty/Franja";
 
 // Tarjeta con la marca del negocio. Los sellos son su propia imagen si subió
 // una, y si no el dibujo que eligió; los mismos que verá en la cartera del
@@ -43,6 +46,9 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
     conImagen: Boolean(selloImg),
     claridad: useClaridad(selloImg || undefined),
   });
+  // El dibujo de la última casilla y la imagen que va detrás de los sellos.
+  const premioFinal = premioDe(business);
+  const franja = franjaDe(business);
 
   return (
     <div
@@ -71,25 +77,36 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
       </div>
 
       {isPoints ? (
-        <div className="mt-7 relative">
-          <div className="h-4 rounded-full overflow-hidden" style={{ background: `${business.brand.onPrimary}33` }}>
-            <div
-              className={`h-full rounded-full transition-[width] duration-700 ${justStamped ? "anim-brillo" : ""}`}
-              style={{ width: `${progressFor(business, customer) * 100}%`, background: "var(--ambar)" }}
-            />
-          </div>
-          {barGoal > 0 && (
-            <div className="flex justify-between text-xs mt-1.5 opacity-70 tabular">
-              <span>0</span>
-              <span>{isCash ? `Úsalo desde ${mxnC(barGoal)}` : isDiscount ? `Úsalos desde ${barGoal}` : barGoal}</span>
+        // La franja va igual detrás de la barra: en la cartera del celular la
+        // imagen ocupa toda la tira, haya sellos o haya barra, y las dos
+        // tarjetas tienen que contar lo mismo.
+        <div className={`mt-7 relative ${franja ? "rounded-2xl overflow-hidden p-4 -mx-1" : ""}`}>
+          {franja && <Franja franja={franja} marca={business.brand.primary} />}
+          <div className="relative">
+            <div className="h-4 rounded-full overflow-hidden" style={{ background: `${business.brand.onPrimary}33` }}>
+              <div
+                className={`h-full rounded-full transition-[width] duration-700 ${justStamped ? "anim-brillo" : ""}`}
+                style={{ width: `${progressFor(business, customer) * 100}%`, background: "var(--ambar)" }}
+              />
             </div>
-          )}
+            {barGoal > 0 && (
+              <div className="flex justify-between text-xs mt-1.5 opacity-70 tabular">
+                <span>0</span>
+                <span>{isCash ? `Úsalo desde ${mxnC(barGoal)}` : isDiscount ? `Úsalos desde ${barGoal}` : barGoal}</span>
+              </div>
+            )}
+          </div>
         </div>
       ) : (
-        <div className="grid gap-3 mt-6 relative" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
+        <div
+          className={`relative mt-6 ${franja ? "rounded-2xl overflow-hidden p-3 -mx-1" : ""}`}
+        >
+          {franja && <Franja franja={franja} marca={business.brand.primary} />}
+          <div className="grid gap-3 relative" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))` }}>
           {Array.from({ length: goal }, (_, i) => {
             const isFilled = i < filled;
             const isNew = justStamped && i === filled - 1;
+            const fin = i === goal - 1;
             const premio = premios.find((x) => x.en === i + 1);
             const debido = Boolean(premio) && isFilled && !dados.includes(i + 1);
             return (
@@ -99,20 +116,29 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
                     className={`size-full rounded-full grid place-items-center overflow-hidden ${isNew ? "anim-estampa" : ""}`}
                     style={{
                       background: isFilled ? pinta.fondoPuesto : pinta.fondoPendiente,
-                      border: debido
+                      border: debido || (fin && !isFilled)
                         ? `3px solid ${business.brand.accent}`
                         : isFilled
                           ? pinta.aroPuesto === "none"
                             ? "none"
                             : `2px solid ${pinta.aroPuesto}`
                           : `2px solid ${pinta.aroPendiente}`,
-                      color: premio && !isFilled ? business.brand.accent : isFilled ? pinta.dibujoPuesto : pinta.dibujoPendiente,
-                      opacity: isFilled ? 1 : pinta.opacidadPendiente,
+                      color:
+                        (premio || fin) && !isFilled
+                          ? business.brand.accent
+                          : isFilled
+                            ? pinta.dibujoPuesto
+                            : pinta.dibujoPendiente,
+                      // La casilla del premio no se apaga: es a donde va todo
+                      // esto, y en gris no se entiende que haya algo al final.
+                      opacity: isFilled || fin ? 1 : pinta.opacidadPendiente,
                       transition: "all .3s",
                     }}
-                    aria-label={isFilled ? "Sello" : "Sello pendiente"}
+                    aria-label={fin ? (isFilled ? "Premio disponible" : "Tu premio") : isFilled ? "Sello" : "Sello pendiente"}
                   >
-                    {premio ? (
+                    {fin ? (
+                      <PremioIcon id={premioFinal} size={23} lleno={isFilled} />
+                    ) : premio ? (
                       <IconGift size={22} className={isFilled ? "" : "opacity-90"} />
                     ) : selloImg ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -136,6 +162,7 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
               </div>
             );
           })}
+          </div>
         </div>
       )}
 
@@ -155,7 +182,7 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
         ) : debido ? (
           <span className="font-semibold">¡Te ganaste {debido.que}! Pídelo al pagar.</span>
         ) : left <= 0 ? (
-          <span className="font-semibold">¡Tu premio está listo! Muéstralo al pagar: {reward}.</span>
+          <span className="font-semibold">Premio disponible: {reward}. Muéstralo al pagar.</span>
         ) : isPoints ? (
           <>
             Te faltan {left} puntos para <span className="font-semibold">{reward}</span>

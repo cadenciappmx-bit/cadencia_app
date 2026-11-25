@@ -1,6 +1,6 @@
 # Estado del proyecto · cadencia
 
-Última revisión: **24 de noviembre de 2026** · `git status` limpio, todo subido a `main` (`1ff21e1`).
+Última revisión: **25 de noviembre de 2026** · `git status` limpio, todo subido a `main`.
 
 ## Qué estamos construyendo
 
@@ -13,8 +13,9 @@ el dueño ve en su panel a quién atender hoy.
 - **Documento maestro:** la fuente de las decisiones de producto (PDF, fuera del repo).
 
 **Módulo en curso:** el **piloto de CENPOD ya está corriendo** (6 clientes, 7 visitas, 1 canje, 5
-pases de Apple en teléfonos reales). El trabajo de estos días fue el **rediseño visual completo** —
-fases 1 y 2— y arreglar lo que el uso real fue sacando a la luz.
+pases de Apple en teléfonos reales). Después del rediseño visual (fases 1 y 2), lo último es el
+**editor de la tarjeta**: el dibujo del premio, la celebración al completarla, la franja de imagen
+detrás de los sellos y las tres vistas previas (web, Apple, Google).
 
 ## Qué quedó implementado
 
@@ -57,6 +58,26 @@ tarjeta cambió después, la limpieza de la hora la recoge, pone el saldo al dí
 programa si lo que cambió fue el negocio, y avisa a los iPhones. Cubre el vencimiento de saldos, que
 corre de madrugada dentro de la base y donde no hay navegador que avise a nadie.
 
+**El editor de la tarjeta (Ajustes → Marca).** Cuatro cosas nuevas, todas visuales y ninguna toca el
+programa, el saldo ni la vigencia:
+
+- **El dibujo del premio** en la última casilla: regalo, estrella o trofeo. En contorno mientras
+  falten sellos; relleno, y con el renglón «Premio disponible», cuando la meta está cumplida. Las
+  figuras viven en `src/lib/premios-figuras.ts`, la misma fuente para la página y para el pase.
+- **La celebración** al completarla: confeti, destello o ninguna, con botón para probarla. En la
+  tarjeta del cliente sale **una vez por premio** —lo ya visto queda apuntado en su teléfono— y con
+  *movimiento reducido* no sale ninguna, pero el recado del premio se queda donde estaba.
+- **La franja**: una imagen opcional detrás de los sellos, con opacidad, desenfoque, zoom y arrastre
+  para encuadrarla. Se **cuece en el navegador del dueño** (`src/lib/franja-horno.ts`) porque satori
+  —quien dibuja la tira del pase— no sabe desenfocar: así la imagen que ve al configurar es,
+  literalmente, el mismo archivo que llega al iPhone. Al cocerla se **mide** y se le echa el velo
+  justo para que los sellos no se pierdan en la foto, y el renglón del premio va sobre una placa
+  sólida del color de la tarjeta.
+- **Tres vistas previas** —web, Apple Wallet, Google Wallet— con dos estados de prueba (a un sello
+  del premio, y premio disponible). Cada cartera con los campos que de verdad manda Cadencia, no con
+  una maqueta bonita: Apple apila encabezado, tira, secundarios y código; Google empieza por el
+  programa, enseña el código arriba y deja la imagen grande al final.
+
 **pg_cron registrado y corriendo:** vencimientos diarios (10:05 UTC), limpieza de límites (10:20) y
 avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
 
@@ -66,6 +87,7 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
 | --- | --- |
 | Insignia oficial de Apple | El botón de hoy es nuestro. Falta bajar la de Apple, como se hizo con la de Google. |
 | Guardar un pase de Google en un teléfono | Nadie lo ha hecho todavía; ya no hace falta cuenta de prueba. |
+| Ver la franja y el premio en un teléfono de verdad | Aquí se comprobó sobre el PNG que de verdad arma el servidor, no sobre un pase bajado a un iPhone y un Android. Falta esa última mirada. |
 | Envío del código por SMS o WhatsApp | No bloquea: el personal lo entrega en el mostrador. |
 | Precios de los planes | CENPOD y Nails están en `$0`, así que no se generan cobros. Falta ponerles `plan_centavos`, `cobro_dia` y `arranque` (Nails no tiene arranque). |
 | Cobro automático | Decisión tomada: se sigue cobrando a mano. Cuando toque, Mercado Pago (`POST /preapproval`); falta verificar comisiones. |
@@ -131,6 +153,11 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
 - `src/app/panel/escaner/page.tsx` — el mostrador: sumar, canjear, deshacer y reconectar.
 - `src/app/globals.css` — el sistema de diseño entero. `src/lib/tema.ts` elige claro u oscuro.
 - `src/components/brand/Logo.tsx` — `puntosDelLogo`, la geometría del símbolo, única en el proyecto.
+- `src/lib/premios-figuras.ts` · `src/lib/franja.ts` · `src/lib/franja-horno.ts` — el dibujo del
+  premio y la franja: medidas, encuadre y el horno que la deja lista.
+- `src/components/business/TarjetaEditor.tsx` — el editor de la tarjeta, con las tres vistas previas.
+- `src/components/loyalty/Celebracion.tsx` · `src/components/loyalty/PasePreview.tsx` — la fiesta al
+  completar la tarjeta y las maquetas de las dos carteras.
 - `src/components/brand/CargaMarca.tsx` · `src/components/ui/Cabecera.tsx` ·
   `src/components/ui/Pestanas.tsx` · `src/components/panel/bits.tsx` — las piezas compartidas.
 - `supabase/migrations/*.sql` (41) · `supabase/tests/*.sql` (21) · `supabase/README.md`
@@ -164,6 +191,17 @@ Todas pasaron. No hay errores conocidos pendientes.
   `oklab()` y leerlo con una expresión regular da resultados inventados). Ningún texto bajo el mínimo
   salvo las estrellas vacías de una calificación, que son el riel y no el dato. Subtítulo de
   pantalla: 5.47:1 en claro, 7.61:1 en oscuro.
+- **El editor de la tarjeta, sobre la versión compilada:** las tres vistas sin desbordes, los dos
+  estados de prueba, el confeti y el destello (que salen y se van solos), subir una imagen, cambiar
+  desenfoque, zoom y encuadre arrastrando —y que el desenfoque en cero devuelva la nítida—, que la
+  franja se vea en las tres vistas, quitarla, y que al guardar y recargar queden el ícono, la
+  celebración y la franja mientras **la meta, el premio, la vigencia y el saldo de los clientes no se
+  mueven**. En oscuro, todo el texto de Marca pasa AA.
+- **La celebración, en la tarjeta del cliente:** no sale a un sello del premio, sale al completarla,
+  se quita sola, no se repite al volver a abrirla, y con movimiento reducido no sale.
+- **La tira del pase, el PNG de verdad:** se armó con el mismo código que firma el `.pkpass` y que
+  sirve la `heroImage` de Google. Con una foto casi blanca al 85 % —el peor caso— el fondo del
+  renglón pasó de 2.28:1 a 7.74:1 contra el blanco, exactamente el mismo que sin foto.
 - **Flujos, no pinturas:** registrarse y llegar a la tarjeta con su QR, sumar un sello en el escáner,
   los cinco destinos de la barra, las pestañas de Ajustes, los filtros de Clientes, y que con
   *movimiento reducido* las animaciones se apaguen.
@@ -176,6 +214,11 @@ Todas pasaron. No hay errores conocidos pendientes.
 
 De paso, lo de CENPOD que sigue abierto: su **ubicación** en Ajustes → Negocio (sin ella la tarjeta no
 aparece al pasar cerca del local) y volver a subir el **logo en PNG con transparencia**.
+
+Y, cuando haya un teléfono a la mano: entrar a Ajustes → Marca, elegir el dibujo del premio, subir
+una franja y guardar. En unos minutos el pase de CENPOD en el iPhone tiene que verse con la imagen
+nueva, porque cambiar la marca mueve `negocios.actualizado_en` y la red de la hora recoge las
+tarjetas. Es la única parte de esto que todavía no se ha visto en un teléfono de verdad.
 
 **Cómo verificar que quedó bien:** entrar a `/plataforma` y ver que cada negocio tiene su cobro del
 mes con su fecha, y que la suma por cobrar deja de ser cero. Para la ubicación: guardar Ajustes y

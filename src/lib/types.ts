@@ -98,6 +98,35 @@ export interface MessageTemplates {
 
 export type Tono = "cercano" | "formal" | "divertido";
 
+/**
+ * La imagen que va detrás de los sellos.
+ *
+ * Se guardan dos versiones y no es un descuido:
+ *
+ *   · `fuente` es lo que subió el dueño, reducido. Solo lo usa el editor, para
+ *     poder volver a encuadrar o a desenfocar sin partir de una imagen ya
+ *     tratada (desenfocar lo desenfocado no tiene vuelta atrás).
+ *   · `render` es la franja ya resuelta —encuadre, zoom y desenfoque cocidos
+ *     en los pixeles—, del tamaño de la tira del pase. La pintan los tres
+ *     lugares donde se ve la tarjeta, para que las tres se vean igual.
+ *
+ * El desenfoque va cocido porque las carteras no dibujan: reciben una imagen
+ * hecha, y quien la arma (satori) no sabe desenfocar. Haciéndolo aquí, el
+ * iPhone enseña exactamente lo que el dueño vio al configurarla.
+ *
+ * La opacidad no va cocida: se aplica al pintar, encima del color de la marca.
+ * Así, si mañana cambia el color, la franja sigue encima del color nuevo.
+ */
+export interface FranjaFondo {
+  fuente: string; // la imagen del dueño (data URL), para volver a ajustarla
+  render: string; // la franja ya resuelta (data URL), la que se ve
+  opacidad: number; // 0 a 1
+  desenfoque: number; // px, 0 = nítida
+  zoom: number; // 1 = cabe justo
+  x: number; // encuadre, -1 a 1 (0 = centrada)
+  y: number;
+}
+
 export interface Business {
   id: string;
   slug: string;
@@ -138,7 +167,19 @@ export interface Business {
     logoDataUrl?: string;
     sello?: string; // dibujo de cada sello de la tarjeta (ver lib/sellos.ts)
     selloDataUrl?: string; // o una imagen propia, que gana sobre el dibujo
+    // El dibujo de la última casilla, la del premio (ver lib/premios-figuras.ts).
+    iconoPremio?: string; // "regalo" | "estrella" | "trofeo"
+    // Una imagen detrás de los sellos. Opcional: sin ella, el fondo es el
+    // color de la marca, como siempre.
+    franja?: FranjaFondo;
   };
+  // Qué pasa en la pantalla del cliente cuando completa su tarjeta.
+  //
+  // Vive aquí y no en `brand` por una razón concreta: en la base, cualquier
+  // cambio dentro de `brand` despierta las carteras de todos sus clientes
+  // (es lo que vigila el disparador `cadencia_negocio_tocado`). La celebración
+  // no se ve en el pase, así que no tiene por qué sonarle a nadie.
+  celebracion?: "confeti" | "destello" | "ninguna";
   loyalty: LoyaltyConfig;
   rules: AntiFraudRules;
   staff: string[];

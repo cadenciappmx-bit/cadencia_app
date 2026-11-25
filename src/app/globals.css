@@ -1333,3 +1333,142 @@ details > summary:hover .faq-signo { border-color: var(--pizarra); }
   .carga-marca[data-yendose="si"] .sobre-luz { transform: none; transition: none; }
   .carga-marca { transition: opacity 1ms linear, visibility 1ms; }
 }
+
+/* =====================================================================
+   14. LA CELEBRACIÓN
+   Lo que pasa encima de la tarjeta cuando el cliente completa la suya.
+   Va por encima y no se puede tocar: celebra y se quita.
+   ===================================================================== */
+
+.fiesta {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+  z-index: 3;
+}
+
+/* --- Confeti --- */
+/* Cada papel sale hacia donde le toca (--dx, --dy), gira y cae. La caída
+   pesa más que el impulso: un papel que sube y se queda arriba no es
+   confeti, es un globo. */
+@keyframes papel-vuela {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg) scale(.6); }
+  12%  { opacity: 1; }
+  45%  { transform: translate3d(var(--dx), var(--dy), 0) rotate(calc(var(--giro) * .5)) scale(1); }
+  100% { opacity: 0; transform: translate3d(calc(var(--dx) * 1.25), calc(var(--dy) + 150px), 0) rotate(var(--giro)) scale(.9); }
+}
+.fiesta-papel {
+  position: absolute;
+  top: 46%;
+  animation: papel-vuela 1.5s cubic-bezier(.17, .72, .35, 1) both;
+}
+
+/* --- Destello --- */
+/* Una luz que crece desde el centro, dos aros que se abren detrás y un
+   barrido que cruza la tarjeta. Nada de blanco a toda pantalla: el ámbar
+   de la marca es el que celebra. */
+@keyframes fiesta-luz {
+  0%   { opacity: 0; transform: scale(.3); }
+  30%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+.fiesta-luz {
+  position: absolute;
+  inset: -20%;
+  animation: fiesta-luz 1.1s var(--curva) both;
+}
+
+@keyframes fiesta-aro {
+  0%   { opacity: .9; transform: translate(-50%, -50%) scale(.2); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+}
+.fiesta-aro {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  border-width: 2px;
+  border-style: solid;
+  animation: fiesta-aro 900ms var(--curva) both;
+}
+.fiesta-aro-2 { animation-delay: 150ms; }
+
+@keyframes fiesta-barrido {
+  0%   { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+.fiesta-barrido {
+  position: absolute;
+  inset: 0;
+  animation: fiesta-barrido 1.1s var(--curva-suave) both;
+}
+
+/* Quien pidió menos movimiento no ve ninguno. El recado del premio sigue
+   escrito donde estaba: la noticia no era la animación. */
+@media (prefers-reduced-motion: reduce) {
+  .fiesta { display: none; }
+}
+
+/* =====================================================================
+   15. CONTROLES DESLIZANTES
+   Para ajustar la franja de la tarjeta. El navegador los pinta a su
+   manera en cada sistema, así que aquí se dibujan a mano.
+   ===================================================================== */
+
+.deslizador {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 32px;           /* alto para el dedo, aunque la barra sea delgada */
+  background: transparent;
+  cursor: pointer;
+}
+.deslizador::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  border: 1px solid var(--borde-tenue);
+}
+.deslizador::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  border: 1px solid var(--borde-tenue);
+}
+.deslizador::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: var(--noche);
+  border: 2px solid var(--superficie);
+  box-shadow: var(--sombra-2);
+}
+.deslizador::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--noche);
+  border: 2px solid var(--superficie);
+  box-shadow: var(--sombra-2);
+}
+:root[data-tema="oscuro"] .deslizador::-webkit-slider-thumb,
+:root[data-tema="oscuro"] .deslizador::-moz-range-thumb { background: var(--crema); }
+
+/* El marco donde se arrastra la franja para encuadrarla. */
+.encuadre {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-tarjeta);
+  border: 1px solid var(--borde);
+  touch-action: none;     /* el arrastre es nuestro, no del desplazamiento */
+  cursor: grab;
+  user-select: none;
+}
+.encuadre[data-arrastrando="si"] { cursor: grabbing; }

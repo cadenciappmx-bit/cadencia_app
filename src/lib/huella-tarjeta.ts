@@ -20,7 +20,18 @@ export function huellaTarjeta(b: Business): string {
     b.brand?.onPrimary,
     b.brand?.accent,
     b.brand?.sello,
+    b.brand?.iconoPremio,
     b.brand?.logoDataUrl?.length ?? 0,
+    // La franja: cambia la imagen o cualquiera de sus ajustes y la tira se
+    // vuelve a pedir. De la imagen basta el largo —comparar cien mil letras en
+    // cada visita, no—, y los ajustes van uno por uno porque un encuadre
+    // distinto puede dar un archivo del mismo tamaño.
+    b.brand?.franja?.render?.length ?? 0,
+    b.brand?.franja?.opacidad,
+    b.brand?.franja?.desenfoque,
+    b.brand?.franja?.zoom,
+    b.brand?.franja?.x,
+    b.brand?.franja?.y,
     b.loyalty?.mecanica,
     b.loyalty?.reward,
     b.loyalty?.goal,

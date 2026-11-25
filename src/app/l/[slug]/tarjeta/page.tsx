@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { PackageCard, StampCard } from "@/components/loyalty/StampCard";
+import { Celebracion, useCelebracion } from "@/components/loyalty/Celebracion";
 import { QR } from "@/components/ui/QR";
 import { Sheet } from "@/components/ui/Sheet";
 import { IconBack, IconCard, IconStar } from "@/components/ui/icons";
@@ -104,6 +105,9 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
     else setWalletOpen("apple");
   };
 
+  // ¿Toca celebrar? Antes del primer `return`: los ganchos no se saltan.
+  const fiesta = useCelebracion(b, me);
+
   if (!me) {
     return (
       <div className="px-6 py-12 text-center">
@@ -157,7 +161,12 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
       )}
 
       <div className="mt-4">
-        <StampCard business={b} customer={me} justStamped={stamped} />
+        {/* La celebración va encima de la tarjeta y se quita sola. El recado
+            de que el premio está listo lo dice la tarjeta, no ella. */}
+        <div className="relative rounded-[28px]">
+          <StampCard business={b} customer={me} justStamped={stamped} />
+          {fiesta && <Celebracion tipo={fiesta} acento={b.brand.accent} marca={b.brand.primary} />}
+        </div>
         {(() => {
           const next = serverVence
             ? { amount: serverVence.monto, at: new Date(serverVence.en).getTime(), inDays: Math.max(0, Math.ceil((new Date(serverVence.en).getTime() - now) / 86_400_000)) }
