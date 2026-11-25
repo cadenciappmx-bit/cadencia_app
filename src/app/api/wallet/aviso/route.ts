@@ -16,6 +16,10 @@ import { avisarPases } from "@/lib/wallet/apple-push";
 
 export const runtime = "nodejs";
 
+// Un aviso a todos los clientes de un negocio: tantos avisos a Apple como
+// teléfonos tenga guardada la tarjeta.
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const auth = req.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";

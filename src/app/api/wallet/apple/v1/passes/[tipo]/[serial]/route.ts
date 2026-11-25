@@ -3,7 +3,7 @@
 // se entera (401), igual que si alguien reparte el archivo por ahí.
 
 import { appleListo, origenDe, paseDeSerial, TOKEN } from "@/lib/wallet/apple-pase";
-import { rpcServidor } from "@/lib/supabase/servidor";
+import { rpcDetallado, rpcServidor } from "@/lib/supabase/servidor";
 import { emisorApple } from "@/lib/wallet/apple";
 
 export const runtime = "nodejs";
@@ -17,13 +17,19 @@ export async function GET(req: Request, ctx: RouteContext<"/api/wallet/apple/v1/
   const token = /^ApplePass\s+(.+)$/i.exec(a.trim())?.[1]?.trim() ?? "";
   if (!TOKEN.test(token)) return new Response(null, { status: 401 });
 
-  const pase = await paseDeSerial(serial, token, origenDe(req));
+  const { pase, hubo } = await paseDeSerial(serial, token, origenDe(req));
   if (!pase) {
     // Un 401 hace que Apple dé de baja el pase del teléfono, y eso no se
-    // deshace. Si el negocio solo está en pausa, lo honesto es "ahorita no".
+    // deshace. Solo se contesta 401 cuando la base dijo que esa tarjeta no
+    // existe. Si la base no contestó —estaba caída, se cayó la conexión—,
+    // nadie puede afirmar eso, y un 401 ahí borraría de golpe los pases de
+    // todos los clientes que preguntaran en ese rato. Entonces: "ahorita no".
+    if (!hubo) return new Response(null, { status: 503 });
+    // Y si el negocio solo está en pausa, lo honesto también es "ahorita no".
     const slug = serial.slice(0, serial.lastIndexOf("-"));
-    const pausa = await rpcServidor<boolean>("negocio_en_pausa", { p_slug: slug });
-    return new Response(null, { status: pausa ? 503 : 401 });
+    const pausa = await rpcDetallado<boolean>("negocio_en_pausa", { p_slug: slug });
+    if (!pausa.hubo) return new Response(null, { status: 503 });
+    return new Response(null, { status: pausa.datos ? 503 : 401 });
   }
 
   // Si no cambió nada desde la última vez, no hay nada que mandar.

@@ -80,9 +80,17 @@ begin
     (select jsonb_build_object('slug', slug, 'saldo', saldo) from public.tarjetas_pendientes(llave) where cliente_id = cli));
   out := out || jsonb_build_object('8_a_quien_avisarle', (select count(*) from public.pases_del_cliente(llave, cli)));
 
-  -- 3) Una vez avisado, no vuelve a salir
+  -- 3) Avisado no es atendido: sigue saliendo hasta que el iPhone baje el pase.
+  --    (Antes esta revisión esperaba 0. Esa creencia —"ya le avisamos, ya
+  --    está"— fue la que perdió un aviso el 25 de noviembre.)
   perform public.carteras_al_dia(cli, llave);
-  out := out || jsonb_build_object('9_ya_no_sale',
+  out := out || jsonb_build_object('9_sigue_hasta_que_el_telefono_venga',
+    (select count(*) from public.tarjetas_pendientes(llave) where cliente_id = cli));
+  execute 'reset role';
+  update public.pases_apple set bajado_en = now() where cliente_id = cli;
+  execute 'set local role anon';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  out := out || jsonb_build_object('9b_y_cuando_vino_ya_no_sale',
     (select count(*) from public.tarjetas_pendientes(llave) where cliente_id = cli));
   execute 'reset role';
 

@@ -18,6 +18,11 @@ import { avisarPases } from "@/lib/wallet/apple-push";
 
 export const runtime = "nodejs";
 
+// Esta corrida puede tocar hasta 50 tarjetas, y cada una son varias idas y
+// vueltas: Supabase, Google y Apple. Sin esto se queda en el tiempo de
+// siempre (10-15 s) y se corta a la mitad en cuanto haya clientes de verdad.
+export const maxDuration = 60;
+
 interface Vencido {
   id: string;
   slug: string;
@@ -34,6 +39,8 @@ interface Pendiente {
   premios_usados: number[] | null;
   /** Si lo que cambió fue el negocio (color, logo, premio) y no el saldo. */
   negocio_cambio: boolean | null;
+  /** Si esta tarjeta viene porque se le venció la promo y hay que apagarla. */
+  aviso_vencido: boolean | null;
 }
 
 /** Las tarjetas que cambiaron y cuya cartera no se enteró.
@@ -67,6 +74,15 @@ async function ponerTarjetasAlDia(clave: string, origin: string) {
       await asegurarClase(b, origin);
     }
 
+    // Una promo vencida se apaga *antes* de tocarle la puerta al teléfono.
+    //
+    // Si se apagara después, entre una cosa y la otra pasan un par de segundos
+    // y los teléfonos contestan en ese rato: llegan, la promo todavía está
+    // puesta, la fecha del pase no se ha movido, les contestamos 304 "no
+    // cambió nada" y se quedan con la promo vencida hasta la hora siguiente.
+    const apagarPrimero = Boolean(p.aviso_vencido);
+    if (apagarPrimero) await rpcServidor("carteras_al_dia", { p_cliente: p.cliente_id, p_clave: clave });
+
     const tarjeta = {
       code: p.codigo,
       name: p.nombre ?? "",
@@ -88,7 +104,9 @@ async function ponerTarjetasAlDia(clave: string, origin: string) {
       }
     }
 
-    await rpcServidor("carteras_al_dia", { p_cliente: p.cliente_id, p_clave: clave });
+    // Las demás se marcan al final, cuando ya se avisó: si el aviso falla, la
+    // tarjeta sigue pendiente y se vuelve a intentar a la hora siguiente.
+    if (!apagarPrimero) await rpcServidor("carteras_al_dia", { p_cliente: p.cliente_id, p_clave: clave });
     hechas += 1;
   }
   return { tarjetas: hechas };

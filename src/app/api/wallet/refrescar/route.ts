@@ -14,6 +14,9 @@ import { avisarPases } from "@/lib/wallet/apple-push";
 
 export const runtime = "nodejs";
 
+// Le avisa a todos los teléfonos del negocio de una sola vez.
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const auth = req.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";

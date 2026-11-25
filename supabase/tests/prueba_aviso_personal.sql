@@ -98,7 +98,17 @@ begin
   out := out || jsonb_build_object('14_la_red_lo_recoge',
     (select count(*) from public.tarjetas_pendientes(llave) where cliente_id = cli));
   perform public.carteras_al_dia(cli, llave);
-  out := out || jsonb_build_object('15_ya_no_vuelve_a_salir',
+  -- Marcarla no la cierra: esta clienta tiene un iPhone registrado que todavía
+  -- no ha bajado el pase sin la promo, y hasta que lo baje la red le insiste.
+  -- (Antes esta revisión esperaba 0, de cuando "ya le avisamos" se tomaba por
+  -- "ya vino". Ese fue justo el aviso que se perdió el 25 de noviembre.)
+  out := out || jsonb_build_object('15_sigue_hasta_que_el_telefono_venga',
+    (select count(*) from public.tarjetas_pendientes(llave) where cliente_id = cli));
+  execute 'reset role';
+  update public.pases_apple set bajado_en = now() where cliente_id = cli;
+  execute 'set local role anon';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  out := out || jsonb_build_object('16_y_cuando_vino_ya_no_sale',
     (select count(*) from public.tarjetas_pendientes(llave) where cliente_id = cli));
   execute 'reset role';
 

@@ -19,6 +19,9 @@ import { avisarPases } from "@/lib/wallet/apple-push";
 
 export const runtime = "nodejs";
 
+// Hasta 200 personas de un golpe, cada una con su llamada a Google y a Apple.
+export const maxDuration = 60;
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(req: Request) {

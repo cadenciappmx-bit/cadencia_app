@@ -3,7 +3,7 @@
 // pase que se descarga y el que el iPhone pide después sean el mismo.
 
 import { rowToBusiness, type Fila } from "@/lib/fila";
-import { rpcServidor } from "@/lib/supabase/servidor";
+import { rpcDetallado, rpcServidor } from "@/lib/supabase/servidor";
 import { armarPkpass, emisorApple, type Tarjeta } from "./apple";
 import { firmaLista, firmarManifiesto } from "./apple-firma";
 
@@ -73,14 +73,28 @@ export async function paseDeToken(slug: string, token: string, origin: string): 
   return armar(fila, c, token, origin, null);
 }
 
-/** El pase que el iPhone pide por su serial, ya registrado. */
-export async function paseDeSerial(serial: string, token: string, origin: string): Promise<Pase | null> {
+/**
+ * El pase que el iPhone pide por su serial, ya registrado.
+ *
+ * Devuelve además si la base contestó. Hace falta: cuando este pase no se
+ * puede armar, quien llama tiene que decidir entre un 401 —que hace que Apple
+ * borre el pase del teléfono para siempre— y un 503 —"ahorita no"—. Si la base
+ * no contestó, nadie puede afirmar que esa tarjeta no existe.
+ */
+export async function paseDeSerial(
+  serial: string,
+  token: string,
+  origin: string,
+): Promise<{ pase: Pase | null; hubo: boolean }> {
   const partes = partirSerial(serial);
-  if (!partes) return null;
-  const [fila, c] = await Promise.all([
-    rpcServidor<Fila>("pagina_publica", { p_slug: partes.slug }),
-    rpcServidor<Fila>("apple_tarjeta", { p_token: token, p_serial: serial }),
+  if (!partes) return { pase: null, hubo: true };
+  const [negocio, cliente] = await Promise.all([
+    rpcDetallado<Fila>("pagina_publica", { p_slug: partes.slug }),
+    rpcDetallado<Fila>("apple_tarjeta", { p_token: token, p_serial: serial }),
   ]);
-  if (!fila || !c || c.negocio_id !== fila.id) return null;
-  return armar(fila, c, token, origin, (c.actualizado_en as string | undefined) ?? null);
+  const hubo = negocio.hubo && cliente.hubo;
+  const fila = negocio.datos;
+  const c = cliente.datos;
+  if (!fila || !c || c.negocio_id !== fila.id) return { pase: null, hubo };
+  return { pase: await armar(fila, c, token, origin, (c.actualizado_en as string | undefined) ?? null), hubo };
 }

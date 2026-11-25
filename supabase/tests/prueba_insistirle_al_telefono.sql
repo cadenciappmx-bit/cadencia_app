@@ -14,7 +14,7 @@ begin;
 do $$
 declare
   v_negocio uuid; v_cliente uuid; v_clave text; v_ayer timestamptz;
-  v_pend int; t text := ''; v_ok int := 0; v_mal int := 0;
+  v_pend int; t text := ''; v_ok int := 0; v_mal int := 0; v_vencido boolean;
 begin
   v_ayer := now() - interval '1 day';
 
@@ -89,6 +89,27 @@ begin
     from public.tarjetas_pendientes(v_clave, 200) p where p.cliente_id = v_cliente;
   if v_pend = 0 then v_ok := v_ok + 1;
   else v_mal := v_mal + 1; t := t || E'MAL: un negocio en pausa salió en la red\n'; end if;
+
+  -- 7. La red dice cuáles vienen por una promo vencida, para que la app la
+  --    apague antes de tocarle la puerta al teléfono y no después.
+  update public.negocios set activo = true where id = v_negocio;
+  update public.clientes
+     set aviso = jsonb_build_object('texto', 'ya pasó', 'hasta', now() - interval '1 hour',
+                                    'enviado', now() - interval '2 days')
+   where id = v_cliente;
+  select p.aviso_vencido into v_vencido
+    from public.tarjetas_pendientes(v_clave, 200) p where p.cliente_id = v_cliente;
+  if coalesce(v_vencido, false) then v_ok := v_ok + 1;
+  else v_mal := v_mal + 1; t := t || E'MAL: no avisó que esta venía por una promo vencida\n'; end if;
+
+  -- 8. Y una que todavía está vigente no viene marcada así.
+  update public.clientes
+     set aviso = jsonb_build_object('texto', 'sigue', 'hasta', now() + interval '1 day', 'enviado', now())
+   where id = v_cliente;
+  select p.aviso_vencido into v_vencido
+    from public.tarjetas_pendientes(v_clave, 200) p where p.cliente_id = v_cliente;
+  if not coalesce(v_vencido, true) then v_ok := v_ok + 1;
+  else v_mal := v_mal + 1; t := t || E'MAL: dio por vencida una promo vigente\n'; end if;
 
   raise exception 'RESULTADO %', format(E'\n%s revisiones bien, %s mal\n%s', v_ok, v_mal, t);
 end $$;
