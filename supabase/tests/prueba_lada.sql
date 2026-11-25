@@ -39,9 +39,13 @@ begin
      from public.clientes where negocio_id = n.id));
   execute 'set local role anon';
 
-  -- Entrar desde otro teléfono funciona para los dos
-  out := out || jsonb_build_object('6_codigo_mx', public.pedir_codigo('prueba-lada', '6621234567')->'ok');
-  out := out || jsonb_build_object('7_codigo_us', public.pedir_codigo('prueba-lada', '+1 520 555 0199')->>'enmascarado');
+  -- Pedirse un código a uno mismo ya no se puede, ni con lada de aquí ni con
+  -- lada de fuera: la tarjeta se devuelve en el mostrador.
+  begin
+    perform public.pedir_codigo('prueba-lada', '6621234567');
+    out := out || '{"6_pedirse_codigo":"SE PUDO (MAL)"}';
+  exception when insufficient_privilege then out := out || '{"6_pedirse_codigo":"cerrado"}';
+  end;
 
   -- El personal reconecta a la señora de Arizona
   execute 'set local role authenticated';

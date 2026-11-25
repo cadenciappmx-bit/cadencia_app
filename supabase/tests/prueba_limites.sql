@@ -58,18 +58,26 @@ begin
   perform set_config('request.headers', '{"cf-connecting-ip":"8.8.8.8"}', true);
   out := out || jsonb_build_object('6_tope_del_negocio', public.unirse('prueba-limites', 'Ana Tres', '6620000003', '01-01', true)->>'motivo');
 
-  -- 7) pedir_codigo: mismo freno, y cuenta aunque el teléfono no exista.
+  -- 7) recoger_tarjeta: el mismo freno por conexión.
+  --
+  -- Antes aquí se probaba `pedir_codigo`, que era la función que cualquiera
+  -- podía llamar desde fuera. Ya no se puede: la tarjeta se devuelve en el
+  -- mostrador. La que ahora recibe a los de fuera es esta, y lleva su freno.
   perform set_config('request.headers', json_build_object('cf-connecting-ip', ip_a)::text, true);
   execute 'reset role';
-  insert into public.limites (clave, ventana_en, conteo) values ('codigo:' || n.id::text || ':' || ip_a, now(), 30)    on conflict (clave) do update set conteo = excluded.conteo, ventana_en = excluded.ventana_en;
+  insert into public.limites (clave, ventana_en, conteo) values ('entrega:' || ip_a, now(), 20)
+    on conflict (clave) do update set conteo = excluded.conteo, ventana_en = excluded.ventana_en;
   execute 'set local role anon';
-  out := out || jsonb_build_object('7a_bloqueado', public.pedir_codigo('prueba-limites', '6620000002')->>'motivo');
+  out := out || jsonb_build_object('7a_bloqueado',
+    public.recoger_tarjeta('prueba-limites', 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0')->>'motivo');
   perform set_config('request.headers', json_build_object('cf-connecting-ip', ip_b)::text, true);
-  out := out || jsonb_build_object('7b_otra_conexion', public.pedir_codigo('prueba-limites', '6620000002')->'ok');
-  out := out || jsonb_build_object('7c_telefono_que_no_existe', public.pedir_codigo('prueba-limites', '6629999999')->>'motivo');
+  -- Desde otra conexión sí contesta; el código es inventado, así que dice que
+  -- no sirve, no que esté bloqueada.
+  out := out || jsonb_build_object('7b_otra_conexion',
+    public.recoger_tarjeta('prueba-limites', 'a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0')->>'motivo');
   execute 'reset role';
   out := out || jsonb_build_object('7d_conteo_de_esa_conexion',
-    (select conteo from public.limites where clave = 'codigo:' || n.id::text || ':' || ip_b));
+    (select conteo from public.limites where clave = 'entrega:' || ip_b));
   execute 'set local role anon';
 
   -- 8) Nadie puede leer ni escribir la tabla de cubetas desde la app.

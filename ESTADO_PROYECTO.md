@@ -58,6 +58,12 @@ tarjeta cambió después, la limpieza de la hora la recoge, pone el saldo al dí
 programa si lo que cambió fue el negocio, y avisa a los iPhones. Cubre el vencimiento de saldos, que
 corre de madrugada dentro de la base y donde no hay navegador que avise a nadie.
 
+**Devolverle la tarjeta a un cliente, desde el mostrador.** El personal lo abre en el panel (o en el escáner),
+pone su PIN y la pantalla enseña un QR; el cliente lo escanea y recupera su tarjeta. La entrega dura diez minutos,
+sirve una sola vez y pedir otra apaga la anterior. De respaldo queda el código de seis dígitos que se dicta de viva
+voz. Lo que se cerró: nadie de fuera puede pedirse un código a sí mismo —`pedir_codigo` ya no devuelve el código ni
+se puede llamar desde fuera— y «modo prueba» desapareció del producto.
+
 **El editor de la tarjeta (Ajustes → Marca).** Cuatro cosas nuevas, todas visuales y ninguna toca el
 programa, el saldo ni la vigencia:
 
@@ -92,7 +98,6 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
 | Precios de los planes | CENPOD y Nails están en `$0`, así que no se generan cobros. Falta ponerles `plan_centavos`, `cobro_dia` y `arranque` (Nails no tiene arranque). |
 | Cobro automático | Decisión tomada: se sigue cobrando a mano. Cuando toque, Mercado Pago (`POST /preapproval`); falta verificar comisiones. |
 | Datos de CENPOD | Falta su ubicación (para que la tarjeta aparezca al pasar cerca) y volver a subir el logo en PNG. |
-| **Código de verificación del cliente** | Lo único que bloquea el lanzamiento. Con el modo prueba encendido, el código sale en pantalla y cualquiera con el número de un cliente entra a su tarjeta; apagado, la pantalla promete un SMS que nadie manda. Tres caminos: contratar SMS/WhatsApp, que el acceso lo dé el personal desde el panel, o dejarlo a sabiendas mientras el piloto sea gente conocida. |
 | Avisar si algo se cae | Hoy, si la red de la hora dejara de correr o una ruta empezara a fallar, nadie se entera hasta que un dueño se queje. |
 | Contraseña de la cuenta de plataforma | Se escribió en un chat una vez; hay que cambiarla. |
 
@@ -131,6 +136,13 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
   campo que cambia de valor, y por eso quedó la duda de si el primer aviso de un cliente llegaría
   en silencio. Probado el 25 de noviembre en un iPhone sin aviso previo: salió la notificación. El
   campo de la promo se queda como está, apareciendo y desapareciendo con ella.
+- **La tarjeta de un cliente se devuelve en el mostrador, nunca desde internet.** Si algún día hay SMS o
+  WhatsApp, `pedir_codigo` está escrita y lista; volver a abrirla es un `grant`. Mientras no lo haya, pedirse un
+  código a uno mismo es entrar a la tarjeta de cualquiera que tenga su número.
+- **Una hoja (`Sheet`) cuelga del `<body>`, no de donde se escribe.** La pantalla del panel viene envuelta en
+  `.anim-funde`, y una animación de opacidad crea contexto de apilamiento aunque termine en opacidad 1: dentro de
+  él, el `z-50` de la hoja deja de valer y la barra flotante de abajo se comía su botón principal. Es la misma
+  familia que lo de no animar `transform` en un envoltorio de pantalla.
 - **Un 401 solo cuando la base dijo que no.** Si la base no contestó, al iPhone se le responde 503. Un 401 hace
   que Apple borre el pase del teléfono para siempre, y confundir "no existe" con "no pude preguntar" habría
   borrado los pases de todos los clientes que preguntaran durante una caída (`rpcDetallado` en
@@ -183,7 +195,9 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
   recado sobrevive a un teléfono apagado.
 - `src/app/error.tsx` · `src/app/global-error.tsx` · `src/app/not-found.tsx` — la red de seguridad: sin ellas,
   cualquier dato inesperado dejaba al dueño mirando el "Application error" de Next, en inglés y sin a dónde ir.
-- `supabase/migrations/*.sql` (43) · `supabase/tests/*.sql` (22) · `supabase/README.md`
+- `src/components/panel/EntregarTarjeta.tsx` · `src/app/l/[slug]/entrega/[codigo]/page.tsx` — devolverle la
+  tarjeta a un cliente: el QR del mostrador y donde cae al escanearlo.
+- `supabase/migrations/*.sql` (44) · `supabase/tests/*.sql` (23) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 
 **Cambios locales pendientes:** ninguno. `git status` limpio y nada sin subir. `.env.local` existe
@@ -243,8 +257,9 @@ Todas pasaron. No hay errores conocidos pendientes.
 
 Se revisaron todos los procesos contra la base real y el sitio publicado. Seis fallas: cinco arregladas y subidas
 —el 401 irreversible, la promo que se apagaba tarde, el tiempo de las rutas largas (60 s), las tres pantallas de
-error y dos pruebas que seguían creyendo lo de antes— y una que no es de código: el código de verificación del
-cliente, arriba en la tabla. El informe completo está en el artifact «Revisión de lanzamiento».
+error y dos pruebas que seguían creyendo lo de antes— y una que no era de código: el código de verificación del
+cliente. Esa se resolvió el mismo día: la tarjeta se devuelve en el mostrador. El informe está en el artifact
+«Revisión de lanzamiento».
 
 ## Siguiente paso exacto
 
