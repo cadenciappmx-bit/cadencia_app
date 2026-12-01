@@ -28,27 +28,23 @@ Vercel no abre el puerto 25 y un correo mandado desde ahí se iría a spam, si
 es que sale. Así que siempre hay un servicio de por medio. Lo que cambia es
 **de quién parece venir**.
 
-**Hoy:** del servicio que Supabase trae de fábrica. Eso tiene dos problemas,
-y el segundo es el grave:
+**Hoy salen del buzón del dominio.** Desde el 1 de diciembre de 2026:
+`soporte@appcadencia.com` por el SMTP de Hostinger, con «Cadencia» de
+remitente y el tope en 30 por hora.
 
-- Llega con el remitente de Supabase y el texto de fábrica.
-- **Tope de 2 correos por hora, para todo el proyecto.** Es el límite
-  documentado del servicio incluido, que Supabase dice que no es para
-  producción y no tiene garantía de entrega. Con tres altas en una hora, la
-  tercera persona no recibe nada.
+Antes salían del servicio que Supabase trae de fábrica, que tiene **tope de 2
+correos por hora para todo el proyecto** y que Supabase dice que no es para
+producción. Con tres altas en una hora, la tercera persona no recibía nada.
 
-**Lo que hace falta:** apuntar Supabase a un servidor SMTP que mande como
-`appcadencia.com`. El correo sale entonces de una dirección del negocio y
-firmado por el dominio.
+Hay un orden obligado y conviene recordarlo si algún día se cambia de
+servicio: **mientras el proyecto use el correo de fábrica, Supabase tampoco
+deja cambiar los textos.** Contesta `entitlement_required`. Primero el SMTP,
+después todo lo demás.
 
-Y hay un orden obligado: **mientras el proyecto use el correo de fábrica,
-Supabase tampoco deja cambiar los textos.** Contesta `entitlement_required`.
-Así que primero el SMTP, después todo lo demás.
+## Cómo quedó configurado
 
-## El camino corto: el buzón que ya existe
-
-El dominio ya tiene correo en Hostinger (los MX apuntan ahí y el SPF ya lo
-incluye), así que no hace falta contratar nada ni tocar el SPF.
+El dominio ya tenía correo en Hostinger (los MX apuntan ahí y el SPF ya lo
+incluía), así que no hizo falta contratar nada ni tocar el SPF.
 
 En Supabase → Authentication → Emails → SMTP Settings:
 
@@ -56,21 +52,25 @@ En Supabase → Authentication → Emails → SMTP Settings:
 | --- | --- |
 | Host | `smtp.hostinger.com` |
 | Puerto | `465` (SSL). Si no conecta, `587` |
-| Usuario | la dirección completa, p. ej. `hola@appcadencia.com` |
-| Contraseña | la de ese buzón |
+| Usuario | `soporte@appcadencia.com` |
+| Contraseña | la de ese buzón (solo en el panel; nunca en el repositorio) |
 | Sender email | la misma dirección |
-| Sender name | `cadencia` |
+| Sender name | `Cadencia` |
 
-Y después, en Authentication → Rate Limits, subir el tope de correos: un SMTP
-recién puesto arranca en 30 por hora.
+El tope de correos quedó en 30 por hora (Authentication → Rate Limits), que es
+con lo que arranca un SMTP recién puesto.
 
-Dos cosas que conviene revisar en el dominio:
+Lo que falta en el DNS:
 
-- **DKIM.** No se encontró ningún selector puesto (ni los de Hostinger ni
-  `default`). Sin DKIM, Gmail y Outlook desconfían más. Hostinger lo activa
-  desde su panel de correo y deja unos registros en el DNS.
-- **DMARC.** Ya existe, en `p=none`, que es solo mirar. Está bien para
-  empezar; endurecerlo se hace después, cuando DKIM lleve semanas en verde.
+- **DKIM: no está.** Se buscaron los selectores de Hostinger
+  (`hostingermail1/2/3._domainkey`) y los habituales (`default`, `mail`,
+  `dkim`, `s1`, `k1`…) y no contesta ninguno. Los selectores son libres, así
+  que puede existir con otro nombre, pero lo más probable es que falte. Sin
+  DKIM el correo sale igual, pero Gmail y Outlook desconfían más y es más
+  fácil que caiga en spam. Se activa en el panel de correo de Hostinger, que
+  deja unos registros en el DNS.
+- **DMARC: sí está**, en `p=none`, que es solo mirar. Está bien para empezar;
+  endurecerlo se hace después, cuando DKIM lleve semanas en verde.
 
 ## El camino largo: un servicio de envío
 
@@ -96,11 +96,11 @@ correo no cargan hojas de estilo y la mitad no entiende flexbox. Sin imágenes,
 porque Gmail las esconde hasta que se lo piden. El botón es ámbar con tinta
 azul, nunca blanca.
 
-Para subirlos, una vez puesto el SMTP:
+Están puestos desde el 1 de diciembre de 2026. Para volver a subirlos después
+de editarlos:
 
     python3 supabase/correos.py
 
-Y para verlos sin tocar nada, `--ver`. Si se corre antes del SMTP, lo dice y
-no cambia nada. También se pueden pegar a mano en Authentication → Emails.
-
-Mientras no se suban, salen con el texto de fábrica de Supabase, en inglés.
+Y para verlos sin tocar nada, `--ver`. Si se corre sin SMTP configurado, lo
+dice y no cambia nada. También se pueden pegar a mano en Authentication →
+Emails.
