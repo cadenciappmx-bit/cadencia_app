@@ -1,0 +1,27 @@
+<!-- Un correo de cadencia.
+
+     Tablas y estilos escritos dentro de cada etiqueta: los clientes de correo
+     no cargan hojas de estilo y la mitad no entiende flexbox. Sin imágenes,
+     que Gmail las esconde hasta que se lo piden. El botón es ámbar con tinta
+     azul, nunca blanca: es la regla de la marca.
+
+     {{ .ConfirmationURL }} lo rellena Supabase al mandarlo. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F5F0;padding:28px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#FFFFFF;border:1px solid #E3DFD6;border-radius:16px;overflow:hidden;">
+<tr><td style="background:#16233A;padding:20px 28px;">
+<span style="color:#FFFFFF;font-size:17px;font-weight:700;letter-spacing:-.4px;">cadencia</span><span style="color:#E39B2E;font-size:17px;font-weight:700;">.</span>
+</td></tr>
+<tr><td style="padding:28px;">
+<h1 style="margin:0 0 12px;font-size:21px;line-height:1.25;color:#16233A;font-weight:700;">Cambia tu contraseña</h1>
+<p style="margin:0 0 22px;font-size:15px;line-height:1.6;color:#5B6475;">Pediste cambiar la contraseña de tu cuenta. Toca el botón y escribe una nueva.</p>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#E39B2E;border-radius:999px;">
+<a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:700;color:#16233A;text-decoration:none;">Poner una contraseña nueva</a>
+</td></tr></table>
+<p style="margin:22px 0 0;font-size:13px;line-height:1.6;color:#5B6475;">Si el botón no abre, copia y pega esta dirección en tu navegador:<br>
+<a href="{{ .ConfirmationURL }}" style="color:#16233A;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+<p style="margin:18px 0 0;padding-top:18px;border-top:1px solid #E3DFD6;font-size:13px;line-height:1.6;color:#5B6475;">Si no lo pediste, no hagas nada: tu contraseña de ahora sigue sirviendo. El enlace se vence en una hora.</p>
+</td></tr>
+</table>
+<p style="margin:16px 0 0;font-size:12px;color:#5B6475;">cadencia · appcadencia.com</p>
+</td></tr></table>

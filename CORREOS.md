@@ -41,6 +41,10 @@ y el segundo es el grave:
 `appcadencia.com`. El correo sale entonces de una dirección del negocio y
 firmado por el dominio.
 
+Y hay un orden obligado: **mientras el proyecto use el correo de fábrica,
+Supabase tampoco deja cambiar los textos.** Contesta `entitlement_required`.
+Así que primero el SMTP, después todo lo demás.
+
 ## El camino corto: el buzón que ya existe
 
 El dominio ya tiene correo en Hostinger (los MX apuntan ahí y el SPF ya lo
@@ -81,10 +85,22 @@ el enlace de confirmación.
 
 ## El texto de los correos
 
-Los textos y los asuntos viven en la configuración de Supabase, no en el
-repositorio. El script que los pone en español y con la cara de cadencia está
-en el scratchpad de la sesión (`correos.py`): tablas y estilos escritos a mano
-dentro de cada etiqueta, porque los clientes de correo no cargan hojas de
-estilo, y sin imágenes, porque Gmail las esconde.
+Los tres están escritos, en español y con la cara de cadencia:
 
-Mientras no se corra, salen con el texto de fábrica de Supabase, en inglés.
+    supabase/correos/confirmar.html
+    supabase/correos/contrasena.html
+    supabase/correos/correo-nuevo.html
+
+Tablas y estilos escritos dentro de cada etiqueta, porque los clientes de
+correo no cargan hojas de estilo y la mitad no entiende flexbox. Sin imágenes,
+porque Gmail las esconde hasta que se lo piden. El botón es ámbar con tinta
+azul, nunca blanca.
+
+Para subirlos, una vez puesto el SMTP:
+
+    python3 supabase/correos.py
+
+Y para verlos sin tocar nada, `--ver`. Si se corre antes del SMTP, lo dice y
+no cambia nada. También se pueden pegar a mano en Authentication → Emails.
+
+Mientras no se suban, salen con el texto de fábrica de Supabase, en inglés.
