@@ -58,6 +58,13 @@ tarjeta cambió después, la limpieza de la hora la recoge, pone el saldo al dí
 programa si lo que cambió fue el negocio, y avisa a los iPhones. Cubre el vencimiento de saldos, que
 corre de madrugada dentro de la base y donde no hay navegador que avise a nadie.
 
+**Los correos de la cuenta salen del dominio.** `soporte@appcadencia.com` por el SMTP de Hostinger, remitente
+«Cadencia», con los tres textos en español y con la marca (`supabase/correos/`, se suben con
+`python3 supabase/correos.py`). Antes salían del servicio de fábrica de Supabase, en inglés y con **tope de 2
+correos por hora para todo el proyecto**: con tres altas en una hora, la tercera persona no recibía nada. Ahora 30.
+Comprobado de punta a punta el 1 de diciembre: llega a la bandeja, no a spam, con el remitente bueno y el enlace
+funcionando. El dominio tiene SPF, DKIM y DMARC. Los detalles y cómo leer un envío que falla, en `CORREOS.md`.
+
 **Devolverle la tarjeta a un cliente, desde el mostrador.** El personal lo abre en el panel (o en el escáner),
 pone su PIN y la pantalla enseña un QR; el cliente lo escanea y recupera su tarjeta. La entrega dura diez minutos,
 sirve una sola vez y pedir otra apaga la anterior. De respaldo queda el código de seis dígitos que se dicta de viva
@@ -136,6 +143,9 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
   campo que cambia de valor, y por eso quedó la duda de si el primer aviso de un cliente llegaría
   en silencio. Probado el 25 de noviembre en un iPhone sin aviso previo: salió la notificación. El
   campo de la promo se queda como está, apareciendo y desapareciendo con ella.
+- **Un `535` de SMTP es la contraseña, no el puerto.** Llega después de que la conexión y el cifrado
+  funcionaron, así que cambiar de 465 a 587 es perder la tarde. Y poner una dirección en Supabase no crea el
+  buzón: hay que crearlo antes en Hostinger, con su propia contraseña.
 - **La tarjeta de un cliente se devuelve en el mostrador, nunca desde internet.** Si algún día hay SMS o
   WhatsApp, `pedir_codigo` está escrita y lista; volver a abrirla es un `grant`. Mientras no lo haya, pedirse un
   código a uno mismo es entrar a la tarjeta de cualquiera que tenga su número.
@@ -197,6 +207,8 @@ avisos vencidos + tarjetas pendientes (cada hora, minuto 17).
   cualquier dato inesperado dejaba al dueño mirando el "Application error" de Next, en inglés y sin a dónde ir.
 - `src/components/panel/EntregarTarjeta.tsx` · `src/app/l/[slug]/entrega/[codigo]/page.tsx` — devolverle la
   tarjeta a un cliente: el QR del mostrador y donde cae al escanearlo.
+- `CORREOS.md` · `supabase/correos/*.html` · `supabase/correos.py` — los tres correos de la cuenta, de dónde
+  salen y qué mirar cuando uno no sale.
 - `supabase/migrations/*.sql` (44) · `supabase/tests/*.sql` (23) · `supabase/README.md`
 - `GOOGLE_WALLET.md` · `APPLE_WALLET.md` — los trámites y qué pegar en Vercel.
 
