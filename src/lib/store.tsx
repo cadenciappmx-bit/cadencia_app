@@ -1689,6 +1689,11 @@ function authError(m: string) {
   if (/email not confirmed/i.test(m)) return "Confirma tu correo: te enviamos un enlace.";
   if (/already registered/i.test(m)) return "Ese correo ya tiene cuenta. Inicia sesión.";
   if (/password should be at least|at least \d+ characters/i.test(m)) return "La contraseña debe tener al menos 8 caracteres.";
+  // El tope de correos es del proyecto entero, no de quien está escribiendo:
+  // si otros se dieron de alta en la última hora, a este le toca el "no" sin
+  // haber hecho nada. Decirle "demasiados intentos" es echarle la culpa.
+  if (/email rate limit|email send rate|over_email_send/i.test(m))
+    return "No pudimos enviarte el correo en este momento. Inténtalo en unos minutos.";
   if (/rate limit|too many/i.test(m)) return "Demasiados intentos. Espera unos minutos.";
   return m;
 }
