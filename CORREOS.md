@@ -77,6 +77,32 @@ El dominio tiene las tres firmas puestas:
   endurecerlo a `quarantine` se hace después, cuando lleve semanas en verde y
   se haya visto que nada legítimo se cae.
 
+## Si un correo no sale
+
+El mensaje que da la app —«Error sending recovery email»— es el genérico de
+Supabase y no dice nada. El error de verdad está en **Supabase → Logs → Auth
+Logs**, en el renglón del `POST /recover` o `/signup` que salió en 500.
+
+Lo que diga ahí, y lo que significa:
+
+| En el log | Qué es |
+| --- | --- |
+| `535 5.7.8 Authentication failed` | El usuario o la contraseña. **No es el puerto:** un 535 llega después de que la conexión y el cifrado funcionaron. |
+| `timeout`, `connection refused` | Ahí sí, el puerto o el cifrado. Probar 587 con TLS. |
+| `mailbox not found`, `relay denied` | El buzón no existe o no puede mandar a esa dirección. |
+
+Para el 535, la prueba que lo zanja en un minuto: entrar al **webmail de
+Hostinger** con esa dirección y esa contraseña. Si el webmail no deja entrar,
+no es cosa de Supabase. Hostinger pide la contraseña **del buzón**, no la de
+la cuenta de hPanel; es el error que se cometió la primera vez.
+
+Dos recordatorios de los que cuestan una tarde:
+
+- Poner la dirección en Supabase **no crea el buzón**. Hay que crearlo en
+  Hostinger primero.
+- El remitente (`Sender email`) tiene que ser **la misma dirección** que el
+  usuario del SMTP.
+
 ## El camino largo: un servicio de envío
 
 Si algún día el volumen crece, o si se quieren mandar correos a los clientes
