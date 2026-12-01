@@ -60,17 +60,22 @@ En Supabase → Authentication → Emails → SMTP Settings:
 El tope de correos quedó en 30 por hora (Authentication → Rate Limits), que es
 con lo que arranca un SMTP recién puesto.
 
-Lo que falta en el DNS:
+El dominio tiene las tres firmas puestas:
 
-- **DKIM: no está.** Se buscaron los selectores de Hostinger
-  (`hostingermail1/2/3._domainkey`) y los habituales (`default`, `mail`,
-  `dkim`, `s1`, `k1`…) y no contesta ninguno. Los selectores son libres, así
-  que puede existir con otro nombre, pero lo más probable es que falte. Sin
-  DKIM el correo sale igual, pero Gmail y Outlook desconfían más y es más
-  fácil que caiga en spam. Se activa en el panel de correo de Hostinger, que
-  deja unos registros en el DNS.
-- **DMARC: sí está**, en `p=none`, que es solo mirar. Está bien para empezar;
-  endurecerlo se hace después, cuando DKIM lleve semanas en verde.
+- **SPF:** `v=spf1 include:_spf.mail.hostinger.com ~all`.
+- **DKIM:** tres CNAME que Hostinger nombra con guion —
+  `hostingermail-a._domainkey`, `-b` y `-c`— apuntando a
+  `hostingermail-?.dkim.mail.hostinger.com`. El selector **a** publica la
+  llave de verdad (RSA de 2048 bits); **b** y **c** devuelven `v=DKIM1;p=`
+  vacío, que es lo normal: son los huecos que Hostinger reserva para rotar la
+  llave sin cortar el envío.
+
+  Si algún día hay que volver a comprobarlos, que sea con esos nombres: los
+  habituales (`hostingermail1`, `default`, `s1`, `k1`…) no contestan, y dan la
+  falsa impresión de que no hay DKIM.
+- **DMARC:** `v=DMARC1; p=none`, que es solo mirar. Está bien para empezar;
+  endurecerlo a `quarantine` se hace después, cuando lleve semanas en verde y
+  se haya visto que nada legítimo se cae.
 
 ## El camino largo: un servicio de envío
 
