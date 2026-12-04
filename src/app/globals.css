@@ -330,12 +330,18 @@ h1, h2, h3 {
 /* NIVEL 1 — La tarjeta de siempre: listas, secciones, lo de todos los días.
    Se apoya en el papel, no flota. El borde es tenue a propósito: lo que la
    separa del fondo es la luz de arriba y la sombra de contacto, no un
-   contorno dibujado. */
+   contorno dibujado.
+
+   Las cinco superficies claras de aquí abajo ponen su propia tinta. Sin eso,
+   una tarjeta dentro de un bloque azul hereda el `color: #fff` del padre y el
+   texto se vuelve blanco sobre blanco: el código de alta de /plataforma solo
+   se veía arrastrando el cursor por encima. */
 .tarjeta {
   border-radius: var(--r-tarjeta);
   background: var(--superficie);
   border: 1px solid var(--borde-tenue);
   box-shadow: var(--sombra-1), inset 0 1px 0 var(--filo);
+  color: var(--tinta);
 }
 
 /* NIVEL 2 — Lo que se lee como una pieza suelta y no como parte del fondo:
@@ -345,6 +351,7 @@ h1, h2, h3 {
   background: var(--superficie);
   border: 1px solid var(--borde-tenue);
   box-shadow: var(--sombra-2), inset 0 1px 0 var(--filo);
+  color: var(--tinta);
 }
 
 /* Un bloque: la misma tarjeta, más grande y con más aire. */
@@ -353,6 +360,7 @@ h1, h2, h3 {
   background: var(--superficie);
   border: 1px solid var(--borde-tenue);
   box-shadow: var(--sombra-2), inset 0 1px 0 var(--filo);
+  color: var(--tinta);
 }
 
 /* NIVEL 0 — Hundida: lo que va dentro de una tarjeta y debe leerse como un
@@ -363,6 +371,7 @@ h1, h2, h3 {
   background: var(--superficie-2);
   border: 1px solid var(--borde-tenue);
   box-shadow: inset 0 1px 2px rgba(22, 35, 58, .035);
+  color: var(--tinta);
 }
 :root[data-tema="oscuro"] .tarjeta-honda {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, .28);
@@ -382,6 +391,7 @@ h1, h2, h3 {
   border-radius: var(--r-tarjeta);
   background: var(--superficie-2);
   border: 1px solid var(--borde);
+  color: var(--tinta);
 }
 
 /* Una tarjeta en la que se puede picar. Se levanta un pelo, no salta. */

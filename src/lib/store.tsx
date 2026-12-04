@@ -934,6 +934,17 @@ const api = {
       options: { emailRedirectTo: `${location.origin}/cuenta?confirmado=1&siguiente=${encodeURIComponent(next)}` },
     });
     if (error) return { ok: false, reason: authError(error.message) };
+    // Si el correo ya tiene cuenta, Supabase contesta 200 con un usuario
+    // inventado y no manda nada: así no le dice a un extraño quién está
+    // registrado. Para el dueño eso se veía como "te enviamos un correo" y
+    // luego nada en su bandeja. La seña es que el usuario viene sin
+    // identidades; aquí sí podemos decirlo, porque para llegar a esta
+    // pantalla hizo falta un código de alta que damos nosotros.
+    // La lista tiene que venir y venir vacía: si algún día Supabase deja de
+    // mandar el campo, esto no debe tragarse los registros buenos.
+    if (Array.isArray(data.user?.identities) && data.user.identities.length === 0 && !data.session) {
+      return { ok: false, reason: "Ese correo ya tiene cuenta. Entra con tu contraseña, o toca «Olvidé mi contraseña» si no la recuerdas." };
+    }
     if (data.session) setRemote({ session: { email, userId: data.session.user.id } });
     return { ok: true, needsConfirm: !data.session };
   },
