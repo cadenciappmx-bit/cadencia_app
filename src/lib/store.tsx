@@ -19,6 +19,8 @@ import type {
 } from "./types";
 import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC, premiosDe } from "./loyalty";
 import { supabase, supabaseConfigured } from "./supabase/client";
+import type { Renglon } from "./lotes";
+import type { LoteFila, LoteRenglon, LoteRespuesta } from "./types";
 import { businessToRow, loadOwnerData, loadPublicData } from "./remote";
 import { huellaTarjeta } from "./huella-tarjeta";
 
@@ -1474,6 +1476,101 @@ const api = {
       google: (a.google as string) ?? "",
       apple: Number(a.apple ?? 0),
     }));
+  },
+
+  // ----- sellar en grupo -----
+  //
+  // La pantalla de lotes. Todo pasa por la base: aquí no se decide a quién se
+  // le sella, solo se acarrea la lista y se enseña lo que contestó.
+
+  /** ¿Este negocio puede sellar en grupo? Apagado por omisión. */
+  async lotesDisponible(): Promise<{ ok: boolean; motivo?: string }> {
+    if (remote.mode !== "dueno") return { ok: false, motivo: "apagado" };
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("lotes_disponible", { p_negocio: R().business.id });
+      return r ?? { ok: false, motivo: "apagado" };
+    } catch {
+      return { ok: false, motivo: "apagado" };
+    }
+  },
+
+  /** La vista previa: cuenta sin sellar y sin dejar rastro. */
+  async loteRevisar(nombre: string, lista: Renglon[]): Promise<LoteRespuesta> {
+    if (remote.mode !== "dueno") return { ok: false, motivo: "Esta versión es de demostración." };
+    try {
+      return (await rpc<LoteRespuesta>("lote_revisar", {
+        p_negocio: R().business.id, p_nombre: nombre, p_lista: lista,
+      })) ?? { ok: false, motivo: "No contestó la base." };
+    } catch (e) {
+      return { ok: false, motivo: msg(e) };
+    }
+  },
+
+  /** Sellar una tanda. El PIN del turno va en cada llamada, como en el escáner. */
+  async loteSellar(nombre: string, lada: string, lista: Renglon[]): Promise<LoteRespuesta> {
+    if (remote.mode !== "dueno") return { ok: false, motivo: "Esta versión es de demostración." };
+    if (!remote.pin) return { ok: false, motivo: "Elige quién sella y escribe su PIN." };
+    try {
+      const r = await rpc<LoteRespuesta>("lote_sellar", {
+        p_negocio: R().business.id, p_nombre: nombre, p_lada: lada, p_lista: lista,
+        p_personal: remote.pin.personalId, p_pin: remote.pin.pin,
+      });
+      return r ?? { ok: false, motivo: "No contestó la base." };
+    } catch (e) {
+      return { ok: false, motivo: msg(e) };
+    }
+  },
+
+  async loteDeshacer(lote: string): Promise<LoteRespuesta> {
+    if (remote.mode !== "dueno") return { ok: false, motivo: "Esta versión es de demostración." };
+    if (!remote.pin) return { ok: false, motivo: "Elige quién deshace y escribe su PIN." };
+    try {
+      const r = await rpc<LoteRespuesta>("lote_deshacer", {
+        p_lote: lote, p_personal: remote.pin.personalId, p_pin: remote.pin.pin,
+      });
+      if (r?.ok) await reloadOwner();
+      return r ?? { ok: false, motivo: "No contestó la base." };
+    } catch (e) {
+      return { ok: false, motivo: msg(e) };
+    }
+  },
+
+  /** Empujar las carteras del lote, sin esperarlas: si falla, la repasada de
+   *  cada hora las recoge igual. */
+  avisarCarterasLote(lote: string) {
+    if (remote.mode !== "dueno" || !remote.view || !lote) return;
+    const slug = remote.view.business.slug;
+    supabase()
+      .auth.getSession()
+      .then(({ data }) => {
+        const t = data.session?.access_token;
+        if (!t) return;
+        fetch("/api/wallet/lote", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+          body: JSON.stringify({ slug, lote }),
+          keepalive: true,
+        }).catch(() => {});
+      })
+      .catch(() => {});
+  },
+
+  async lotesHistorial(): Promise<LoteFila[]> {
+    if (remote.mode !== "dueno") return [];
+    try {
+      return (await rpc<LoteFila[]>("lotes_del_negocio", { p_negocio: R().business.id, p_cuantos: 20 })) ?? [];
+    } catch {
+      return [];
+    }
+  },
+
+  async loteDetalle(lote: string): Promise<LoteRenglon[]> {
+    if (remote.mode !== "dueno") return [];
+    try {
+      return (await rpc<LoteRenglon[]>("lote_detalle", { p_lote: lote })) ?? [];
+    } catch {
+      return [];
+    }
   },
 
   /** Dirección del archivo .pkpass de quien pide su tarjeta, ya revisada.
