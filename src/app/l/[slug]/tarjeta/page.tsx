@@ -7,6 +7,7 @@ import { PackageCard, StampCard } from "@/components/loyalty/StampCard";
 import { Celebracion, useCelebracion } from "@/components/loyalty/Celebracion";
 import { QR } from "@/components/ui/QR";
 import { Sheet } from "@/components/ui/Sheet";
+import { PasePreview } from "@/components/loyalty/PasePreview";
 import { IconBack, IconCard, IconStar } from "@/components/ui/icons";
 import { relDays } from "@/lib/analytics";
 import { amountText, balanceText, canRedeem, earnLabel, expiryInfo, expiryRuleText, mxnC } from "@/lib/loyalty";
@@ -16,7 +17,7 @@ type Platform = "ios" | "android" | "otro";
 export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarjeta">) {
   const sp = use(searchParams);
   const isNew = sp.nuevo === "1";
-  const { db, meId, setMe, serverVence, googleWalletUrl, appleWalletUrl, usarToken } = useStore();
+  const { db, meId, setMe, serverVence, googleWalletUrl, appleWalletUrl, usarToken, mode } = useStore();
   const [now] = useState(() => Date.now());
   const b = db.business;
   const me = db.customers.find((c) => c.id === meId);
@@ -279,13 +280,29 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
         <p className="text-[15px] text-tinta-2">
           Tu tarjeta se guarda en la cartera de tu celular y se actualiza sola con cada sello.
         </p>
-        <p className="text-[15px] mt-3 rounded-2xl bg-ambar-soft p-3">
-          {walletOpen === "google" && googleListo
-            ? "No pudimos preparar tu tarjeta en este momento. Vuelve a intentarlo en un minuto."
-            : walletOpen === "google"
-              ? "La cartera de Google todavía no está conectada en este local."
-              : "No pudimos preparar tu tarjeta para Apple Wallet. Vuelve a intentarlo en un minuto."}
-        </p>
+        {/* En la demo el negocio no existe en la base, así que no hay pase que
+            firmar. Decir "vuelve a intentarlo en un minuto" sería mentir: no
+            va a funcionar nunca aquí. Mejor enseñar el pase tal como queda y
+            decir la verdad. */}
+        {mode === "demo" ? (
+          <>
+            <p className="text-[15px] mt-3 rounded-2xl bg-ambar-soft p-3">
+              Estás en la demo, y una cartera de verdad necesita un negocio dado de alta. Así quedaría la
+              tarjeta de {b.name} en el celular de tu cliente:
+            </p>
+            <div className="mt-4">
+              <PasePreview b={b} saldo={me.stamps} titular={me.name} />
+            </div>
+          </>
+        ) : (
+          <p className="text-[15px] mt-3 rounded-2xl bg-ambar-soft p-3">
+            {walletOpen === "google" && googleListo
+              ? "No pudimos preparar tu tarjeta en este momento. Vuelve a intentarlo en un minuto."
+              : walletOpen === "google"
+                ? "La cartera de Google todavía no está conectada en este local."
+                : "No pudimos preparar tu tarjeta para Apple Wallet. Vuelve a intentarlo en un minuto."}
+          </p>
+        )}
       </Sheet>
     </div>
   );
