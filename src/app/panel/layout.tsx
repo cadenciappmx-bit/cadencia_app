@@ -11,6 +11,7 @@ import { GIROS } from "@/lib/giros";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { altaHref } from "@/lib/links";
 import { Cabecera } from "@/components/ui/Cabecera";
+import { Sheet } from "@/components/ui/Sheet";
 import { CargaMarca, useCarga } from "@/components/brand/CargaMarca";
 import { TemaBoton } from "@/components/panel/TemaSwitch";
 
@@ -56,6 +57,12 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
     };
   }, [mode, db.business.id, lotesDisponible]);
   const conLotes = mode === "dueno" && tieneLotes;
+  // En la barra lateral hay un "Cerrar sesión", pero esa barra no existe en
+  // celular: hasta hoy, quien entraba desde el teléfono no tenía por dónde
+  // salir. Esta hoja es esa puerta, y vive en el encabezado para que se
+  // alcance desde cualquier pantalla, también siendo encargado (que no ve
+  // Ajustes).
+  const [cuentaAbierta, setCuentaAbierta] = useState(false);
   // Un encargado entra al mismo panel, pero Ajustes no es suyo: la base no le
   // dejaría cambiar nada de ahí. Enseñarle la puerta solo sería prometerle
   // algo que al empujarla no se abre.
@@ -249,6 +256,16 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
               ) : (
                 <span className="text-sm text-white/80 truncate max-w-[46vw]">{titulo}</span>
               )}
+              {session && (
+                <button
+                  type="button"
+                  onClick={() => setCuentaAbierta(true)}
+                  aria-label="Mi cuenta"
+                  className="size-10 grid place-items-center rounded-full shrink-0 border bg-white/10 text-white border-white/20 hover:bg-white/20 transition-colors"
+                >
+                  <IconUsers size={20} />
+                </button>
+              )}
               {esDueno && (
                 <Link
                   href="/panel/ajustes"
@@ -320,6 +337,22 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
         </main>
 
         {/* Navegación inferior en celular: flota, no toca los bordes. */}
+        <Sheet open={cuentaAbierta} onClose={() => setCuentaAbierta(false)} title="Mi cuenta">
+          <p className="text-tinta-2 text-sm">Entraste como</p>
+          <p className="font-semibold break-all">{session?.email}</p>
+          <p className="text-tinta-2 text-sm mt-3">Negocio</p>
+          <p className="font-semibold">{db.business.name}</p>
+          <button
+            onClick={() => {
+              setCuentaAbierta(false);
+              signOut();
+            }}
+            className="boton boton-suave mt-5 h-12 px-5 w-full"
+          >
+            Cerrar sesión
+          </button>
+        </Sheet>
+
         <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pointer-events-none">
           <div className="nav-flota pointer-events-auto grid grid-cols-5 max-w-md mx-auto">
             {NAV.map((n) => (
