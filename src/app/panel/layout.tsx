@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { inIframe, useStore } from "@/lib/store";
 import { Logo } from "@/components/brand/Logo";
-import { IconChart, IconChat, IconHome, IconPlus, IconScan, IconSettings, IconUsers } from "@/components/ui/icons";
+import { IconChart, IconChat, IconHome, IconList, IconPlus, IconScan, IconSettings, IconUsers } from "@/components/ui/icons";
 import { BizLogo } from "@/components/local/LocalView";
 import { GIROS } from "@/lib/giros";
 import { supabaseConfigured } from "@/lib/supabase/client";
@@ -27,6 +27,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   const {
     ready, db, businesses, setActiveBusiness, runExpirations, mode, session, authChecked, ensureOwner, enterDemo, loading,
     loadError, signOut, exitDemo, esAdmin,
+    lotesDisponible,
   } = useStore();
   // El tablero de la plataforma solo existe para quien es de cadencia.
   const [esDeCadencia, setEsDeCadencia] = useState<string | null>(null);
@@ -41,6 +42,20 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
     };
   }, [mode, esAdmin]);
   const admin = mode === "dueno" && esDeCadencia === "si";
+  // Sellar en grupo viene apagado para todos; solo aparece en el menú de
+  // quien lo tenga encendido. Se pregunta una vez por negocio.
+  const [tieneLotes, setTieneLotes] = useState(false);
+  useEffect(() => {
+    if (mode !== "dueno") return;
+    let vivo = true;
+    Promise.resolve(lotesDisponible()).then((r) => {
+      if (vivo) setTieneLotes(Boolean(r?.ok));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [mode, db.business.id, lotesDisponible]);
+  const conLotes = mode === "dueno" && tieneLotes;
   // Un encargado entra al mismo panel, pero Ajustes no es suyo: la base no le
   // dejaría cambiar nada de ahí. Enseñarle la puerta solo sería prometerle
   // algo que al empujarla no se abre.
@@ -140,6 +155,19 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
               </Link>
             ))}
           </nav>
+          {conLotes && (
+            <Link
+              href="/panel/lotes"
+              aria-current={active("/panel/lotes") ? "page" : undefined}
+              className={`lado-item relative mt-1 flex items-center gap-3 h-12 px-3 rounded-2xl ${
+                active("/panel/lotes") ? "bg-white text-noche font-semibold shadow-[var(--sombra-2)]" : "text-white/80 hover:bg-white/10"
+              }`}
+            >
+              {active("/panel/lotes") && <span className="absolute -left-5 top-1/2 -translate-y-1/2 h-6 w-1 rounded-full bg-ambar" aria-hidden />}
+              <IconList size={20} />
+              <span className="flex-1">Sellar en grupo</span>
+            </Link>
+          )}
           {esDueno && (
             <Link
               href="/panel/ajustes"

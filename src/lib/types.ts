@@ -426,3 +426,56 @@ export interface DB {
   contacts: ContactLog[];
   taps: TapEvent[];
 }
+
+// ---------------------------------------------------------------------------
+// Sellar en grupo
+// ---------------------------------------------------------------------------
+
+/** Cómo le fue a cada renglón de la lista. */
+export type LoteResultado =
+  | "sellado"
+  | "no_encontrado"
+  | "invalido"
+  | "repetido"
+  | "ya_en_lote"
+  | "ya_hoy"
+  | "rechazado";
+
+/** Lo que contestan `lote_revisar` y `lote_sellar`. */
+export interface LoteRespuesta {
+  ok: boolean;
+  motivo?: string;
+  lote_id?: string | null;
+  lote?: string;
+  atendio?: string;
+  cuenta?: Partial<Record<LoteResultado, number>>;
+  detalle?: { crudo: string; e164: string | null; resultado: LoteResultado; nombre: string | null }[];
+  /** Solo al deshacer. */
+  quitados?: number;
+  intactos?: number;
+}
+
+/** Un lote en el historial. */
+export interface LoteFila {
+  id: string;
+  nombre: string;
+  creado_en: string;
+  creado_por: string;
+  sellados: number;
+  no_encontrados: number;
+  invalidos: number;
+  otros: number;
+  deshecho_en: string | null;
+  deshecho_por: string | null;
+}
+
+/** Un renglón guardado, para el resumen y el detalle. */
+export interface LoteRenglon {
+  crudo: string;
+  e164: string | null;
+  nombre: string | null;
+  resultado: LoteResultado;
+  motivo: string | null;
+  sin_deshacer: string | null;
+  deshecho_en: string | null;
+}
