@@ -167,6 +167,10 @@ export interface Business {
     logoDataUrl?: string;
     sello?: string; // dibujo de cada sello de la tarjeta (ver lib/sellos.ts)
     selloDataUrl?: string; // o una imagen propia, que gana sobre el dibujo
+    // Color del sello ya puesto. Sin esto se calcula solo, y a veces se
+    // calcula mal: un negocio de fondo claro acaba con monedas azul noche
+    // —el azul de cadencia, no el suyo— y un logo oscuro encima se pierde.
+    selloFondo?: string;
     // El dibujo de la última casilla, la del premio (ver lib/premios-figuras.ts).
     iconoPremio?: string; // "regalo" | "estrella" | "trofeo"
     // Una imagen detrás de los sellos. Opcional: sin ella, el fondo es el

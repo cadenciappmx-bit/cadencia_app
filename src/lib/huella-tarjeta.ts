@@ -20,6 +20,10 @@ export function huellaTarjeta(b: Business): string {
     b.brand?.onPrimary,
     b.brand?.accent,
     b.brand?.sello,
+    // La imagen del sello faltaba aquí: quien subía su propio sello no veía
+    // el cambio en la cartera hasta que tocara cualquier otra cosa.
+    b.brand?.selloDataUrl?.length ?? 0,
+    b.brand?.selloFondo ?? "",
     b.brand?.iconoPremio,
     b.brand?.logoDataUrl?.length ?? 0,
     // La franja: cambia la imagen o cualquiera de sus ajustes y la tira se

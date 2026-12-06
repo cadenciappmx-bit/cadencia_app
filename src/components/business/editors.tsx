@@ -288,6 +288,16 @@ export function StepMarca({ b, up }: StepProps) {
   const [err, setErr] = useState("");
   const [selloErr, setSelloErr] = useState("");
   const setPrimary = (hex: string) => up({ brand: { ...b.brand, primary: hex, onPrimary: onColor(hex) } });
+  // ¿El color de la marca es uno de la fila, o se lo sacó de la rueda?
+  const enLaFila = [suggested, GIROS[b.giro].colors.primary, ...SWATCHES]
+    .filter(Boolean)
+    .some((c) => (c as string).toUpperCase() === b.brand.primary.toUpperCase());
+  const propio = !enLaFila;
+  // El color del sello puesto. "Automático" es no tener ninguno guardado.
+  const fondosSello = [b.brand.primary, b.brand.accent, "#FFFFFF", "#16233A", "#1C1C1C"]
+    .map((c) => c.toUpperCase())
+    .filter((c, i, xs) => xs.indexOf(c) === i);
+  const setFondoSello = (hex?: string) => up({ brand: { ...b.brand, selloFondo: hex } });
 
   const onSello = async (f?: File) => {
     if (!f) return;
@@ -361,8 +371,18 @@ export function StepMarca({ b, up }: StepProps) {
           {[GIROS[b.giro].colors.primary, ...SWATCHES.filter((s) => s !== GIROS[b.giro].colors.primary)].map((c) => (
             <Swatch key={c} color={c} selected={b.brand.primary.toUpperCase() === c.toUpperCase()} onClick={() => setPrimary(c)} />
           ))}
-          <label className="size-12 rounded-full border-2 border-dashed border-borde grid place-items-center cursor-pointer text-tinta-2" title="Otro color">
-            <IconPlus size={18} />
+          {/* El "otro color". Antes se quedaba siempre como un "+" con borde
+              punteado: elegías un color de la rueda, se aplicaba, y ninguna
+              bolita se veía elegida. Ahora, cuando el color no es de la fila,
+              esta misma bolita se pinta de ese color y lleva su palomita. */}
+          <label
+            className={`relative size-12 rounded-full grid place-items-center cursor-pointer ring-offset-2 ring-offset-crema ${
+              propio ? "ring-2 ring-noche" : "border-2 border-dashed border-borde text-tinta-2"
+            }`}
+            title={propio ? `Tu color ${b.brand.primary}` : "Otro color"}
+            style={propio ? { background: b.brand.primary, color: b.brand.onPrimary } : undefined}
+          >
+            {propio ? <IconCheck size={18} /> : <IconPlus size={18} />}
             <input type="color" value={b.brand.primary} onChange={(e) => setPrimary(e.target.value.toUpperCase())} className="sr-only" aria-label="Elegir otro color principal" />
           </label>
         </div>
@@ -440,6 +460,61 @@ export function StepMarca({ b, up }: StepProps) {
             para volver a los dibujos. Un PNG con fondo transparente se ve mejor.
           </p>
         )}
+
+        {/* El color del sello ya puesto.
+            Se calculaba solo a partir del color de la marca, y en un negocio
+            de fondo claro salía azul noche —el azul de cadencia, no el suyo—,
+            con el dibujo encima sin contraste. La cuenta no puede mirar un
+            logo; el dueño sí. */}
+        <h3 className="font-semibold text-[15px] mt-6">Color del sello ya puesto</h3>
+        <p className="text-tinta-2 text-sm mb-3">
+          El redondel de las visitas que ya sumó. Elige uno que haga contraste con tu sello.
+        </p>
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            onClick={() => setFondoSello(undefined)}
+            aria-pressed={!b.brand.selloFondo}
+            className={`h-12 px-4 rounded-full text-sm font-semibold ring-offset-2 ring-offset-crema border border-borde ${
+              !b.brand.selloFondo ? "ring-2 ring-noche bg-superficie-2" : "bg-superficie"
+            }`}
+          >
+            Automático
+          </button>
+          {fondosSello.map((c) => (
+            <Swatch
+              key={c}
+              color={c}
+              selected={(b.brand.selloFondo ?? "").toUpperCase() === c}
+              onClick={() => setFondoSello(c)}
+            />
+          ))}
+          <label
+            className={`relative size-12 rounded-full grid place-items-center cursor-pointer ring-offset-2 ring-offset-crema ${
+              b.brand.selloFondo && !fondosSello.includes(b.brand.selloFondo.toUpperCase())
+                ? "ring-2 ring-noche"
+                : "border-2 border-dashed border-borde text-tinta-2"
+            }`}
+            title="Otro color para el sello"
+            style={
+              b.brand.selloFondo && !fondosSello.includes(b.brand.selloFondo.toUpperCase())
+                ? { background: b.brand.selloFondo, color: onColor(b.brand.selloFondo) }
+                : undefined
+            }
+          >
+            {b.brand.selloFondo && !fondosSello.includes(b.brand.selloFondo.toUpperCase()) ? (
+              <IconCheck size={18} />
+            ) : (
+              <IconPlus size={18} />
+            )}
+            <input
+              type="color"
+              value={b.brand.selloFondo ?? b.brand.onPrimary}
+              onChange={(e) => setFondoSello(e.target.value.toUpperCase())}
+              className="sr-only"
+              aria-label="Elegir otro color para el sello ya puesto"
+            />
+          </label>
+        </div>
       </section>
 
       {/* El dibujo del premio, la celebración, la franja y las tres vistas:

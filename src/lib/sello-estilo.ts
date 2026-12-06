@@ -7,6 +7,10 @@
 
 import { claridadColor, conAlfa, mezclaColor } from "./color";
 
+/** Sobre este color, ¿qué tinta se lee? La misma regla de `onColor`, aquí para
+ *  no arrastrar `giros` (que trae las plantillas enteras) a la cartera. */
+const tintaSobre = (hex: string) => (claridadColor(hex) > 0.4 ? "#16233A" : "#FFFFFF");
+
 export interface Pinta {
   /** Relleno del sello ya puesto y del que falta. */
   fondoPuesto: string;
@@ -31,10 +35,34 @@ export function pintaSello(opciones: {
   conImagen: boolean;
   /** Qué tan clara es la tinta de esa imagen (0 a 1); null si no se sabe. */
   claridad: number | null;
+  /** El color que el negocio eligió para el sello puesto. Manda sobre todo
+   *  lo demás: lo eligió mirando su propio logo, que es más de lo que puede
+   *  hacer una cuenta de luminancia. */
+  fondoElegido?: string;
 }): Pinta {
-  const { marca, tinta, acento, conImagen } = opciones;
+  const { marca, tinta, acento, conImagen, fondoElegido } = opciones;
   const claridad = opciones.claridad ?? 0.3;
   const imagenClara = conImagen && claridad > 0.6;
+
+  if (fondoElegido) {
+    const sobre = tintaSobre(fondoElegido);
+    // Un sello casi del color del fondo del pase se perdería sin aro.
+    const seConfunde = Math.abs(claridadColor(fondoElegido) - claridadColor(marca)) < 0.12;
+    // Y la palomita, si el elegido es justo el color de acento, se perdería
+    // encima del sello: entonces se viste al revés.
+    const insignia = Math.abs(claridadColor(fondoElegido) - claridadColor(acento)) < 0.12 ? sobre : acento;
+    return {
+      fondoPuesto: fondoElegido,
+      aroPuesto: seConfunde ? acento : "none",
+      fondoPendiente: conAlfa(fondoElegido, 0.18),
+      aroPendiente: conAlfa(tinta, 0.34),
+      dibujoPuesto: sobre,
+      dibujoPendiente: conAlfa(tinta, 0.55),
+      insignia,
+      insigniaTinta: tintaSobre(insignia),
+      opacidadPendiente: 0.5,
+    };
+  }
 
   return {
     // Con imagen clara, moneda oscura con aro de acento; si no, moneda clara.

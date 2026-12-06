@@ -35,7 +35,7 @@ const AMBAR = "#E39B2E";
  *  Viaja en la dirección de las imágenes de Google: sin eso, Google y la CDN
  *  se quedan con las de antes (las guardamos un día, a propósito, porque casi
  *  nunca cambian). */
-export const VERSION_TIRA = 5;
+export const VERSION_TIRA = 6;
 
 /** Cuántos sellos lleva, cuántos faltan y qué decir debajo. */
 export function progreso(b: Business, c: Tarjeta) {
@@ -105,15 +105,18 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
       Math.round(66 * esc),
     ),
   );
-  // El sello es, en este orden: la imagen que subió para el sello, su logo, o
-  // el dibujo que eligió. Lo mismo en todos los lugares, puestos y pendientes.
-  const propia = b.brand?.selloDataUrl || b.brand?.logoDataUrl || "";
+  // El sello es la imagen que el negocio subió *para el sello*. Y si no subió
+  // ninguna, el dibujo que eligió —no su logo—. Antes caía al logo, y por eso
+  // alguien que elegía la taza o la huella seguía viendo su logotipo en la
+  // cartera y no entendía por qué.
+  const propia = b.brand?.selloDataUrl || "";
   const conFondo = propia ? !tieneAlfa(propia) : false; // un JPEG trae su fondo
   // Las mismas reglas que la tarjeta de la página y la vista previa: el fondo
   // del sello depende de qué tan clara sea la tinta del logo.
   const pinta = pintaSello({
     marca, tinta, acento,
     conImagen: Boolean(propia),
+    fondoElegido: b.brand?.selloFondo,
     claridad: propia ? claridadMarca(propia) : null,
   });
   const dibujo = selloDataUri(selloDe(b), marca);

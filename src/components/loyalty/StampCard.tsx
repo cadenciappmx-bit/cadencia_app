@@ -30,8 +30,11 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
   const ready = canRedeem(business, customer);
   const cols = columnasSello(goal);
   const sello = selloDe(business);
-  // La marca propia manda: su imagen del sello, si no su logo, si no el dibujo.
-  const selloImg = business.brand.selloDataUrl || business.brand.logoDataUrl || "";
+  // El sello es la imagen que el negocio subió *para el sello*. Y si no subió
+  // ninguna, el dibujo que eligió —no su logo—. Antes caía al logo, y por eso
+  // alguien que elegía la taza o la huella seguía viendo su logotipo en la
+  // cartera y no entendía por qué.
+  const selloImg = business.brand.selloDataUrl || "";
   // Los premios del camino: en su lugar va un regalo, y si ya se lo ganó y no
   // se lo han dado, el aro se pinta del color de acento.
   const premios = premiosDe(L);
@@ -44,6 +47,7 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
     tinta: business.brand.onPrimary,
     acento: business.brand.accent,
     conImagen: Boolean(selloImg),
+    fondoElegido: business.brand.selloFondo,
     claridad: useClaridad(selloImg || undefined),
   });
   // El dibujo de la última casilla y la imagen que va detrás de los sellos.

@@ -71,10 +71,15 @@ function TiraSellos({ datos, alto = 148 }: { datos: DatosPase; alto?: number }) 
   const tinta = b.brand.onPrimary;
   const acento = b.brand.accent;
 
-  const propia = b.brand.selloDataUrl || b.brand.logoDataUrl || "";
+  // El sello es la imagen que el negocio subió *para el sello*. Y si no subió
+  // ninguna, el dibujo que eligió —no su logo—. Antes caía al logo, y por eso
+  // alguien que elegía la taza o la huella seguía viendo su logotipo en la
+  // cartera y no entendía por qué.
+  const propia = b.brand.selloDataUrl || "";
   const pinta = pintaSello({
     marca, tinta, acento,
     conImagen: Boolean(propia),
+    fondoElegido: b.brand.selloFondo,
     claridad: useClaridad(propia || undefined),
   });
   const franja = franjaDe(b);
