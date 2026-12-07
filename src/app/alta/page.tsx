@@ -43,7 +43,7 @@ function zonaDeAqui(): string | undefined {
 }
 
 export default function AltaPage() {
-  const { ready, createBusiness, reclamarCodigo, session, authChecked } = useStore();
+  const { hydrated, createBusiness, reclamarCodigo, session, authChecked } = useStore();
   const [step, setStep] = useState(0);
   const [b, setB] = useState<Business | null>(null);
   const [created, setCreated] = useState<Business | null>(null);
@@ -137,7 +137,13 @@ export default function AltaPage() {
   const remaining = STEPS.slice(step).reduce((n, s) => n + s.min, 0);
   const current = STEPS[step];
 
-  if (!ready || (supabaseConfigured && !authChecked)) return <div className="flex-1" aria-busy="true" />;
+  // Antes esperaba a `ready`, y `ready` pide un negocio ya cargado. Quien
+  // acaba de registrarse no tiene ninguno: al llegar aquí desde el panel se
+  // encontraba la pantalla en blanco, y solo recargando se arreglaba —porque
+  // al recargar el store todavía no sabía que era dueño—. Esta pantalla no
+  // pinta datos de ningún negocio: construye uno nuevo. Con que el navegador
+  // haya arrancado y se sepa si hay sesión, basta.
+  if (!hydrated || (supabaseConfigured && !authChecked)) return <div className="flex-1" aria-busy="true" />;
 
   if (!codigoOk) {
     const revisar = async () => {

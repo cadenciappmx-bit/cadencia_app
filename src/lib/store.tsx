@@ -1831,7 +1831,15 @@ export function useStore() {
   const view = real ? r.view : s.demo.view;
   return {
     // Listo para pintar: en modo real, cuando ya cargaron los datos.
+    //
+    // Ojo con la diferencia entre esto y `hydrated`: `ready` exige que haya
+    // un negocio cargado, así que es falso para quien acaba de crear su
+    // cuenta y todavía no tiene ninguno. Una pantalla que no pinta datos de
+    // un negocio —el alta, sin ir más lejos— no debe esperar a esto o se
+    // queda en blanco para siempre.
     ready: hydrated && (!real || (!!view && !r.loading)),
+    /** El navegador ya tomó el control. No dice nada de los datos. */
+    hydrated,
     mode: r.mode,
     loading: real && r.loading,
     loadError: real ? r.error : null,
