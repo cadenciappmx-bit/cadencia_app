@@ -306,8 +306,9 @@ function Detalle({
       </div>
       {n.activo && (
         <p className="sm:col-span-2 text-sm text-tinta-2">
-          Al desactivar, la página de sus clientes deja de abrir y sus tarjetas dejan de actualizarse. Su dueño sigue
-          entrando a su panel y no se borra nada. Tampoco se le siguen generando cobros.
+          Al desactivar, el negocio deja de operar: no se puede sellar, ni canjear, ni inscribir clientes nuevos, y su
+          página deja de abrir. Su dueño sigue entrando a su panel y ve todo lo suyo, pero no puede usarlo. No se borra
+          nada, no se le generan cobros, y al reactivar sigue donde estaba.
         </p>
       )}
 
