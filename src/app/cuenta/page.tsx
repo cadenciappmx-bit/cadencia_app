@@ -72,6 +72,24 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
         return;
       }
     } else if (vista === "registro") {
+      // Ya no mandamos un correo de confirmación, así que esta es la única
+      // red que queda contra un correo que no existe: que su dominio tenga a
+      // dónde entregar. No atrapa un buzón mal escrito en un dominio bueno
+      // —para eso haría falta mandar el correo—, pero sí los inventados.
+      const dominioOk = await fetch("/api/correo-existe", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ correo: mail }),
+      })
+        .then((r) => r.json())
+        .then((r) => r?.ok !== false)
+        .catch(() => true);
+      if (!dominioOk) {
+        setBusy(false);
+        return setError(
+          "A ese correo no le llegan mensajes. Escribe uno donde sí los recibas: ahí te mandaremos el enlace si algún día olvidas tu contraseña.",
+        );
+      }
       // Crear cuenta también pide el código de cadencia: si no, cualquiera se
       // registra y la puerta del alta solo estorba al que sí fue invitado.
       // Si ya lo escribió al empezar su alta, no se le vuelve a pedir.
