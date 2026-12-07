@@ -17,6 +17,34 @@ const mes = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1).toISOString(
 const comoFecha = (s?: string | null) =>
   s ? new Date(s).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
+// Cuántos días faltan para una fecha. Se comparan días, no instantes: si no,
+// "mañana a las 11 p.m." y "mañana a las 7 a.m." dan cuentas distintas.
+function diasPara(fecha?: string | null): number | null {
+  if (!fecha) return null;
+  const [a, m, d] = fecha.slice(0, 10).split("-").map(Number);
+  if (!a || !m || !d) return null;
+  const hoy = new Date();
+  const ms = Date.UTC(a, m - 1, d) - Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  return Math.round(ms / 86_400_000);
+}
+
+/** Por qué un negocio todavía no paga, si es que no paga.
+ *
+ *  Son dos cosas distintas y conviene no mezclarlas: que la prueba siga
+ *  corriendo (`arranque` en el futuro) y que nunca se le haya puesto precio.
+ *  Un negocio puede estar en las dos, y entonces el día que acabe la prueba
+ *  tampoco se le va a cobrar nada: ese es el error que esta pantalla tiene
+ *  que cazar antes de que pase. */
+function porQueNoPaga(n: NegocioEnPlataforma) {
+  const dias = diasPara(n.arranque);
+  const enPrueba = dias !== null && dias > 0;
+  const sinPrecio = n.plan_centavos === 0;
+  if (!n.activo || (!enPrueba && !sinPrecio)) return null;
+  return { dias, enPrueba, sinPrecio, urgente: enPrueba && dias !== null && dias <= 2 };
+}
+
+const diasTexto = (d: number) => (d === 1 ? "falta 1 día" : `faltan ${d} días`);
+
 export default function PlataformaPage() {
   const { esAdmin, adminNegocios, adminGuardarNegocio, adminPago, adminNuevoCodigo, adminCodigos, adminAvisoExtra, mode } =
     useStore();
@@ -108,6 +136,36 @@ export default function PlataformaPage() {
         <Dato label="Por cobrar" valor={mxnC(porCobrar)} />
       </div>
 
+      {(() => {
+        const pendientes = negocios.map((n) => [n, porQueNoPaga(n)] as const).filter(([, p]) => p);
+        if (!pendientes.length) return null;
+        const urgen = pendientes.filter(([, p]) => p!.urgente).length;
+        return (
+          <section className={`mt-3 rounded-2xl p-4 text-[15px] ${urgen ? "bg-ambar-soft" : "tarjeta-honda"}`}>
+            <b>Todavía no pagan</b>
+            {urgen > 0 && <span className="font-semibold"> · {urgen} por vencer</span>}
+            <ul className="mt-2 space-y-1.5">
+              {pendientes.map(([n, p]) => (
+                <li key={n.id} className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-semibold">{n.nombre}</span>
+                  {p!.enPrueba && (
+                    <span className={p!.urgente ? "font-semibold" : "text-tinta-2"}>
+                      en prueba hasta el {comoFecha(n.arranque)} ({diasTexto(p!.dias!)})
+                    </span>
+                  )}
+                  {p!.enPrueba && p!.sinPrecio && <span className="text-tinta-2">·</span>}
+                  {p!.sinPrecio && (
+                    <span className="text-tinta-2">
+                      sin precio{p!.enPrueba ? ": al terminar tampoco se le va a cobrar" : ": no se le genera cobro"}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })()}
+
       {atrasados.length > 0 && (
         <div className="mt-3 rounded-2xl bg-alerta-soft text-alerta p-4 text-[15px]">
           <b>
@@ -168,6 +226,15 @@ export default function PlataformaPage() {
                   <div className="font-semibold flex items-center gap-2">
                     {n.nombre}
                     {!n.activo && <span className="text-xs font-semibold rounded-full bg-alerta-soft text-alerta px-2 py-0.5">Desactivado</span>}
+                    {(() => {
+                      const d = diasPara(n.arranque);
+                      if (!n.activo || d === null || d <= 0) return null;
+                      return (
+                        <span className={`text-xs font-semibold rounded-full px-2 py-0.5 ${d <= 2 ? "bg-ambar text-noche" : "bg-ambar-soft text-tinta"}`}>
+                          Prueba · {diasTexto(d)}
+                        </span>
+                      );
+                    })()}
                     {n.activo && n.pagado_este_mes && (
                       <span className="text-xs font-semibold rounded-full bg-exito text-white px-2 py-0.5 inline-flex items-center gap-1">
                         <IconCheck size={12} /> Pagó
@@ -274,6 +341,22 @@ function Detalle({
       <label className="block">
         <span className="block text-sm font-semibold mb-1">Desde cuándo paga</span>
         <input type="date" value={arranque} onChange={(e) => setArranque(e.target.value)} className="input" />
+        {/* Antes de esta fecha no se le genera ni un cobro, así que es
+            también la fecha en la que se le acaba la prueba. Los atajos son
+            para no andar contando días en el calendario. */}
+        <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-tinta-2">
+          Prueba de
+          {[7, 14, 30].map((d) => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => setArranque(new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10))}
+              className="h-8 px-2.5 rounded-full border border-borde font-semibold text-tinta hover:bg-superficie-2"
+            >
+              {d} días
+            </button>
+          ))}
+        </span>
       </label>
       <label className="block">
         <span className="block text-sm font-semibold mb-1">Notas</span>
