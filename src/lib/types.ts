@@ -241,6 +241,9 @@ export interface NegocioEnPlataforma {
   dueno?: string | null;
   clientes: number;
   visitas30: number;
+  /** Las de 400 días: es lo que el panel del dueño se trae al abrir, y de
+   *  ahí sale el aviso de cuándo un negocio empieza a pesar. */
+  visitas400: number;
   ultima_visita?: string | null;
   pagado_este_mes: boolean;
   // Lo que debe hoy: la suma de sus meses sin saldar, cuántos son y desde

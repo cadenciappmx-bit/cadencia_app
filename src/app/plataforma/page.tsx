@@ -45,6 +45,16 @@ function porQueNoPaga(n: NegocioEnPlataforma) {
 
 const diasTexto = (d: number) => (d === 1 ? "falta 1 día" : `faltan ${d} días`);
 
+// Cuándo un negocio empieza a pesarle al panel de su dueño.
+//
+// El panel se trae los clientes y las visitas de 400 días (Análisis ofrece
+// "año" y "todo", así que la ventana larga hace falta). Está bien traído
+// —desde que pagina, viene completo— pero a partir de unas diez mil visitas
+// se nota al abrir. Se avisa antes, a las siete mil, para que haya tiempo de
+// hacer el cambio con calma y con un negocio real donde medirlo.
+const PESA = 7000;
+const pesado = (n: NegocioEnPlataforma) => Math.max(n.visitas400 ?? 0, n.clientes) >= PESA;
+
 export default function PlataformaPage() {
   const { esAdmin, adminNegocios, adminGuardarNegocio, adminPago, adminNuevoCodigo, adminCodigos, adminAvisoExtra, mode } =
     useStore();
@@ -165,6 +175,27 @@ export default function PlataformaPage() {
           </section>
         );
       })()}
+
+      {negocios.some(pesado) && (
+        <section className="mt-3 rounded-2xl bg-ambar-soft p-4 text-[15px]">
+          <b>El panel va a empezar a tardar</b>
+          <ul className="mt-2 space-y-1">
+            {negocios.filter(pesado).map((n) => (
+              <li key={n.id}>
+                <span className="font-semibold">{n.nombre}</span>{" "}
+                <span className="text-tinta-2">
+                  {(n.visitas400 ?? 0).toLocaleString("es-MX")} visitas y {n.clientes.toLocaleString("es-MX")} clientes:
+                  su dueño se los trae todos cada vez que abre el panel.
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-tinta-2 mt-2">
+            Toca mover la búsqueda y los totales al servidor. No es urgente el día que aparece este aviso, pero sí
+            antes de que lleguen a diez mil.
+          </p>
+        </section>
+      )}
 
       {atrasados.length > 0 && (
         <div className="mt-3 rounded-2xl bg-alerta-soft text-alerta p-4 text-[15px]">
