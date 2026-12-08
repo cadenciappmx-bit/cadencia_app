@@ -102,10 +102,37 @@ const toContact = (r: Row): ContactLog => ({
 
 const toTap = (r: Row): TapEvent => ({ businessId: r.negocio_id, at: r.en, button: r.boton });
 
-async function all<T>(q: PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
-  const { data, error } = await q;
-  if (error) throw new Error(error.message);
-  return data ?? [];
+type Respuesta<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+
+/** El tope que PostgREST le pone a cualquier consulta de este proyecto. */
+const PAGINA = 1000;
+/** Un freno por si algo se desbocara: antes datos de menos que un navegador
+ *  pidiendo páginas para siempre. */
+const TOPE = 100_000;
+
+/** Trae *todas* las filas, no las primeras mil.
+ *
+ *  PostgREST corta toda consulta en `max_rows` —mil en este proyecto— y no
+ *  avisa: devuelve mil filas con un 200 limpio. Pedir "todos los clientes"
+ *  sin paginar es, a partir de ahí, pedir "mil clientes cualesquiera". Y como
+ *  el escáner busca en esa lista, el cliente 1001 dejaría de existir para la
+ *  caja aunque su tarjeta estuviera perfecta en la base.
+ *
+ *  Cada página se arma de nuevo (de ahí la función y no la consulta ya hecha)
+ *  porque una consulta de supabase-js se ejecuta una sola vez. Y cada
+ *  consulta que pagina necesita un orden total y estable —por eso todas
+ *  llevan `id` al final—: sin él, dos páginas pueden repetir una fila y
+ *  saltarse otra. */
+async function todas<T>(pide: (desde: number, hasta: number) => Respuesta<T>): Promise<T[]> {
+  const filas: T[] = [];
+  for (let desde = 0; desde < TOPE; desde += PAGINA) {
+    const { data, error } = await pide(desde, desde + PAGINA - 1);
+    if (error) throw new Error(error.message);
+    const pagina = data ?? [];
+    filas.push(...pagina);
+    if (pagina.length < PAGINA) break;
+  }
+  return filas;
 }
 
 // Todo lo de los negocios del dueño que inició sesión (RLS filtra lo demás).
@@ -113,17 +140,20 @@ export async function loadOwnerData(activeId?: string): Promise<FullDB> {
   const sb = supabase();
   const since = new Date(Date.now() - 400 * 86_400_000).toISOString();
   const [negocios, personal, clientes, visitas, canjes, paquetes, opiniones, contactos, toques, sucursales, miembros] = await Promise.all([
-    all<Row>(sb.from("negocios").select("*").order("creado_en")),
-    all<Row>(sb.from("personal").select("id, negocio_id, nombre, activo, sucursal_id").eq("activo", true).order("creado_en")),
-    all<Row>(sb.from("clientes").select("*")),
-    all<Row>(sb.from("visitas").select("*").gte("en", since).order("en")),
-    all<Row>(sb.from("canjes").select("*").gte("en", since)),
-    all<Row>(sb.from("paquetes_cliente").select("*")),
-    all<Row>(sb.from("opiniones").select("*").gte("en", since)),
-    all<Row>(sb.from("contactos").select("*").gte("en", since)),
-    all<Row>(sb.from("toques").select("*").gte("en", new Date(Date.now() - 31 * 86_400_000).toISOString())),
-    all<Row>(sb.from("sucursales").select("*").order("creada_en")),
-    all<Row>(sb.from("miembros").select("negocio_id, rol, sucursal_id")),
+    todas<Row>((d, h) => sb.from("negocios").select("*").order("creado_en").order("id").range(d, h)),
+    todas<Row>((d, h) => sb.from("personal").select("id, negocio_id, nombre, activo, sucursal_id").eq("activo", true).order("creado_en").order("id").range(d, h)),
+    todas<Row>((d, h) => sb.from("clientes").select("*").order("inscrito_en").order("id").range(d, h)),
+    todas<Row>((d, h) => sb.from("visitas").select("*").gte("en", since).order("en").order("id").range(d, h)),
+    todas<Row>((d, h) => sb.from("canjes").select("*").gte("en", since).order("en").order("id").range(d, h)),
+    todas<Row>((d, h) => sb.from("paquetes_cliente").select("*").order("id").range(d, h)),
+    todas<Row>((d, h) => sb.from("opiniones").select("*").gte("en", since).order("en").order("id").range(d, h)),
+    todas<Row>((d, h) => sb.from("contactos").select("*").gte("en", since).order("en").order("id").range(d, h)),
+    todas<Row>((d, h) => sb.from("toques").select("*").gte("en", new Date(Date.now() - 31 * 86_400_000).toISOString()).order("en").order("id").range(d, h)),
+    todas<Row>((d, h) => sb.from("sucursales").select("*").order("creada_en").order("id").range(d, h)),
+    // `miembros` no tiene `id`: su llave son las dos columnas, y con las dos
+    // el orden sí es total. `user_id` no se pide pero se puede ordenar por
+    // ella, que `authenticated` la tiene concedida.
+    todas<Row>((d, h) => sb.from("miembros").select("negocio_id, rol, sucursal_id").order("negocio_id").order("user_id").range(d, h)),
   ]);
   const businesses = negocios.map((n) => {
     // El rol y la sucursal de quien está mirando: las reglas de la base solo
