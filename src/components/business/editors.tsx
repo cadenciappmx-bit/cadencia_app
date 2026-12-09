@@ -1014,6 +1014,21 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
         <section className="grid sm:grid-cols-2 gap-5">
           <Field label={`${unidadPlural(L.unidad).replace(/^./, (c) => c.toUpperCase())} para el premio`} error={errors.goal} htmlFor="f-goal">
             <NumField id="f-goal" value={L.goal} min={2} onChange={(n) => setL({ goal: Math.round(n) })} />
+            {/* La meta es "cuántas paga", no "en cuál se la regalan", y eso se
+                entiende al revés con una facilidad pasmosa: la última casilla
+                lleva el dibujo del premio, así que parece que esa es la
+                gratis. Lo de abajo dice en voz alta lo que el número hace,
+                con los valores de verdad, en el momento de escribirlo. */}
+            <p className="text-tinta-2 text-sm mt-1.5">
+              Paga <b>{L.goal}</b> y el premio cae en <b>{L.goal + 1}</b>
+              {L.reward.trim() ? <>: «{L.reward.trim()}»</> : null}.
+              {L.goal > 2 && (
+                <>
+                  {" "}
+                  ¿Lo quieres en {L.goal}? Pon la meta en <b>{L.goal - 1}</b>.
+                </>
+              )}
+            </p>
           </Field>
           <Field label="Cada visita suma 1…" hint="Cómo se llama en la tarjeta: sello, corte, lavado…" error={errors.unidad} htmlFor="f-uni">
             <input
