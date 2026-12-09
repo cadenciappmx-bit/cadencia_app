@@ -239,6 +239,8 @@ export interface NegocioEnPlataforma {
   creado_en: string;
   notas?: string | null;
   dueno?: string | null;
+  /** El correo con el que entra el dueño. Es con el que hay que hablarle. */
+  correo?: string | null;
   clientes: number;
   visitas30: number;
   /** Las de 400 días: es lo que el panel del dueño se trae al abrir, y de

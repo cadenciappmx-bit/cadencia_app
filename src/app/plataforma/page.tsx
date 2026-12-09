@@ -8,12 +8,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { PageTitle } from "@/components/panel/bits";
-import { IconCheck } from "@/components/ui/icons";
 import { mxnC } from "@/lib/loyalty";
 import { relDays } from "@/lib/analytics";
 import type { CobroEnPlataforma, NegocioEnPlataforma } from "@/lib/types";
 
-const mes = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10);
 const comoFecha = (s?: string | null) =>
   s ? new Date(s).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
@@ -28,22 +26,37 @@ function diasPara(fecha?: string | null): number | null {
   return Math.round(ms / 86_400_000);
 }
 
-/** Por qué un negocio todavía no paga, si es que no paga.
+const diasTexto = (d: number) => (d === 1 ? "falta 1 día" : `faltan ${d} días`);
+
+/** En qué está cada negocio, en una palabra.
  *
- *  Son dos cosas distintas y conviene no mezclarlas: que la prueba siga
- *  corriendo (`arranque` en el futuro) y que nunca se le haya puesto precio.
- *  Un negocio puede estar en las dos, y entonces el día que acabe la prueba
- *  tampoco se le va a cobrar nada: ese es el error que esta pantalla tiene
- *  que cazar antes de que pase. */
-function porQueNoPaga(n: NegocioEnPlataforma) {
+ *  Antes esto estaba repartido entre cuatro insignias, dos avisos de arriba y
+ *  una pantalla que había que abrir. El dueño de la plataforma no quiere
+ *  deducir: quiere mirar y saber. Así que cada negocio tiene un estado y uno
+ *  solo, por orden de lo que hay que atender primero. */
+function estadoDe(n: NegocioEnPlataforma) {
   const dias = diasPara(n.arranque);
-  const enPrueba = dias !== null && dias > 0;
-  const sinPrecio = n.plan_centavos === 0;
-  if (!n.activo || (!enPrueba && !sinPrecio)) return null;
-  return { dias, enPrueba, sinPrecio, urgente: enPrueba && dias !== null && dias <= 2 };
+  if (!n.activo) return { id: "pausado", texto: "Pausado", tono: "bg-alerta-soft text-alerta", orden: 1 };
+  if (n.vencido) return { id: "vencido", texto: `Debe ${mxnC(n.debe_centavos)}`, tono: "bg-alerta text-white", orden: 0 };
+  if (dias !== null && dias > 0)
+    return {
+      id: "prueba",
+      texto: `Prueba · ${diasTexto(dias)}`,
+      tono: dias <= 2 ? "bg-ambar text-noche" : "bg-ambar-soft text-tinta",
+      orden: dias <= 2 ? 2 : 4,
+    };
+  if (n.plan_centavos === 0) return { id: "sin-precio", texto: "Sin precio", tono: "bg-ambar-soft text-tinta", orden: 3 };
+  if (n.debe_centavos > 0) return { id: "por-cobrar", texto: `Por cobrar ${mxnC(n.debe_centavos)}`, tono: "bg-ambar-soft text-tinta", orden: 3 };
+  if (n.pagado_este_mes) return { id: "pagado", texto: "Pagado", tono: "bg-exito text-white", orden: 6 };
+  return { id: "al-dia", texto: "Al día", tono: "bg-superficie-2 text-tinta-2", orden: 5 };
 }
 
-const diasTexto = (d: number) => (d === 1 ? "falta 1 día" : `faltan ${d} días`);
+/** Qué tan arriba va en la lista: primero lo que hay que atender. */
+const ordenDe = (n: NegocioEnPlataforma) => estadoDe(n).orden;
+
+/** El día de cobro, dicho como lo diría una persona. */
+const diaDeCobro = (n: NegocioEnPlataforma) =>
+  n.plan_centavos === 0 ? "sin precio" : `${mxnC(n.plan_centavos)} · día ${n.cobro_dia} de cada mes`;
 
 // Cuándo un negocio empieza a pesarle al panel de su dueño.
 //
@@ -56,7 +69,7 @@ const PESA = 7000;
 const pesado = (n: NegocioEnPlataforma) => Math.max(n.visitas400 ?? 0, n.clientes) >= PESA;
 
 export default function PlataformaPage() {
-  const { esAdmin, adminNegocios, adminGuardarNegocio, adminPago, adminNuevoCodigo, adminCodigos, adminAvisoExtra, mode } =
+  const { esAdmin, adminNegocios, adminGuardarNegocio, adminNuevoCodigo, adminCodigos, adminAvisoExtra, mode } =
     useStore();
   const [admin, setAdmin] = useState<boolean | null>(null);
   const [negocios, setNegocios] = useState<NegocioEnPlataforma[]>([]);
@@ -64,7 +77,6 @@ export default function PlataformaPage() {
   const [codigos, setCodigos] = useState<Awaited<ReturnType<typeof adminCodigos>>>([]);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
-  const [ahora] = useState(() => Date.now());
 
   const recargar = useCallback(async () => {
     setNegocios(await adminNegocios());
@@ -118,20 +130,12 @@ export default function PlataformaPage() {
     setAviso(r.ok ? `Listo: ${n.nombre} puede mandar un aviso extra (12 horas o hasta que lo use).` : r.motivo ?? "No se pudo.");
   };
 
-  const marcarPagado = async (n: NegocioEnPlataforma) => {
-    const r = await adminPago(n.id, mes(new Date(ahora)), n.plan_centavos);
-    if (!r.ok) return setAviso(r.motivo ?? "No se pudo anotar el pago.");
-    setAviso("");
-    recargar();
-  };
-
   const activos = negocios.filter((n) => n.activo);
   const pagaron = activos.filter((n) => n.pagado_este_mes);
   const cobrado = pagaron.reduce((s, n) => s + n.plan_centavos, 0);
   // Lo que se debe, no lo que falta de este mes: un negocio puede deber tres
   // meses, y sumarlo como uno solo es engañarse en el dato que más importa.
   const porCobrar = activos.reduce((s, n) => s + n.debe_centavos, 0);
-  const atrasados = negocios.filter((n) => n.vencido);
 
   return (
     <div className="px-5 pt-5 pb-10 max-w-3xl mx-auto">
@@ -145,36 +149,6 @@ export default function PlataformaPage() {
         <Dato label="Cobrado" valor={mxnC(cobrado)} />
         <Dato label="Por cobrar" valor={mxnC(porCobrar)} />
       </div>
-
-      {(() => {
-        const pendientes = negocios.map((n) => [n, porQueNoPaga(n)] as const).filter(([, p]) => p);
-        if (!pendientes.length) return null;
-        const urgen = pendientes.filter(([, p]) => p!.urgente).length;
-        return (
-          <section className={`mt-3 rounded-2xl p-4 text-[15px] ${urgen ? "bg-ambar-soft" : "tarjeta-honda"}`}>
-            <b>Todavía no pagan</b>
-            {urgen > 0 && <span className="font-semibold"> · {urgen} por vencer</span>}
-            <ul className="mt-2 space-y-1.5">
-              {pendientes.map(([n, p]) => (
-                <li key={n.id} className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-semibold">{n.nombre}</span>
-                  {p!.enPrueba && (
-                    <span className={p!.urgente ? "font-semibold" : "text-tinta-2"}>
-                      en prueba hasta el {comoFecha(n.arranque)} ({diasTexto(p!.dias!)})
-                    </span>
-                  )}
-                  {p!.enPrueba && p!.sinPrecio && <span className="text-tinta-2">·</span>}
-                  {p!.sinPrecio && (
-                    <span className="text-tinta-2">
-                      sin precio{p!.enPrueba ? ": al terminar tampoco se le va a cobrar" : ": no se le genera cobro"}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })()}
 
       {negocios.some(pesado) && (
         <section className="mt-3 rounded-2xl bg-ambar-soft p-4 text-[15px]">
@@ -195,18 +169,6 @@ export default function PlataformaPage() {
             antes de que lleguen a diez mil.
           </p>
         </section>
-      )}
-
-      {atrasados.length > 0 && (
-        <div className="mt-3 rounded-2xl bg-alerta-soft text-alerta p-4 text-[15px]">
-          <b>
-            {atrasados.length} {atrasados.length === 1 ? "negocio va atrasado" : "negocios van atrasados"}:
-          </b>{" "}
-          {atrasados
-            .map((n) => `${n.nombre} (${n.meses_debiendo} ${n.meses_debiendo === 1 ? "mes" : "meses"}, ${mxnC(n.debe_centavos)})`)
-            .join(" · ")}
-          .
-        </div>
       )}
 
       {/* Código de alta */}
@@ -246,78 +208,73 @@ export default function PlataformaPage() {
         )}
       </section>
 
-      {/* Los negocios */}
+      {/* Los negocios.
+          Un renglón por negocio y todo lo que hace falta saber en él: en qué
+          está, con qué correo entra, cuánto y cuándo paga. Un solo botón, que
+          abre lo demás. Antes eran tres por renglón y el correo no salía. */}
       <section className="mt-8">
         <h2 className="titulo-seccion mb-2">Negocios</h2>
-        <ul className="space-y-3">
-          {negocios.map((n) => (
-            <li key={n.id} className={`rounded-3xl border p-4 bg-superficie ${n.activo ? "border-borde" : "border-alerta/25 bg-alerta-soft"}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-semibold flex items-center gap-2">
-                    {n.nombre}
-                    {!n.activo && <span className="text-xs font-semibold rounded-full bg-alerta-soft text-alerta px-2 py-0.5">Desactivado</span>}
-                    {(() => {
-                      const d = diasPara(n.arranque);
-                      if (!n.activo || d === null || d <= 0) return null;
-                      return (
-                        <span className={`text-xs font-semibold rounded-full px-2 py-0.5 ${d <= 2 ? "bg-ambar text-noche" : "bg-ambar-soft text-tinta"}`}>
-                          Prueba · {diasTexto(d)}
-                        </span>
-                      );
-                    })()}
-                    {n.activo && n.pagado_este_mes && (
-                      <span className="text-xs font-semibold rounded-full bg-exito text-white px-2 py-0.5 inline-flex items-center gap-1">
-                        <IconCheck size={12} /> Pagó
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-sm text-tinta-2">
-                    /{n.slug} · desde {comoFecha(n.arranque)} · {n.dueno ?? "sin dueño"}
-                  </div>
-                  <div className="text-sm text-tinta-2 mt-0.5">
-                    {n.clientes} {n.clientes === 1 ? "cliente" : "clientes"} · {n.visitas30} visitas en 30 días ·{" "}
-                    {n.ultima_visita ? `última ${relDays(new Date(n.ultima_visita))}` : "sin visitas"}
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="font-semibold tabular">{n.plan_centavos ? mxnC(n.plan_centavos) : "sin precio"}</div>
-                  <div className="text-sm text-tinta-2">al mes · día {n.cobro_dia}</div>
-                  {n.debe_centavos > 0 && (
-                    <div className={`text-sm font-semibold mt-1 ${n.vencido ? "text-alerta" : "text-tinta-2"}`}>
-                      debe {mxnC(n.debe_centavos)}
-                      <span className="block font-normal">
-                        {n.meses_debiendo} {n.meses_debiendo === 1 ? "mes" : "meses"}
-                        {n.debe_desde ? ` · desde el ${comoFecha(n.debe_desde)}` : ""}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2 mt-3">
-                {n.activo && !n.pagado_este_mes && n.plan_centavos > 0 && (
-                  <button onClick={() => marcarPagado(n)} className="boton boton-principal h-10 px-4 text-sm">
-                    Marcar pagado este mes
-                  </button>
-                )}
-                <button
-                  onClick={() => setAbierto(abierto === n.id ? null : n.id)}
-                  className="boton boton-suave h-10 px-4 text-sm"
-                >
-                  {abierto === n.id ? "Cerrar" : "Cobro y estado"}
-                </button>
-                <Link href={`/l/${n.slug}`} target="_blank" className="boton boton-suave h-10 px-4 text-sm">
-                  Ver su página
-                </Link>
-              </div>
-
-              {abierto === n.id && <Detalle n={n} guardar={guardar} extra={avisoExtra} alCambiar={recargar} />}
-            </li>
-          ))}
+        <ul className="space-y-2.5">
+          {/* Primero lo que hay que atender: lo que deben, lo pausado, las
+              pruebas que se acaban. Lo que está en paz, hasta abajo. */}
+          {[...negocios]
+            .sort((a, b) => ordenDe(a) - ordenDe(b) || a.nombre.localeCompare(b.nombre))
+            .map((n) => (
+              <FilaNegocio
+                key={n.id}
+                n={n}
+                abierto={abierto === n.id}
+                onAbrir={() => setAbierto(abierto === n.id ? null : n.id)}
+              >
+                {abierto === n.id && <Detalle n={n} guardar={guardar} extra={avisoExtra} alCambiar={recargar} />}
+              </FilaNegocio>
+            ))}
         </ul>
       </section>
     </div>
+  );
+}
+
+/** Un negocio en la lista. Vive aparte para poder verlo sin tener que entrar
+ *  al tablero con una cuenta de administrador. */
+function FilaNegocio({
+  n,
+  abierto,
+  onAbrir,
+  children,
+}: {
+  n: NegocioEnPlataforma;
+  abierto: boolean;
+  onAbrir: () => void;
+  children?: React.ReactNode;
+}) {
+  const e = estadoDe(n);
+  return (
+    <li className="tarjeta p-4">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <a href={`/l/${n.slug}`} target="_blank" rel="noreferrer" className="font-semibold hover:underline truncate">
+              {n.nombre}
+            </a>
+            <span className={`text-xs font-semibold rounded-full px-2 py-0.5 shrink-0 ${e.tono}`}>{e.texto}</span>
+          </div>
+          {/* El correo es lo que más se busca aquí: con él se le habla, se le
+              reconoce la cuenta y se le recupera la contraseña. */}
+          <a href={`mailto:${n.correo ?? ""}`} className="block text-[15px] text-tinta hover:underline truncate mt-0.5">
+            {n.correo ?? "sin correo"}
+          </a>
+          <div className="text-sm text-tinta-2 mt-0.5">
+            {diaDeCobro(n)} · {n.clientes} {n.clientes === 1 ? "cliente" : "clientes"}
+            {n.visitas30 > 0 ? ` · ${n.visitas30} visitas en 30 días` : " · sin movimiento"}
+          </div>
+        </div>
+        <button onClick={onAbrir} className="boton boton-suave h-10 px-4 text-sm shrink-0">
+          {abierto ? "Cerrar" : "Abrir"}
+        </button>
+      </div>
+      {children}
+    </li>
   );
 }
 
