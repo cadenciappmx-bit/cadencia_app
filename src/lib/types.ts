@@ -254,6 +254,10 @@ export interface NegocioEnPlataforma {
   meses_debiendo: number;
   debe_desde?: string | null;
   vencido: boolean;
+  /** El mes que toca saldar: el más viejo sin pagar. Nulo si está al día. */
+  mes_por_cobrar?: string | null;
+  /** La fecha del próximo pago: la del mes que debe, o la del mes que sigue. */
+  proximo_cobro?: string | null;
   ultimo_pago?: { periodo: string; monto_centavos: number; pagado_en: string } | null;
   meses_pagados: number;
 }

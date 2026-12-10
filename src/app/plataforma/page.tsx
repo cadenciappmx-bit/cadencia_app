@@ -1,8 +1,12 @@
 "use client";
 
 // El tablero de cadencia: lo que ve el dueño de la plataforma, no el de un
-// local. Quién está dado de alta, desde cuándo, cuánto paga, quién ya pagó
-// este mes y quién no. Y de aquí salen los códigos de alta.
+// local. Una hoja de cálculo con un renglón por negocio: cuánto paga, desde
+// cuándo, cuándo es su próximo pago y un botón para decir que ya pagó.
+//
+// Lo que cambió respecto de antes: no hay que configurar para poder cobrar.
+// El día del mes ya no se escribe —es el día en que empezó a pagar— y el
+// precio y la fecha se corrigen en el renglón mismo, sin abrir nada.
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -12,8 +16,19 @@ import { mxnC } from "@/lib/loyalty";
 import { relDays } from "@/lib/analytics";
 import type { CobroEnPlataforma, NegocioEnPlataforma } from "@/lib/types";
 
+const HOY_ANO = new Date().getFullYear();
+
 const comoFecha = (s?: string | null) =>
   s ? new Date(s).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }) : "—";
+
+/** "5 feb", y con año solo cuando no es este. Es para que el renglón quepa. */
+function fechaCorta(s?: string | null): string {
+  if (!s) return "—";
+  const [a, m, d] = s.slice(0, 10).split("-").map(Number);
+  if (!a || !m || !d) return "—";
+  const f = new Date(a, m - 1, d);
+  return f.toLocaleDateString("es-MX", { day: "numeric", month: "short", ...(a === HOY_ANO ? {} : { year: "numeric" }) });
+}
 
 // Cuántos días faltan para una fecha. Se comparan días, no instantes: si no,
 // "mañana a las 11 p.m." y "mañana a las 7 a.m." dan cuentas distintas.
@@ -28,35 +43,41 @@ function diasPara(fecha?: string | null): number | null {
 
 const diasTexto = (d: number) => (d === 1 ? "falta 1 día" : `faltan ${d} días`);
 
-/** En qué está cada negocio, en una palabra.
- *
- *  Antes esto estaba repartido entre cuatro insignias, dos avisos de arriba y
- *  una pantalla que había que abrir. El dueño de la plataforma no quiere
- *  deducir: quiere mirar y saber. Así que cada negocio tiene un estado y uno
- *  solo, por orden de lo que hay que atender primero. */
+/** Lo que hay que atender de un negocio, en una palabra. Vacío si no hay
+ *  nada: estar al corriente no necesita insignia, y una insignia en cada
+ *  renglón es lo mismo que ninguna. */
 function estadoDe(n: NegocioEnPlataforma) {
   const dias = diasPara(n.arranque);
-  if (!n.activo) return { id: "pausado", texto: "Pausado", tono: "bg-alerta-soft text-alerta", orden: 1 };
-  if (n.vencido) return { id: "vencido", texto: `Debe ${mxnC(n.debe_centavos)}`, tono: "bg-alerta text-white", orden: 0 };
+  if (!n.activo) return { texto: "Pausado", tono: "bg-alerta-soft text-alerta", orden: 1 };
+  if (n.vencido) return { texto: `Debe ${mxnC(n.debe_centavos)}`, tono: "bg-alerta text-white", orden: 0 };
   if (dias !== null && dias > 0)
     return {
-      id: "prueba",
       texto: `Prueba · ${diasTexto(dias)}`,
       tono: dias <= 2 ? "bg-ambar text-noche" : "bg-ambar-soft text-tinta",
       orden: dias <= 2 ? 2 : 4,
     };
-  if (n.plan_centavos === 0) return { id: "sin-precio", texto: "Sin precio", tono: "bg-ambar-soft text-tinta", orden: 3 };
-  if (n.debe_centavos > 0) return { id: "por-cobrar", texto: `Por cobrar ${mxnC(n.debe_centavos)}`, tono: "bg-ambar-soft text-tinta", orden: 3 };
-  if (n.pagado_este_mes) return { id: "pagado", texto: "Pagado", tono: "bg-exito text-white", orden: 6 };
-  return { id: "al-dia", texto: "Al día", tono: "bg-superficie-2 text-tinta-2", orden: 5 };
+  if (n.plan_centavos === 0) return { texto: "Sin precio", tono: "bg-ambar-soft text-tinta", orden: 3 };
+  if (debeAlgo(n)) return { texto: "Por cobrar", tono: "bg-ambar-soft text-tinta", orden: 3 };
+  return { texto: "", tono: "", orden: 6 };
 }
 
 /** Qué tan arriba va en la lista: primero lo que hay que atender. */
 const ordenDe = (n: NegocioEnPlataforma) => estadoDe(n).orden;
 
-/** El día de cobro, dicho como lo diría una persona. */
-const diaDeCobro = (n: NegocioEnPlataforma) =>
-  n.plan_centavos === 0 ? "sin precio" : `${mxnC(n.plan_centavos)} · día ${n.cobro_dia} de cada mes`;
+/** Si le falta algún mes por pagar.
+ *
+ *  `mes_por_cobrar` lo manda la base; mientras una base vieja no lo traiga,
+ *  se cae al dato de antes para no marcar a todos como pagados. */
+const debeAlgo = (n: NegocioEnPlataforma) =>
+  n.mes_por_cobrar === undefined ? !n.pagado_este_mes : Boolean(n.mes_por_cobrar);
+
+/** El mes que saldaría el botón de "pagó": el que debe, o este si está al
+ *  corriente y le pagó por adelantado. */
+const mesASaldar = (n: NegocioEnPlataforma) => {
+  if (n.mes_por_cobrar) return n.mes_por_cobrar.slice(0, 10);
+  const h = new Date(); // el mes de aquí, no el de Greenwich
+  return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, "0")}-01`;
+};
 
 // Cuándo un negocio empieza a pesarle al panel de su dueño.
 //
@@ -68,8 +89,12 @@ const diaDeCobro = (n: NegocioEnPlataforma) =>
 const PESA = 7000;
 const pesado = (n: NegocioEnPlataforma) => Math.max(n.visitas400 ?? 0, n.clientes) >= PESA;
 
+// Las cinco columnas de la hoja. En una sola constante para que el encabezado
+// y los renglones no se desalineen al tocar uno y olvidar el otro.
+const COLS = "md:grid-cols-[minmax(0,1fr)_80px_142px_128px_124px]";
+
 export default function PlataformaPage() {
-  const { esAdmin, adminNegocios, adminGuardarNegocio, adminNuevoCodigo, adminCodigos, adminAvisoExtra, mode } =
+  const { esAdmin, adminNegocios, adminGuardarNegocio, adminNuevoCodigo, adminCodigos, adminAvisoExtra, adminPago, adminBorrarPago, mode } =
     useStore();
   const [admin, setAdmin] = useState<boolean | null>(null);
   const [negocios, setNegocios] = useState<NegocioEnPlataforma[]>([]);
@@ -77,6 +102,7 @@ export default function PlataformaPage() {
   const [codigos, setCodigos] = useState<Awaited<ReturnType<typeof adminCodigos>>>([]);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
+  const [ocupado, setOcupado] = useState("");
 
   const recargar = useCallback(async () => {
     setNegocios(await adminNegocios());
@@ -123,6 +149,25 @@ export default function PlataformaPage() {
     recargar();
   };
 
+  // Anotar el pago sin preguntar nada: ya se sabe qué mes toca y cuánto. El
+  // método de pago se anota, si hace falta, en el estado de cuenta.
+  const pagar = async (n: NegocioEnPlataforma) => {
+    setOcupado(n.id);
+    await adminPago(n.id, mesASaldar(n), n.plan_centavos);
+    setOcupado("");
+    recargar();
+  };
+
+  const deshacerPago = async (n: NegocioEnPlataforma) => {
+    const p = n.ultimo_pago?.periodo;
+    if (!p) return;
+    if (!confirm(`¿Deshacer el pago de ${mesLargo(p)}? Ese mes vuelve a quedar por cobrar.`)) return;
+    setOcupado(n.id);
+    await adminBorrarPago(n.id, p);
+    setOcupado("");
+    recargar();
+  };
+
   // Para una demostración o un aviso que salió mal: un permiso que salta el
   // freno una sola vez.
   const avisoExtra = async (n: NegocioEnPlataforma) => {
@@ -138,8 +183,8 @@ export default function PlataformaPage() {
   const porCobrar = activos.reduce((s, n) => s + n.debe_centavos, 0);
 
   return (
-    <div className="px-5 pt-5 pb-10 max-w-3xl mx-auto">
-      <PageTitle title="Tus negocios" subtitle="Quién está dado de alta, cuánto paga y quién ya pagó este mes." />
+    <div className="px-5 pt-5 pb-10 max-w-4xl mx-auto">
+      <PageTitle title="Tus negocios" subtitle="Cuánto paga cada uno, desde cuándo y cuándo le toca otra vez." />
 
       {aviso && <p className="rounded-2xl bg-alerta-soft text-alerta p-3 text-[15px] mb-4">{aviso}</p>}
 
@@ -171,8 +216,46 @@ export default function PlataformaPage() {
         </section>
       )}
 
+      {/* Los negocios, como una hoja: una columna por dato y el dato se
+          corrige donde está. El precio y la fecha se guardan al salir del
+          campo; no hay botón de guardar porque no hace falta. */}
+      <section className="mt-6">
+        <h2 className="titulo-seccion mb-2">Negocios</h2>
+        <div className={`hidden md:grid ${COLS} gap-3 px-4 pb-1.5 text-xs font-semibold text-tinta-2`}>
+          <span>Negocio</span>
+          <span>Al mes</span>
+          <span>Empezó a pagar</span>
+          <span>Próximo pago</span>
+          <span className="text-right">Este mes</span>
+        </div>
+        <ul className="space-y-2.5 md:space-y-1.5">
+          {/* Primero lo que hay que atender: lo que deben, lo pausado, las
+              pruebas que se acaban. Lo que está en paz, hasta abajo. */}
+          {[...negocios]
+            .sort((a, b) => ordenDe(a) - ordenDe(b) || a.nombre.localeCompare(b.nombre))
+            .map((n) => (
+              <FilaNegocio
+                key={n.id}
+                n={n}
+                ocupado={ocupado === n.id}
+                guardar={guardar}
+                pagar={pagar}
+                deshacerPago={deshacerPago}
+                abierto={abierto === n.id}
+                onAbrir={() => setAbierto(abierto === n.id ? null : n.id)}
+              >
+                {abierto === n.id && <Detalle n={n} guardar={guardar} extra={avisoExtra} alCambiar={recargar} />}
+              </FilaNegocio>
+            ))}
+        </ul>
+        <p className="text-sm text-tinta-2 mt-2.5">
+          El día del mes en que cobras sale de «empezó a pagar»: si empezó un día 5, cobras el 5 de cada mes. Antes de
+          esa fecha está en prueba y no se le genera ningún cobro.
+        </p>
+      </section>
+
       {/* Código de alta */}
-      <section className="realce-azul luz-cabecera grano relative overflow-hidden mt-6 rounded-[var(--r-bloque)] p-5 shadow-[var(--sombra-3)]">
+      <section className="realce-azul luz-cabecera grano relative overflow-hidden mt-8 rounded-[var(--r-bloque)] p-5 shadow-[var(--sombra-3)]">
         <h2 className="titulo-seccion">Dar de alta un negocio</h2>
         <p className="text-white/70 text-[15px] mt-1">
           Genera un código y dícteselo a quien va a registrarse. Dura 15 minutos y sirve una sola vez.
@@ -207,74 +290,204 @@ export default function PlataformaPage() {
           </ul>
         )}
       </section>
-
-      {/* Los negocios.
-          Un renglón por negocio y todo lo que hace falta saber en él: en qué
-          está, con qué correo entra, cuánto y cuándo paga. Un solo botón, que
-          abre lo demás. Antes eran tres por renglón y el correo no salía. */}
-      <section className="mt-8">
-        <h2 className="titulo-seccion mb-2">Negocios</h2>
-        <ul className="space-y-2.5">
-          {/* Primero lo que hay que atender: lo que deben, lo pausado, las
-              pruebas que se acaban. Lo que está en paz, hasta abajo. */}
-          {[...negocios]
-            .sort((a, b) => ordenDe(a) - ordenDe(b) || a.nombre.localeCompare(b.nombre))
-            .map((n) => (
-              <FilaNegocio
-                key={n.id}
-                n={n}
-                abierto={abierto === n.id}
-                onAbrir={() => setAbierto(abierto === n.id ? null : n.id)}
-              >
-                {abierto === n.id && <Detalle n={n} guardar={guardar} extra={avisoExtra} alCambiar={recargar} />}
-              </FilaNegocio>
-            ))}
-        </ul>
-      </section>
     </div>
   );
 }
 
-/** Un negocio en la lista. Vive aparte para poder verlo sin tener que entrar
+const mesLargo = (periodo: string) =>
+  new Date(periodo.slice(0, 10) + "T12:00:00").toLocaleDateString("es-MX", { month: "long", year: "numeric" });
+
+/** Un renglón de la hoja. Vive aparte para poder verlo sin tener que entrar
  *  al tablero con una cuenta de administrador. */
-function FilaNegocio({
+export function FilaNegocio({
   n,
+  ocupado,
+  guardar,
+  pagar,
+  deshacerPago,
   abierto,
   onAbrir,
   children,
 }: {
   n: NegocioEnPlataforma;
+  ocupado: boolean;
+  guardar: (n: NegocioEnPlataforma, cambios: Record<string, unknown>) => void;
+  pagar: (n: NegocioEnPlataforma) => void;
+  deshacerPago: (n: NegocioEnPlataforma) => void;
   abierto: boolean;
   onAbrir: () => void;
   children?: React.ReactNode;
 }) {
   const e = estadoDe(n);
   return (
-    <li className="tarjeta p-4">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="min-w-0 flex-1">
+    <li className="tarjeta p-4 md:py-2.5">
+      <div className={`grid gap-2 md:gap-3 ${COLS} md:items-center`}>
+        <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <a href={`/l/${n.slug}`} target="_blank" rel="noreferrer" className="font-semibold hover:underline truncate">
               {n.nombre}
             </a>
-            <span className={`text-xs font-semibold rounded-full px-2 py-0.5 shrink-0 ${e.tono}`}>{e.texto}</span>
+            {e.texto && <span className={`text-xs font-semibold rounded-full px-2 py-0.5 shrink-0 ${e.tono}`}>{e.texto}</span>}
           </div>
           {/* El correo es lo que más se busca aquí: con él se le habla, se le
               reconoce la cuenta y se le recupera la contraseña. */}
-          <a href={`mailto:${n.correo ?? ""}`} className="block text-[15px] text-tinta hover:underline truncate mt-0.5">
+          <a href={`mailto:${n.correo ?? ""}`} className="block text-sm text-tinta-2 hover:underline truncate">
             {n.correo ?? "sin correo"}
           </a>
-          <div className="text-sm text-tinta-2 mt-0.5">
-            {diaDeCobro(n)} · {n.clientes} {n.clientes === 1 ? "cliente" : "clientes"}
-            {n.visitas30 > 0 ? ` · ${n.visitas30} visitas en 30 días` : " · sin movimiento"}
-          </div>
         </div>
-        <button onClick={onAbrir} className="boton boton-suave h-10 px-4 text-sm shrink-0">
-          {abierto ? "Cerrar" : "Abrir"}
-        </button>
+
+        {/* Las tres celdas de datos. En celular van en fila con su etiqueta
+            encima —la de la fecha se lleva lo que sobra, porque un campo de
+            fecha del sistema es ancho y si no cabe se corta el año—; de
+            tablet en adelante entran en la hoja. */}
+        <div className="grid grid-cols-[64px_minmax(0,1fr)_auto] gap-3 md:contents">
+          <Celda etiqueta="Al mes">
+            <CeldaPrecio key={n.plan_centavos} n={n} guardar={guardar} />
+          </Celda>
+          <Celda etiqueta="Empezó">
+            <CeldaArranque key={n.arranque} n={n} guardar={guardar} />
+          </Celda>
+          <Celda etiqueta="Próximo pago">
+            <ProximoPago n={n} />
+          </Celda>
+        </div>
+
+        <div className="flex items-center gap-2 md:justify-end">
+          <Cobro n={n} ocupado={ocupado} pagar={pagar} deshacerPago={deshacerPago} />
+          <button
+            onClick={onAbrir}
+            aria-label={abierto ? "Cerrar" : "Abrir"}
+            className="size-9 grid place-items-center rounded-full border border-borde text-tinta-2 hover:bg-superficie-2 shrink-0"
+          >
+            <svg viewBox="0 0 24 24" className={`size-4 transition-transform ${abierto ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        </div>
       </div>
       {children}
     </li>
+  );
+}
+
+/** Una celda: en celular lleva su etiqueta encima, en la hoja no la necesita
+ *  porque está el encabezado. */
+function Celda({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <span className="block text-[11px] text-tinta-2 md:hidden">{etiqueta}</span>
+      {children}
+    </div>
+  );
+}
+
+// Un campo que se ve como texto hasta que lo tocas. Es lo que hace que esto
+// se sienta hoja de cálculo y no formulario.
+const CELDA = "w-full min-w-0 bg-transparent rounded-lg px-2 -mx-2 h-9 tabular outline-none hover:bg-superficie-2 focus:bg-superficie-2 focus:ring-2 focus:ring-ambar/40";
+
+function CeldaPrecio({ n, guardar }: { n: NegocioEnPlataforma; guardar: (n: NegocioEnPlataforma, c: Record<string, unknown>) => void }) {
+  const [v, setV] = useState(n.plan_centavos ? String(n.plan_centavos / 100) : "");
+  const soltar = () => {
+    const cent = Math.round((Number(v) || 0) * 100);
+    if (cent !== n.plan_centavos) guardar(n, { plan_centavos: cent });
+  };
+  return (
+    <div className="flex items-center">
+      {v && <span className="text-tinta-2">$</span>}
+      <input
+        value={v}
+        onChange={(ev) => setV(ev.target.value.replace(/[^\d.]/g, ""))}
+        onBlur={soltar}
+        onKeyDown={(ev) => ev.key === "Enter" && ev.currentTarget.blur()}
+        inputMode="decimal"
+        placeholder="—"
+        aria-label={`Cuánto paga al mes ${n.nombre}`}
+        className={CELDA}
+      />
+    </div>
+  );
+}
+
+function CeldaArranque({ n, guardar }: { n: NegocioEnPlataforma; guardar: (n: NegocioEnPlataforma, c: Record<string, unknown>) => void }) {
+  const original = (n.arranque ?? "").slice(0, 10);
+  const [v, setV] = useState(original);
+  // Al salir del campo, no mientras se teclea: un campo de fecha avisa de
+  // cada tecla, y a media escritura el año puede ser "0002".
+  const soltar = () => {
+    if (v === original) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number(v.slice(0, 4)) < 2000) return setV(original);
+    guardar(n, { arranque: v });
+  };
+  return (
+    <input
+      type="date"
+      value={v}
+      onChange={(ev) => setV(ev.target.value)}
+      onBlur={soltar}
+      onKeyDown={(ev) => ev.key === "Enter" && ev.currentTarget.blur()}
+      aria-label={`Desde cuándo paga ${n.nombre}`}
+      className={`${CELDA} text-[13px] md:text-sm`}
+    />
+  );
+}
+
+/** Cuándo le toca pagar otra vez, y qué tan cerca o qué tan tarde va. */
+function ProximoPago({ n }: { n: NegocioEnPlataforma }) {
+  if (n.plan_centavos === 0 || !n.activo) return <span className="text-sm text-tinta-2">—</span>;
+  const dias = diasPara(n.proximo_cobro);
+  const tarde = dias !== null && dias < 0;
+  return (
+    <span className="block leading-tight">
+      <span className="tabular">{fechaCorta(n.proximo_cobro)}</span>
+      {dias !== null && (
+        <span className={`block text-[12px] ${tarde ? "text-alerta font-semibold" : "text-tinta-2"}`}>
+          {tarde ? `hace ${-dias} ${-dias === 1 ? "día" : "días"}` : dias === 0 ? "hoy" : `en ${dias} ${dias === 1 ? "día" : "días"}`}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** La casilla que se marca: ya pagó o todavía no. Es el único botón que hace
+ *  falta la mayoría de las veces, y por eso no pregunta nada. */
+function Cobro({
+  n,
+  ocupado,
+  pagar,
+  deshacerPago,
+}: {
+  n: NegocioEnPlataforma;
+  ocupado: boolean;
+  pagar: (n: NegocioEnPlataforma) => void;
+  deshacerPago: (n: NegocioEnPlataforma) => void;
+}) {
+  // En pausa no se le genera ningún cobro, así que tampoco se le marca nada.
+  if (!n.activo) return <span className="flex-1 text-sm text-tinta-2 whitespace-nowrap md:text-right">en pausa</span>;
+  if (n.plan_centavos === 0) return <span className="flex-1 text-sm text-tinta-2 whitespace-nowrap md:text-right">ponle precio</span>;
+  if (debeAlgo(n)) {
+    // Si el mes que debe no es este, se dice: no es lo mismo saldar diciembre
+    // que saldar el septiembre que quedó colgado.
+    const mes = mesASaldar(n);
+    const esteMes = mes.slice(0, 7) === mesASaldar({ ...n, mes_por_cobrar: null }).slice(0, 7);
+    return (
+      <button
+        disabled={ocupado}
+        onClick={() => pagar(n)}
+        className="boton boton-principal h-9 px-3 text-sm flex-1 md:flex-none disabled:opacity-50"
+      >
+        {ocupado ? "…" : esteMes ? "Pagó" : `Pagó ${new Date(mes + "T12:00:00").toLocaleDateString("es-MX", { month: "short" })}`}
+      </button>
+    );
+  }
+  return (
+    <span className="flex-1 flex items-center gap-2 md:flex-none md:justify-end">
+      <span className="text-xs font-semibold rounded-full px-2 py-0.5 bg-exito text-white">Pagado</span>
+      {n.ultimo_pago && (
+        <button onClick={() => deshacerPago(n)} className="text-xs text-tinta-2 hover:underline shrink-0">
+          deshacer
+        </button>
+      )}
+    </span>
   );
 }
 
@@ -298,73 +511,39 @@ function Detalle({
   extra: (n: NegocioEnPlataforma) => void;
   alCambiar: () => void;
 }) {
-  const [precio, setPrecio] = useState(String(n.plan_centavos / 100));
-  const [dia, setDia] = useState(String(n.cobro_dia));
-  const [arranque, setArranque] = useState((n.arranque ?? "").slice(0, 10));
   const [notas, setNotas] = useState(n.notas ?? "");
 
   return (
-    <div className="mt-3 border-t border-borde pt-3 grid sm:grid-cols-2 gap-3">
-      <label className="block">
-        <span className="block text-sm font-semibold mb-1">Cuánto paga al mes</span>
-        <div className="flex items-center input min-w-0">
-          <span className="text-tinta-2 mr-1">$</span>
+    <div className="mt-3 border-t border-borde pt-3 grid gap-3">
+      <div className="grid sm:grid-cols-[1fr_auto] gap-3 sm:items-end">
+        <label className="block">
+          <span className="block text-sm font-semibold mb-1">Notas</span>
           <input
-            value={precio}
-            onChange={(e) => setPrecio(e.target.value.replace(/[^\d.]/g, ""))}
-            inputMode="decimal"
-            className="flex-1 bg-transparent outline-none min-w-0 tabular"
+            value={notas}
+            onChange={(e) => setNotas(e.target.value)}
+            onBlur={() => notas !== (n.notas ?? "") && guardar(n, { notas })}
+            placeholder="Lo que haya que recordar"
+            className="input"
           />
-        </div>
-      </label>
-      <label className="block">
-        <span className="block text-sm font-semibold mb-1">Qué día del mes</span>
-        <input
-          value={dia}
-          onChange={(e) => setDia(e.target.value.replace(/\D/g, "").slice(0, 2))}
-          inputMode="numeric"
-          className="input tabular"
-        />
-      </label>
-      <label className="block">
-        <span className="block text-sm font-semibold mb-1">Desde cuándo paga</span>
-        <input type="date" value={arranque} onChange={(e) => setArranque(e.target.value)} className="input" />
-        {/* Antes de esta fecha no se le genera ni un cobro, así que es
-            también la fecha en la que se le acaba la prueba. Los atajos son
-            para no andar contando días en el calendario. */}
-        <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-tinta-2">
+        </label>
+        {/* Los atajos de prueba: para no andar contando días en el calendario.
+            Mueven la fecha de arranque, que es la que manda. */}
+        <span className="flex flex-wrap items-center gap-1.5 text-sm text-tinta-2">
           Prueba de
           {[7, 14, 30].map((d) => (
             <button
               key={d}
               type="button"
-              onClick={() => setArranque(new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10))}
-              className="h-8 px-2.5 rounded-full border border-borde font-semibold text-tinta hover:bg-superficie-2"
+              onClick={() => guardar(n, { arranque: new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10) })}
+              className="h-9 px-3 rounded-full border border-borde font-semibold text-tinta hover:bg-superficie-2"
             >
               {d} días
             </button>
           ))}
         </span>
-      </label>
-      <label className="block">
-        <span className="block text-sm font-semibold mb-1">Notas</span>
-        <input value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Lo que haya que recordar" className="input" />
-      </label>
+      </div>
 
-      <div className="sm:col-span-2 flex flex-wrap gap-2">
-        <button
-          onClick={() =>
-            guardar(n, {
-              plan_centavos: Math.round((Number(precio) || 0) * 100),
-              cobro_dia: Math.min(28, Math.max(1, Number(dia) || 1)),
-              arranque: arranque || null,
-              notas,
-            })
-          }
-          className="boton boton-principal h-11 px-5"
-        >
-          Guardar
-        </button>
+      <div className="flex flex-wrap gap-2">
         <button onClick={() => extra(n)} className="boton boton-suave h-11 px-5">
           Permitir un aviso extra
         </button>
@@ -376,7 +555,7 @@ function Detalle({
         </button>
       </div>
       {n.activo && (
-        <p className="sm:col-span-2 text-sm text-tinta-2">
+        <p className="text-sm text-tinta-2">
           Al desactivar, el negocio deja de operar: no se puede sellar, ni canjear, ni inscribir clientes nuevos, y su
           página deja de abrir. Su dueño sigue entrando a su panel y ve todo lo suyo, pero no puede usarlo. No se borra
           nada, no se le generan cobros, y al reactivar sigue donde estaba.
@@ -413,7 +592,7 @@ function EstadoDeCuenta({ n, alCambiar }: { n: NegocioEnPlataforma; alCambiar: (
     });
 
   return (
-    <section className="sm:col-span-2">
+    <section>
       <h3 className="font-semibold text-[15px] mb-2">Estado de cuenta</h3>
       {cobros.length === 0 ? (
         <p className="text-sm text-tinta-2">
@@ -425,9 +604,7 @@ function EstadoDeCuenta({ n, alCambiar }: { n: NegocioEnPlataforma; alCambiar: (
             const atrasado = k.estado === "por_cobrar" && new Date(k.vence_en) < new Date();
             return (
               <li key={k.periodo} className="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="font-semibold tabular w-28 capitalize">
-                  {new Date(k.periodo + "T12:00:00").toLocaleDateString("es-MX", { month: "long", year: "numeric" })}
-                </span>
+                <span className="font-semibold tabular w-28 capitalize">{mesLargo(k.periodo)}</span>
                 <span className="tabular">{mxnC(k.monto_centavos)}</span>
                 <span
                   className={`text-xs font-semibold rounded-full px-2 py-0.5 ${
