@@ -35,7 +35,7 @@ const AMBAR = "#E39B2E";
  *  Viaja en la dirección de las imágenes de Google: sin eso, Google y la CDN
  *  se quedan con las de antes (las guardamos un día, a propósito, porque casi
  *  nunca cambian). */
-export const VERSION_TIRA = 6;
+export const VERSION_TIRA = 7;
 
 /** Cuántos sellos lleva, cuántos faltan y qué decir debajo. */
 export function progreso(b: Business, c: Tarjeta) {
@@ -74,7 +74,22 @@ export function progreso(b: Business, c: Tarjeta) {
             ? `Te falta${proximo.faltan === 1 ? "" : "n"} ${proximo.faltan} ${proximo.faltan === 1 ? L.unidad : unidadPlural(L.unidad)} para ${proximo.que}`
             : `Te falta${faltan === 1 ? "" : "n"} ${faltan} ${faltan === 1 ? L.unidad : unidadPlural(L.unidad)} para tu recompensa`;
 
-  return { meta, listo: listo || Boolean(debido), valor, faltan, contador, etiqueta, pie, conSellos: !esCash && !esPuntos && meta > 0 && meta <= 10 };
+  // Y el segundo renglón, para las tarjetas que tienen premios en el camino.
+  //
+  // Con uno solo, el de arriba ya lo dice todo. Con dos, el de arriba habla
+  // del más cercano y el premio grande desaparecía de la vista — hasta el
+  // punto de que una tarjeta llena seguía anunciando el café y no el lavado,
+  // porque el café pendiente le ganaba. Este renglón dice siempre a dónde se
+  // va, y en chico, para que no le pelee al de arriba.
+  const pieHablaDelFinal = !debido && (listo || !proximo);
+  const pieExtra =
+    premiosDe(L).length > 0 && !pieHablaDelFinal
+      ? listo
+        ? "Premio disponible"
+        : `${meta} ${unidadPlural(L.unidad)} · ${L.reward}`
+      : "";
+
+  return { meta, listo: listo || Boolean(debido), valor, faltan, contador, etiqueta, pie, pieExtra, conSellos: !esCash && !esPuntos && meta > 0 && meta <= 10 };
 }
 
 /** El dibujo de la tira. `alto` manda: todo se mide a partir de él. */
@@ -92,7 +107,11 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
   const hueco = ancho - margenX * 2;
   const pieTam = Math.round(15 * esc);
   const respiro = Math.round(8 * esc);
-  const libre = alto - margenY * 2 - pieTam - respiro;
+  // El renglón chico, cuando lo hay, le quita su alto a los sellos. Mejor
+  // monedas un pelo más chicas que un texto cortado.
+  const extraTam = Math.round(12 * esc);
+  const altoExtra = p.pieExtra ? extraTam + Math.round(3 * esc) : 0;
+  const libre = alto - margenY * 2 - pieTam - respiro - altoExtra;
 
   const columnas = columnasSello(p.meta, true);
   const filas = Math.ceil(p.meta / columnas);
@@ -282,26 +301,51 @@ export function tiraNodo(b: Business, c: Tarjeta, ancho: number, alto: number) {
             </div>
           </div>
         )}
-        {/* Con una foto detrás, el renglón va sobre una placa del color de la
-            tarjeta, del mismo color y sin transparencia. No es un parche:
-            sobre una imagen cualquiera un texto suelto deja de leerse, y este
-            es justo el que dice si el premio está listo. Así se lee igual que
-            sin foto, porque el fondo del renglón es exactamente el mismo.
-            Sin foto, el fondo ya es ese color y la placa no hace falta. */}
-        <div
-          style={{
-            display: "flex", fontSize: pieTam, fontWeight: 700,
-            color: p.listo ? acento : conAlfa(tinta, 0.88),
-            ...(franja
-              ? {
-                  background: marca,
-                  borderRadius: 999,
-                  padding: `${Math.round(4 * esc)}px ${Math.round(12 * esc)}px`,
-                }
-              : {}),
-          }}
-        >
-          {p.pie}
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: Math.round(3 * esc) }}>
+          {/* Con una foto detrás, el renglón va sobre una placa del color de la
+              tarjeta, del mismo color y sin transparencia. No es un parche:
+              sobre una imagen cualquiera un texto suelto deja de leerse, y este
+              es justo el que dice si el premio está listo. Así se lee igual que
+              sin foto, porque el fondo del renglón es exactamente el mismo.
+              Sin foto, el fondo ya es ese color y la placa no hace falta. */}
+          <div
+            style={{
+              display: "flex", fontSize: pieTam, fontWeight: 700,
+              color: p.listo ? acento : conAlfa(tinta, 0.88),
+              ...(franja
+                ? {
+                    background: marca,
+                    borderRadius: 999,
+                    padding: `${Math.round(4 * esc)}px ${Math.round(12 * esc)}px`,
+                  }
+                : {}),
+            }}
+          >
+            {p.pie}
+          </div>
+          {/* El premio grande, en chico y debajo. Sobre una foto lleva su
+              propia placa, igual que el de arriba y por lo mismo. */}
+          {p.pieExtra ? (
+            <div
+              style={{
+                display: "flex", fontSize: extraTam,
+                // Cuando el premio grande ya está listo, este renglón deja de
+                // ser una nota al pie y pasa a ser la noticia: toma el color
+                // de acento, como el de arriba cuando le toca.
+                fontWeight: p.listo ? 700 : 600,
+                color: p.listo ? acento : conAlfa(tinta, 0.62),
+                ...(franja
+                  ? {
+                      background: marca,
+                      borderRadius: 999,
+                      padding: `${Math.round(2 * esc)}px ${Math.round(10 * esc)}px`,
+                    }
+                  : {}),
+              }}
+            >
+              {p.pieExtra}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

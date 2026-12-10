@@ -13,6 +13,7 @@ import { selloDe } from "@/lib/sellos";
 import { premioDe } from "@/lib/premios-figuras";
 import { columnasSello, pintaSello } from "@/lib/sello-estilo";
 import { franjaDe } from "@/lib/franja";
+import { conAlfa } from "@/lib/color";
 import { Franja } from "@/components/loyalty/Franja";
 
 // Tarjeta con la marca del negocio. Los sellos son su propia imagen si subió
@@ -42,6 +43,16 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
   // El premio más cercano: el que ya se ganó y no le han dado, o el siguiente.
   const debido = premioPendiente(business, customer);
   const proximo = siguientePremio(business, customer);
+  // Con premios en el camino, el renglón de abajo habla del más cercano y el
+  // grande se perdía de vista: una tarjeta llena anunciaba el café y no el
+  // lavado. Este segundo renglón dice siempre a dónde se va.
+  const pieHablaDelFinal = !debido && (left <= 0 || !proximo);
+  const pieExtra =
+    !isCash && !isDiscount && premios.length > 0 && !pieHablaDelFinal
+      ? left <= 0
+        ? `Premio disponible: ${reward}`
+        : `${goal} ${unidadPlural(unidad)} · ${reward}`
+      : "";
   const pinta = pintaSello({
     marca: business.brand.primary,
     tinta: business.brand.onPrimary,
@@ -199,6 +210,14 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
             para <span className="font-semibold">{proximo?.que ?? reward}</span>
           </>
         )}
+        {pieExtra ? (
+          <span
+            className={`block mt-0.5 text-[13px] ${left <= 0 ? "font-semibold" : ""}`}
+            style={{ color: left <= 0 ? business.brand.accent : conAlfa(business.brand.onPrimary, 0.68) }}
+          >
+            {pieExtra}
+          </span>
+        ) : null}
       </div>
     </div>
   );

@@ -57,6 +57,11 @@ function lectura({ b, saldo }: DatosPase) {
     pie: listo
       ? "Premio disponible"
       : `Te falta${faltan === 1 ? "" : "n"} ${faltan} ${faltan === 1 ? L.unidad : unidadPlural(L.unidad)} para tu recompensa`,
+    // El segundo renglón, igual que en la tira: con premios en el camino, a
+    // dónde se va. Aquí la vista previa no simula los del camino, así que
+    // solo se enseña cuando los hay, para que el dueño vea el acomodo.
+    pieExtra:
+      premiosDe(L).length > 0 && !listo ? `${meta} ${unidadPlural(L.unidad)} · ${L.reward}` : "",
   };
 }
 
@@ -170,6 +175,11 @@ function TiraSellos({ datos, alto = 148 }: { datos: DatosPase; alto?: number }) 
         >
           {p.pie}
         </div>
+        {p.pieExtra ? (
+          <div className="text-[11px] font-semibold text-center" style={{ color: conAlfa(tinta, 0.62) }}>
+            {p.pieExtra}
+          </div>
+        ) : null}
       </div>
     </div>
   );
