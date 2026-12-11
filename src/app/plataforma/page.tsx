@@ -183,7 +183,7 @@ export default function PlataformaPage() {
   const porCobrar = activos.reduce((s, n) => s + n.debe_centavos, 0);
 
   return (
-    <div className="px-5 pt-5 pb-10 max-w-4xl mx-auto">
+    <div className="px-5 pt-5 pb-10 max-w-5xl mx-auto">
       <PageTitle title="Tus negocios" subtitle="Cuánto paga cada uno, desde cuándo y cuándo le toca otra vez." />
 
       {aviso && <p className="rounded-2xl bg-alerta-soft text-alerta p-3 text-[15px] mb-4">{aviso}</p>}
@@ -334,6 +334,7 @@ export function FilaNegocio({
           <a href={`mailto:${n.correo ?? ""}`} className="block text-sm text-tinta-2 hover:underline truncate">
             {n.correo ?? "sin correo"}
           </a>
+          <EnlacePublico slug={n.slug} />
         </div>
 
         {/* Las tres celdas de datos. En celular van en fila con su etiqueta
@@ -367,6 +368,59 @@ export function FilaNegocio({
       </div>
       {children}
     </li>
+  );
+}
+
+/** El enlace público del negocio, a la vista y con un botón para copiarlo.
+ *
+ *  Es la dirección que va en su cartel, en su QR y en sus NFC, y hasta hoy
+ *  había que armarla a mano cada vez. Se enseña sin el `https://www.` para
+ *  que quepa; lo que se copia es la dirección completa, que es la que un
+ *  teléfono abre sola al acercarla a un tag. */
+function EnlacePublico({ slug }: { slug: string }) {
+  const [copiado, setCopiado] = useState(false);
+  const url = `https://www.appcadencia.com/l/${slug}`;
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 1600);
+    } catch {
+      // Sin permiso de portapapeles queda el texto, que se puede seleccionar.
+    }
+  };
+  return (
+    <span className="flex items-center gap-1.5 min-w-0 mt-0.5">
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="text-[13px] text-tinta-2 hover:text-tinta hover:underline truncate tabular"
+        title={url}
+      >
+        appcadencia.com/l/{slug}
+      </a>
+      <button
+        type="button"
+        onClick={copiar}
+        aria-label={`Copiar el enlace de ${slug}`}
+        className="shrink-0 size-6 grid place-items-center rounded-md text-tinta-3 hover:text-tinta hover:bg-superficie-2"
+      >
+        {copiado ? (
+          <svg viewBox="0 0 24 24" className="size-3.5 text-exito" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12.5 10 17.5 19 7" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+          </svg>
+        )}
+      </button>
+      <span className={`text-[11px] text-exito shrink-0 ${copiado ? "" : "invisible"}`} aria-hidden={!copiado}>
+        copiado
+      </span>
+    </span>
   );
 }
 
