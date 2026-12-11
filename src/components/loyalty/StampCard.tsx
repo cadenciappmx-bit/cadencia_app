@@ -43,16 +43,27 @@ export function StampCard({ business, customer, justStamped }: { business: Busin
   // El premio más cercano: el que ya se ganó y no le han dado, o el siguiente.
   const debido = premioPendiente(business, customer);
   const proximo = siguientePremio(business, customer);
-  // Con premios en el camino, el renglón de abajo habla del más cercano y el
-  // grande se perdía de vista: una tarjeta llena anunciaba el café y no el
-  // lavado. Este segundo renglón dice siempre a dónde se va.
-  const pieHablaDelFinal = !debido && (left <= 0 || !proximo);
-  const pieExtra =
-    !isCash && !isDiscount && premios.length > 0 && !pieHablaDelFinal
-      ? left <= 0
-        ? `Premio disponible: ${reward}`
-        : `${goal} ${unidadPlural(unidad)} · ${reward}`
-      : "";
+  // El segundo renglón, con la misma regla que la tira del pase: el de arriba
+  // solo puede hablar de un premio, y con varios en el camino eso deja fuera
+  // casi todo. Aquí va lo que faltó por decir —el siguiente del camino
+  // cuando hay uno ganado sin recoger, el premio grande mientras se va por el
+  // camino— y nada cuando arriba ya se habla del grande.
+  const cuantoFalta = (n: number, que: string) =>
+    `Te falta${n === 1 ? "" : "n"} ${n} ${n === 1 ? unidad : unidadPlural(unidad)} para ${que}`;
+  const alFinal = `${goal} ${unidadPlural(unidad)} · ${reward}`;
+  let pieExtra = "";
+  if (!isCash && !isDiscount && premios.length > 0) {
+    if (debido) {
+      pieExtra =
+        left <= 0
+          ? `Premio disponible: ${reward}`
+          : proximo && proximo.en < goal
+            ? cuantoFalta(proximo.faltan, proximo.que)
+            : alFinal;
+    } else if (proximo && proximo.en < goal) {
+      pieExtra = alFinal;
+    }
+  }
   const pinta = pintaSello({
     marca: business.brand.primary,
     tinta: business.brand.onPrimary,

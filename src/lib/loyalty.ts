@@ -168,16 +168,20 @@ export function premioPendiente(
   return premiosDe(b.loyalty).find((p) => c.stamps >= p.en && !dados.includes(p.en)) ?? null;
 }
 
-/** Lo siguiente que va a ganar: el próximo premio del camino o el de la meta. */
+/** Lo siguiente que va a ganar: el próximo premio del camino o el de la meta.
+ *
+ *  "Lo siguiente" es lo que todavía no alcanza, sin importar si le entregaron
+ *  los de atrás. Antes también miraba los premios sin recoger, y por eso en
+ *  una tarjeta con un premio pendiente se saltaba el que seguía y anunciaba
+ *  el de la meta: con tres premios en el camino eso es perder dos de tres. */
 export function siguientePremio(
   b: Business,
   c: Pick<Customer, "stamps" | "premiosUsados">,
 ): { en: number; que: string; faltan: number } | null {
   const L = b.loyalty;
   if (L.mecanica !== "sellos" && L.mecanica !== "paquetes") return null;
-  const dados = c.premiosUsados ?? [];
-  const tramo = premiosDe(L).find((p) => p.en > c.stamps || (!dados.includes(p.en) && c.stamps < L.goal));
-  if (tramo && tramo.en > c.stamps) return { ...tramo, faltan: tramo.en - c.stamps };
+  const tramo = premiosDe(L).find((p) => p.en > c.stamps);
+  if (tramo) return { ...tramo, faltan: tramo.en - c.stamps };
   if (c.stamps < L.goal) return { en: L.goal, que: L.reward, faltan: L.goal - c.stamps };
   return null;
 }

@@ -17,7 +17,7 @@
 //     arriba —es lo que se escanea— y deja la imagen grande al final.
 
 import type { Business } from "@/lib/types";
-import { canRedeem, goalFor, mxnC, premiosDe, unidadPlural } from "@/lib/loyalty";
+import { canRedeem, goalFor, mxnC, premiosDe, siguientePremio, unidadPlural } from "@/lib/loyalty";
 import { avisoVigente, recadoFijo } from "@/lib/aviso";
 import { selloDe } from "@/lib/sellos";
 import { premioDe } from "@/lib/premios-figuras";
@@ -49,19 +49,32 @@ function lectura({ b, saldo }: DatosPase) {
   const listo = canRedeem(b, { stamps: valor, saldoCentavos: valor });
   const faltan = Math.max(0, meta - valor);
   const unidad = esCash ? "Saldo" : esPuntos ? "Puntos" : unidadPlural(L.unidad);
+  // Los premios del camino también aquí: la vista previa es para que el
+  // dueño vea lo que verá su cliente, y con tres premios repartidos eso
+  // cambia en cada tramo. Se supone el caso bueno —cada premio recogido en
+  // cuanto se gana—, que es el que le interesa ver.
+  const premios = premiosDe(L);
+  const recogidos = premios.filter((x) => x.en <= valor).map((x) => x.en);
+  const proximo = siguientePremio(b, { stamps: valor, premiosUsados: recogidos });
+  const cuantoFalta = (n: number, que: string) =>
+    `Te falta${n === 1 ? "" : "n"} ${n} ${n === 1 ? L.unidad : unidadPlural(L.unidad)} para ${que}`;
   return {
-    meta, esCash, esPuntos, valor, listo, faltan,
+    meta, esCash, esPuntos, valor, listo, faltan, premios,
     conSellos: !esCash && !esPuntos && meta > 0 && meta <= 10,
     etiqueta: unidad.charAt(0).toUpperCase() + unidad.slice(1),
     contador: esCash ? mxnC(valor) : `${Math.min(valor, meta)}/${meta}`,
     pie: listo
       ? "Premio disponible"
-      : `Te falta${faltan === 1 ? "" : "n"} ${faltan} ${faltan === 1 ? L.unidad : unidadPlural(L.unidad)} para tu recompensa`,
-    // El segundo renglón, igual que en la tira: con premios en el camino, a
-    // dónde se va. Aquí la vista previa no simula los del camino, así que
-    // solo se enseña cuando los hay, para que el dueño vea el acomodo.
+      : !esCash && !esPuntos && proximo
+        ? cuantoFalta(proximo.faltan, proximo.que)
+        : cuantoFalta(faltan, "tu recompensa"),
+    // El segundo renglón, con la misma regla que la tira: el premio grande
+    // mientras el de arriba hable de uno del camino, y nada cuando el de
+    // arriba ya es el grande, porque repetirlo no dice nada.
     pieExtra:
-      premiosDe(L).length > 0 && !listo ? `${meta} ${unidadPlural(L.unidad)} · ${L.reward}` : "",
+      !listo && premios.length > 0 && proximo && proximo.en < meta
+        ? `${meta} ${unidadPlural(L.unidad)} · ${L.reward}`
+        : "",
   };
 }
 
@@ -163,8 +176,26 @@ function TiraSellos({ datos, alto = 148 }: { datos: DatosPase; alto?: number }) 
               <span className="text-[22px] font-bold tabular">{p.contador}</span>
               <span className="text-xs opacity-70">de {p.esCash ? mxnC(p.meta) : p.meta}</span>
             </div>
-            <div className="h-2.5 rounded-full mt-1.5 overflow-hidden" style={{ background: conAlfa(tinta, 0.18) }}>
+            {/* Los premios del camino, encima de la barra y en su lugar, igual
+                que en la tira del pase. */}
+            {p.premios.length > 0 && p.meta > 0 && (
+              <div className="relative h-4 mt-1">
+                {[...p.premios.map((x) => x.en), p.meta].map((en) => (
+                  <span
+                    key={en}
+                    className="absolute top-0 -translate-x-1/2"
+                    style={{ left: `${Math.min(97, Math.max(3, (en / p.meta) * 100))}%`, color: p.valor >= en ? acento : conAlfa(tinta, 0.4) }}
+                  >
+                    <PremioIcon id={en === p.meta ? icono : "regalo"} size={15} lleno={en === p.meta && p.valor >= p.meta} />
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="relative h-2.5 rounded-full mt-1.5 overflow-hidden" style={{ background: conAlfa(tinta, 0.18) }}>
               <div className="h-full rounded-full" style={{ width: `${p.meta ? Math.min(100, (p.valor / p.meta) * 100) : 100}%`, background: acento }} />
+              {p.premios.map((x) => (
+                <span key={x.en} className="absolute top-0 h-full w-[3px]" style={{ left: `${(x.en / p.meta) * 100}%`, marginLeft: -1.5, background: marca }} />
+              ))}
             </div>
           </div>
         )}
