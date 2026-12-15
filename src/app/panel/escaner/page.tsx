@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { customerStats, mxn, relDays } from "@/lib/analytics";
 import {
@@ -117,6 +117,16 @@ export default function EscanerPage() {
     setUseAmount(null);
     setQ("");
   };
+
+  // El foco automático del buscador es para el mostrador con teclado: el
+  // empleado abre el escáner y ya puede teclear el código. En un celular hace
+  // lo contrario de lo que quiere: abre el teclado encima de todo —y dentro de
+  // la app, además, su barra gris de "Done"— tapando justo el botón de la
+  // cámara, que es lo primero que se busca ahí. Así que solo en pantalla ancha.
+  const buscador = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 1024px)").matches) buscador.current?.focus();
+  }, []);
 
   // Abrir la cámara. Dentro de la app se usa el lector del sistema —el mismo
   // de la cámara del teléfono—, que enfoca y lee mucho más rápido que leerlo
@@ -259,7 +269,7 @@ export default function EscanerPage() {
           <label className="flex items-center gap-2 input bg-superficie">
             <IconSearch className="text-tinta-2" size={20} />
             <input
-              autoFocus
+              ref={buscador}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Código, últimos 4 del celular o nombre"
