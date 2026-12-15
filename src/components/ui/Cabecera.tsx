@@ -18,6 +18,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { IconBack } from "@/components/ui/icons";
+import { useNativo } from "@/lib/nativo";
 import { TemaBoton } from "@/components/panel/TemaSwitch";
 
 /** La curva que cierra el azul. Pintada del color del fondo de la página. */
@@ -86,16 +87,21 @@ export function Pantalla({
   ancho = "max-w-md",
 }: {
   /** A dónde vuelve la flecha. Sin esto no hay flecha: una flecha a una
-   *  página que la persona nunca vio se lee como un botón de administrador. */
+   *  página que la persona nunca vio se lee como un botón de administrador.
+   *
+   *  Dentro de la app tampoco hay flecha cuando lleva a la portada: el dueño
+   *  abrió la app de su negocio y no tiene por qué acabar en la página de
+   *  ventas. La app es el acceso, no el sitio. */
   atras?: { href: string; label?: string };
   pie?: boolean;
   children: ReactNode;
   ancho?: string;
 }) {
+  const nativo = useNativo();
   return (
     <div className="flex-1 bg-fondo relative overflow-hidden flex flex-col">
       <Cabecera alto={`${ancho} mx-auto w-full px-5 pt-[max(16px,env(safe-area-inset-top))] pb-12 flex items-center gap-3`}>
-        {atras && (
+        {atras && !(nativo && atras.href === "/") && (
           <Link
             href={atras.href}
             aria-label={atras.label ?? "Volver"}
@@ -104,7 +110,14 @@ export function Pantalla({
             <IconBack size={20} />
           </Link>
         )}
-        <Link href="/" className="inline-flex items-center h-11 text-white" aria-label="Inicio"><Logo size={24} /></Link>
+        {/* El logo lleva a la portada —menos dentro de la app, donde no hay
+            portada a la que ir: ahí es la marca y ya. Es la misma regla que
+            la flecha de arriba. */}
+        {nativo ? (
+          <span className="inline-flex items-center h-11 text-white"><Logo size={24} /></span>
+        ) : (
+          <Link href="/" className="inline-flex items-center h-11 text-white" aria-label="Inicio"><Logo size={24} /></Link>
+        )}
         {/* El cambio de tema, desde la primera pantalla. */}
         <TemaBoton sobreAzul className="ml-auto" />
       </Cabecera>
