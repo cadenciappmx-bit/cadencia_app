@@ -87,12 +87,50 @@ Se probó en los tres caminos, con el puente simulado en el navegador:
 El tercer caso importa: si el módulo del lector no está o el dueño le dijo que
 no a la cámara, el empleado no se queda sin sellar.
 
-#### Avisos push — **falta decidir qué avisan**
+#### Avisos push — **hechos, falta la llave**
 
-La plomería es conocida y la cuenta ya tiene los certificados de Apple por los
-pases del wallet. Lo que falta no es código: es decidir qué vale la pena
-interrumpir a alguien. Un aviso que no sirve se apaga el primer día y ya no
-hay segunda oportunidad.
+No se inventó nada: son los dos avisos que el panel ya le marca al dueño y
+que hoy solo ve si entra a mirarlos, con los umbrales que cada negocio ya
+tiene configurados.
+
+| Aviso | Cuándo | Umbral |
+| --- | --- | --- |
+| Opinión mala sin atender | en cuanto entra | `config.reviews.threshold` |
+| Empleado muy por encima de su promedio | cada hora | `reglas.alertaFactor` |
+
+La base decide qué avisar y lo deja en una cola; el sitio es el único que
+puede hablarle a Apple y se lleva lo pendiente. Si no hay llave, la cola se
+llena y no se manda nada: no se marca como enviado ni se pierde.
+
+Tres decisiones que no estaban en el panel y vale la pena ver:
+
+- El aviso del empleado pide un **piso de cinco visitas**. En el panel no hace
+  falta porque ahí solo se pinta un renglón de color, pero despertar a alguien
+  porque un empleado lleva dos sellos y su promedio es medio es ruido, y al
+  ruido se le apagan los avisos el primer día.
+- **No sale dos veces.** Una opinión avisa una vez en la vida; un empleado,
+  una vez al día.
+- **A un negocio apagado no se le avisa**, porque no está operando.
+
+El aviso del empleado se mira **cada hora, aparte de `registrar_visita`**:
+sellar es el camino caliente del negocio y no se le cuelga trabajo de más.
+
+##### La llave que falta
+
+Un aviso a la app **no** se puede mandar con el certificado del pase del
+wallet: ese identifica al pase, no a la app. Hace falta una **llave de APNs**
+(un `.p8` que Apple da una sola vez, en la cuenta de desarrollador) y que viva
+en Vercel, nunca en el repositorio:
+
+| Variable | Qué es |
+| --- | --- |
+| `APPLE_APNS_KEY` | el contenido del `.p8` |
+| `APPLE_APNS_KEY_ID` | el identificador de esa llave |
+| `APPLE_TEAM_ID` | ya existe, por los pases |
+| `APPLE_APP_BUNDLE_ID` | `com.appcadencia.panel` (es el valor por omisión) |
+
+Mientras no estén, todo lo demás funciona y la cola se puede mirar para ver
+qué se habría mandado.
 
 ### 3. Lo aburrido que nadie cuenta
 

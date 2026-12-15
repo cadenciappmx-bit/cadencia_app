@@ -62,3 +62,51 @@ export async function escanearNativo(): Promise<Lectura> {
     return { disponible: false };
   }
 }
+
+// --- Avisos al dueño ---------------------------------------------------------
+
+type PluginAvisos = {
+  requestPermissions?: () => Promise<{ receive?: string }>;
+  register?: () => Promise<void>;
+  addListener?: (evento: string, fn: (d: { value?: string }) => void) => Promise<unknown> | unknown;
+};
+
+/** Pedirle permiso al dueño y quedarse con el token de su teléfono.
+ *
+ *  Se llama al entrar al panel dentro de la app. `guardar` recibe el token
+ *  cuando Apple lo entrega, que no es en el momento: llega por un evento,
+ *  unos instantes después del registro.
+ *
+ *  Devuelve false cuando aquí no hay avisos que pedir —la web, o un dueño que
+ *  dijo que no—, y entonces no se insiste: quien quiera prenderlos lo hará
+ *  desde los ajustes del teléfono. */
+let yaPedidos = false;
+
+export async function pedirAvisos(
+  guardar: (token: string, plataforma: "ios" | "android") => void,
+): Promise<boolean> {
+  // Una sola vez por carga. Si no, cada vez que el panel se vuelve a montar se
+  // apila otro oyente del mismo evento y Apple entrega el token a todos.
+  if (yaPedidos) return false;
+  const p = puente();
+  const avisos = p?.Plugins?.PushNotifications as PluginAvisos | undefined;
+  if (!enNativo() || !avisos?.register || !avisos.addListener) return false;
+  yaPedidos = true;
+
+  try {
+    if (avisos.requestPermissions) {
+      const permiso = await avisos.requestPermissions();
+      if (permiso?.receive !== "granted") return false;
+    }
+    // El de iOS es un token de APNs; en Android sería el de Firebase. Se
+    // guarda de qué tipo es porque se mandan por caminos distintos.
+    const plataforma = (p as { getPlatform?: () => string }).getPlatform?.() === "android" ? "android" : "ios";
+    await avisos.addListener("registration", (d) => {
+      if (d?.value) guardar(d.value, plataforma);
+    });
+    await avisos.register();
+    return true;
+  } catch {
+    return false;
+  }
+}

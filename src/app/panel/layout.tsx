@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { pedirAvisos } from "@/lib/nativo";
 import { useEffect, useState } from "react";
 import { inIframe, useStore } from "@/lib/store";
 import { Logo } from "@/components/brand/Logo";
@@ -27,6 +28,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   const path = usePathname();
   const {
     ready, db, businesses, setActiveBusiness, runExpirations, mode, session, authChecked, ensureOwner, enterDemo, loading,
+    guardarAparato,
     loadError, signOut, exitDemo, esAdmin,
     lotesDisponible,
   } = useStore();
@@ -80,6 +82,16 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   useEffect(() => {
     if (admin && sinNegocio) router.replace("/plataforma");
   }, [admin, sinNegocio, router]);
+  // Dentro de la app, pedirle permiso de avisos al dueño y quedarse con el
+  // token de su teléfono. En la web esto no hace nada: no hay a quién
+  // preguntárselo, y `pedirAvisos` se devuelve en el primer `if`.
+  useEffect(() => {
+    if (!session) return;
+    pedirAvisos((token, plataforma) => {
+      void guardarAparato(token, plataforma);
+    });
+  }, [session, guardarAparato]);
+
   useEffect(() => {
     if (!ready) return;
     runExpirations();

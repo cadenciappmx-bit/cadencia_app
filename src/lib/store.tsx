@@ -1245,6 +1245,17 @@ const api = {
   },
 
   /** Dejar que un negocio mande un aviso extra, saltándose el freno una vez. */
+  // ---------- Avisos a la app ----------
+  // El teléfono del dueño, para poder avisarle de una opinión mala o de un
+  // empleado disparado. Solo pasa dentro de la app; en la web no hay token.
+  async guardarAparato(token: string, plataforma: "ios" | "android"): Promise<void> {
+    try {
+      await rpc("guardar_aparato", { p_token: token, p_plataforma: plataforma });
+    } catch {
+      // Que no se avise no puede impedirle entrar a su panel.
+    }
+  },
+
   // ---------- Borrar mi cuenta ----------
   // Tres llamadas y ninguna borra nada en el acto: la baja se pide, el
   // negocio se apaga, y catorce días después una tarea nocturna borra de
