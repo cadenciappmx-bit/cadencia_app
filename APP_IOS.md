@@ -157,18 +157,18 @@ pregunta.
 
 ## Lo primero que hay que mirar cuando corra
 
-Nada de lo de arriba ha corrido todavía en un iPhone. Está verificado contra
-un puente simulado en un navegador de escritorio, que es otra cosa. Esta es la
-lista de lo que solo se sabe con el teléfono en la mano, en orden de riesgo:
+**Primera corrida: 15 de diciembre, en el simulador de iPhone 16 (iOS 18.3).**
+La app abre, carga el panel en vivo y se ve como debe. Lo que sigue en la
+lista queda tachado conforme se comprueba; lo que necesita cámara o avisos
+espera a un teléfono de verdad.
 
-1. **Las orillas de la pantalla.** El panel ya usa `env(safe-area-inset-*)` en
-   la cabecera, en el cuerpo y en la barra de abajo — pero el `viewport` de
-   `src/app/layout.tsx` **no lleva `viewportFit: "cover"`**, y sin eso Safari
-   reporta esos valores como cero. En la web no se nota, porque sin `cover` la
-   página tampoco se mete debajo del notch. Dentro de la app, donde la vista
-   sí va a sangre, la barra de abajo puede quedar debajo del indicador de
-   inicio. Es una línea de cambio, pero toca también la web, así que se
-   prueba en el teléfono antes de ponerla.
+1. ~~**Las orillas de la pantalla.**~~ **Revisado el 15 de diciembre: están
+   bien, no hay nada que cambiar.** Se temía que sin `viewportFit: "cover"` en
+   el `viewport` los `env(safe-area-inset-*)` del panel se resolvieran a cero
+   y la barra de abajo quedara debajo del indicador de inicio. Corriendo en el
+   simulador no pasa: la cabecera respeta la isla dinámica y la barra de
+   navegación deja su espacio al indicador. La vista de Capacitor ya se
+   encarga. **No se toca el `viewport`**, que además habría cambiado la web.
 2. **El lector de códigos.** El puente espera `barcodes[0].rawValue`. Es lo
    que documenta el plugin, pero no lo hemos visto contestar.
 3. **La sesión.** Entra con correo y contraseña y se guarda en
