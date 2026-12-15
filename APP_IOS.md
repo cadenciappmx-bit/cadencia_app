@@ -64,13 +64,30 @@ escáner entienda por qué no le sella.
 
 ### 2. Lo nativo que justifica la app
 
-#### Cámara del escáner — **hecha**
+#### Cámara del escáner — **el puente está, el lector nativo no**
 
-Dentro de la app el QR lo lee el lector del sistema —el mismo de la cámara de
-Apple—, en vez de leerlo nosotros por software, que es el camino lento en
-iPhone.
+El puente quedó hecho y probado, pero **hoy no hay lector nativo instalado**,
+así que la app escanea con la cámara del navegador, igual que la web. Y eso
+está bien: es el tercero de los tres casos que se probaron, el de "app sin
+lector", y funciona.
 
-El puente está en `src/lib/nativo.ts` y **no importa nada de Capacitor**: mira
+El lector que se había elegido era `@capacitor-mlkit/barcode-scanning`, que
+por dentro trae el ML Kit de Google. Se quitó al primer choque con la
+realidad, y por tres razones que se acumularon:
+
+1. **Exige una versión mínima de iOS más alta** que la del proyecto. Eso deja
+   fuera teléfonos viejos — y el celular del mostrador suele ser justo el
+   teléfono viejo.
+2. **Pesa.** Son decenas de megas en la app, por leer un código QR que la
+   cámara del navegador ya lee.
+3. **No habíamos visto que valiera la pena.** La ventaja es velocidad, y esa
+   se mide con el escáner en la mano, no antes.
+
+Si al usarla en un mostrador con fila el escaneo se siente lento, se vuelve a
+poner uno — más ligero — y el puente lo toma solo, sin tocar nada más: eso
+es para lo que está escrito como está.
+
+El puente vive en `src/lib/nativo.ts` y **no importa nada de Capacitor**: mira
 el objeto que la app inyecta en la página. Así el paquete que viaja al
 navegador de cada dueño no crece ni un kilobyte; de la librería del lector no
 hay ni rastro en el build, y lo único que queda son unas decenas de bytes de

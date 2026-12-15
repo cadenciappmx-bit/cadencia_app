@@ -9,7 +9,6 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@capacitor-mlkit/barcode-scanning": "^7.3.0",
     "@capacitor/core": "^7.4.3",
     "@capacitor/ios": "^7.4.3",
     "@capacitor/push-notifications": "^7.0.3",
