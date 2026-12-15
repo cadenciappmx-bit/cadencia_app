@@ -64,10 +64,35 @@ escáner entienda por qué no le sella.
 
 ### 2. Lo nativo que justifica la app
 
-- **Cámara del escáner.** Hoy en iPhone el QR se lee por software; en app
-  nativa puede usarse el lector del sistema, que es más rápido.
-- **Avisos push.** La cuenta ya tiene la infraestructura de certificados de
-  Apple por los pases del wallet.
+#### Cámara del escáner — **hecha**
+
+Dentro de la app el QR lo lee el lector del sistema —el mismo de la cámara de
+Apple—, en vez de leerlo nosotros por software, que es el camino lento en
+iPhone.
+
+El puente está en `src/lib/nativo.ts` y **no importa nada de Capacitor**: mira
+el objeto que la app inyecta en la página. Así el paquete que viaja al
+navegador de cada dueño no crece ni un kilobyte; de la librería del lector no
+hay ni rastro en el build, y lo único que queda son unas decenas de bytes de
+este `if`.
+
+Se probó en los tres caminos, con el puente simulado en el navegador:
+
+| Dónde | Lector del sistema | Cámara del navegador |
+| --- | --- | --- |
+| Web de siempre | no se llama | se abre (como hoy) |
+| Dentro de la app | se llama | no se abre |
+| App sin lector | no se llama | se abre |
+
+El tercer caso importa: si el módulo del lector no está o el dueño le dijo que
+no a la cámara, el empleado no se queda sin sellar.
+
+#### Avisos push — **falta decidir qué avisan**
+
+La plomería es conocida y la cuenta ya tiene los certificados de Apple por los
+pases del wallet. Lo que falta no es código: es decidir qué vale la pena
+interrumpir a alguien. Un aviso que no sirve se apaga el primer día y ya no
+hay segunda oportunidad.
 
 ### 3. Lo aburrido que nadie cuenta
 

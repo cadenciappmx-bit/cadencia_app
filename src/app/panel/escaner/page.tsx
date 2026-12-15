@@ -13,6 +13,7 @@ import { NumField } from "@/components/business/editors";
 import { ShiftPicker } from "@/components/panel/ShiftPicker";
 import { EntregarTarjeta } from "@/components/panel/EntregarTarjeta";
 import { CameraScanner } from "@/components/panel/CameraScanner";
+import { escanearNativo } from "@/lib/nativo";
 import { IconCheck, IconGift, IconScan, IconSearch } from "@/components/ui/icons";
 
 type Feedback = { kind: "ok" | "premio" | "error"; text: string } | null;
@@ -115,6 +116,20 @@ export default function EscanerPage() {
     setTicket("");
     setUseAmount(null);
     setQ("");
+  };
+
+  // Abrir la cámara. Dentro de la app se usa el lector del sistema —el mismo
+  // de la cámara del teléfono—, que enfoca y lee mucho más rápido que leerlo
+  // nosotros por software. En el navegador, y si el lector nativo no está o
+  // el dueño le dijo que no a la cámara, se abre el de siempre.
+  const abrirCamara = async () => {
+    const r = await escanearNativo();
+    if (r.disponible) {
+      // Cerró sin leer nada: no se le insiste con otra cámara encima.
+      if (r.valor) onScanned(r.valor);
+      return;
+    }
+    setCamera(true);
   };
 
   const onScanned = (raw: string) => {
@@ -232,7 +247,7 @@ export default function EscanerPage() {
       {!selected && (
         <div className="space-y-3">
           <button
-            onClick={() => setCamera(true)}
+            onClick={abrirCamara}
             className="boton boton-principal w-full h-16 text-lg !rounded-[var(--r-tarjeta)]"
           >
             <IconScan /> Escanear con la cámara
