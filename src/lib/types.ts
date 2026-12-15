@@ -36,6 +36,10 @@ export interface LoyaltyConfig {
   // Premios en el camino: "a la 3, un descuento; a la 5, un pan". No gastan
   // sellos; el de la meta (goal/reward) sigue siendo el que cierra la tarjeta.
   premios?: { en: number; que: string }[];
+  // Sellos de regalo al inscribirse: la tarjeta nace con unos cuantos puestos.
+  // Es un empujón de arranque —cuesta más empezar de cero que seguir—, y solo
+  // alcanza a quien se inscribe después de prenderlo. 0 o sin poner = ninguno.
+  sellosBienvenida?: number;
   stampForPrivateReview: boolean;
   vence: ExpiryConfig;
 }

@@ -126,6 +126,21 @@ export function goalFor(L: LoyaltyConfig) {
   return L.goal;
 }
 
+/** Con cuántos sellos nace una tarjeta nueva.
+ *
+ *  Nunca llega a la meta: con el regalo igual a la meta, alguien se inscribiría
+ *  con el premio ya ganado y el negocio estaría regalando, no fidelizando. El
+ *  tope es un sello menos que la meta, y se aplica aquí y en la base, porque
+ *  quien inscribe de verdad es el servidor.
+ *
+ *  Solo cuenta en las mecánicas que llevan sellos. En puntos y en cashback un
+ *  "regalo de bienvenida" sería dinero, no un sello, y eso es otra cosa. */
+export function sellosDeBienvenida(L: LoyaltyConfig): number {
+  if (L.mecanica !== "sellos" && L.mecanica !== "paquetes") return 0;
+  const pide = Math.floor(Number(L.sellosBienvenida) || 0);
+  return Math.max(0, Math.min(pide, Math.max(0, goalFor(L) - 1)));
+}
+
 export function progressFor(b: Business, c: Pick<Customer, "stamps" | "saldoCentavos">) {
   const g = goalFor(b.loyalty);
   const v = b.loyalty.mecanica === "cashback" ? c.saldoCentavos ?? 0 : c.stamps;

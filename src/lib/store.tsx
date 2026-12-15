@@ -17,7 +17,7 @@ import type {
   Aviso, Business, CodigoDeAlta, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, NegocioEnPlataforma,
   CobroEnPlataforma, PagoEnPlataforma, Redemption, Review, TapEvent, Visit,
 } from "./types";
-import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC, premiosDe } from "./loyalty";
+import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC, premiosDe, sellosDeBienvenida } from "./loyalty";
 import { supabase, supabaseConfigured } from "./supabase/client";
 import type { Renglon } from "./lotes";
 import type { LoteFila, LoteRenglon, LoteRespuesta } from "./types";
@@ -265,7 +265,10 @@ const local = {
       birthday: data.birthday,
       joinedAt: new Date().toISOString(),
       acceptedPrivacy: true,
-      stamps: 0,
+      // La tarjeta puede nacer con sellos puestos, si el negocio lo prendió.
+      // La misma regla que aplica el servidor en `unirse`; aquí vale para la
+      // demo y para la vista previa.
+      stamps: sellosDeBienvenida(business.loyalty),
       saldoCentavos: 0,
     };
     set((s) => ({ full: { ...s.full, customers: [...s.full.customers, c] }, me: { ...s.me, [business.id]: c.id } }));

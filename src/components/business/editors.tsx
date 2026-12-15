@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { GIROS, initials, messagesFor, newId, onColor } from "@/lib/giros";
 import { fillTemplate } from "@/lib/analytics";
-import { balanceText, earnFor, earnLabel, expiryRuleText, MECANICA_LABEL, mxnC, unidadPlural } from "@/lib/loyalty";
+import { balanceText, earnFor, earnLabel, expiryRuleText, MECANICA_LABEL, mxnC, sellosDeBienvenida, unidadPlural } from "@/lib/loyalty";
 import type { AntiFraudRules, Business, Giro, LoyaltyConfig, Mecanica, MessageTemplates, Tono } from "@/lib/types";
 import { SELLOS, selloDe } from "@/lib/sellos";
 import { enlaceDeMapa, esEnlaceCorto, leerPunto, puntoComoTexto } from "@/lib/ubicacion";
@@ -895,6 +895,60 @@ const MECANICAS: { id: Mecanica; hint: string }[] = [
   { id: "paquetes", hint: "Sesiones prepagadas con saldo y vencimiento, más sellos por visita." },
 ];
 
+/** La tarjeta nace con sellos puestos.
+ *
+ *  Cuesta más empezar de cero que seguir: una tarjeta que nace en 2 de 12 se
+ *  siente empezada. El tope es un sello menos que la meta —con el regalo igual
+ *  a la meta, el cliente se inscribiría con el premio ya ganado— y abajo se
+ *  dice en voz alta lo que el número hace, con los valores de verdad. */
+function SellosDeRegalo({ L, setL }: { L: LoyaltyConfig; setL: (p: Partial<LoyaltyConfig>) => void }) {
+  const puesto = sellosDeBienvenida(L);
+  const tope = Math.max(0, L.goal - 1);
+  // Las opciones de siempre, más la que ya tenga si alguien puso una mayor.
+  const opciones = Array.from(new Set([0, 1, 2, 3].filter((n) => n <= tope).concat(puesto))).sort((a, b) => a - b);
+  const unidad = (n: number) => (n === 1 ? L.unidad : unidadPlural(L.unidad));
+
+  return (
+    <div>
+      <div className="font-semibold">Sellos de regalo al inscribirse</div>
+      <p className="text-sm text-tinta-2 mb-3">
+        Opcional. La tarjeta nace con unos cuantos puestos: cuesta más empezar de cero que seguir.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {opciones.map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setL({ sellosBienvenida: n })}
+            aria-pressed={puesto === n}
+            className={`h-11 px-4 rounded-full border font-semibold ${
+              puesto === n ? "border-noche bg-noche text-white" : "border-borde text-tinta hover:bg-superficie-2"
+            }`}
+          >
+            {n === 0 ? "Ninguno" : `${n} ${unidad(n)}`}
+          </button>
+        ))}
+      </div>
+      <p className="text-tinta-2 text-sm mt-2.5">
+        {puesto === 0 ? (
+          <>Cada tarjeta nueva empieza en 0 de {L.goal}.</>
+        ) : (
+          <>
+            Cada tarjeta nueva nace con{" "}
+            <b>
+              {puesto} de {L.goal}
+            </b>
+            , así que le faltar{L.goal - puesto === 1 ? "á" : "án"} {L.goal - puesto} {unidad(L.goal - puesto)} para{" "}
+            {L.reward.trim() ? <>«{L.reward.trim()}»</> : "el premio"}.{" "}
+            <b className="text-tinta">A quien ya está inscrito no le cambia nada</b>, y el regalo no cuenta como visita
+            en tus reportes.
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
 /** Premios antes de la meta: "a la 3, un descuento; a la 5, un pan". No gastan
  *  sellos, así que el cliente sigue avanzando hacia el premio grande. */
 function PremiosEnElCamino({ L, setL }: { L: LoyaltyConfig; setL: (p: Partial<LoyaltyConfig>) => void }) {
@@ -1047,6 +1101,9 @@ export function LoyaltyEditor({ b, up, errors = {}, suggested, expiryImpact }: S
           </div>
           <div className="sm:col-span-2">
             <PremiosEnElCamino L={L} setL={setL} />
+          </div>
+          <div className="sm:col-span-2">
+            <SellosDeRegalo L={L} setL={setL} />
           </div>
         </section>
       )}
