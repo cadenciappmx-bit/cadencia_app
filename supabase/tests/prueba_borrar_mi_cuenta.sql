@@ -20,7 +20,7 @@ declare
   solo public.negocios; junto public.negocios;
   cli uuid; emp uuid;
   r jsonb; b jsonb; t text := ''; v_ok int := 0; v_mal int := 0;
-  v_activo boolean; v_n int;
+  v_activo boolean; v_n int; v_cod text;
 begin
   insert into auth.users (id, aud, role, email) values
     (admin, 'authenticated', 'authenticated', 'baja-admin@cadencia.test'),
@@ -29,12 +29,19 @@ begin
   insert into public.plataforma_admins (user_id) values (admin);
 
   -- --------------------------------------------------- el negocio de Ana
+  -- El alta pide un código de cadencia, igual que en la vida real: lo da el
+  -- admin y el dueño lo usa una sola vez.
+  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_cod := (public.admin_nuevo_codigo(null))->>'codigo';
+  execute 'reset role';
+
   perform set_config('request.jwt.claims', json_build_object('sub', ana, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   solo := public.crear_negocio(jsonb_build_object(
     'slug','prueba-baja-sola','nombre','El de Ana','giro','cafeteria','config','{}'::jsonb,
     'lealtad','{"mecanica":"sellos","goal":5,"reward":"Un café","unidad":"sello","vence":{"activo":false}}'::jsonb,
-    'reglas','{"maxVisitasDia":1,"montoMinimo":0,"montoMaximo":0,"ticket":"no","ticketUnico":false,"deshacerMinutos":15}'::jsonb),'Ana');
+    'reglas','{"maxVisitasDia":3,"montoMinimo":0,"montoMaximo":0,"ticket":"no","ticketUnico":false,"deshacerMinutos":15}'::jsonb),'Ana', v_cod);
   perform public.guardar_personal(solo.id, 'Caro', '1234', null);
   select id into emp from public.personal where negocio_id = solo.id;
   execute 'reset role';
@@ -98,12 +105,17 @@ begin
   update public.negocios set activo = true where id = solo.id;
 
   -- ------------------------------------------ 8. el negocio compartido
+  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  v_cod := (public.admin_nuevo_codigo(null))->>'codigo';
+  execute 'reset role';
+
   perform set_config('request.jwt.claims', json_build_object('sub', ana, 'role','authenticated')::text, true);
   execute 'set local role authenticated';
   junto := public.crear_negocio(jsonb_build_object(
     'slug','prueba-baja-junto','nombre','El de los dos','giro','cafeteria','config','{}'::jsonb,
     'lealtad','{"mecanica":"sellos","goal":5,"reward":"Un café","unidad":"sello","vence":{"activo":false}}'::jsonb,
-    'reglas','{"maxVisitasDia":1,"montoMinimo":0,"montoMaximo":0,"ticket":"no","ticketUnico":false,"deshacerMinutos":15}'::jsonb),'Ana');
+    'reglas','{"maxVisitasDia":1,"montoMinimo":0,"montoMaximo":0,"ticket":"no","ticketUnico":false,"deshacerMinutos":15}'::jsonb),'Ana', v_cod);
   execute 'reset role';
   insert into public.miembros (negocio_id, user_id, rol, nombre) values (junto.id, beto, 'dueno', 'Beto');
 
