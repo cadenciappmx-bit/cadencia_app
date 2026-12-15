@@ -1,0 +1,92 @@
+# La app de iOS
+
+El panel del dueño, metido en una app de verdad. Esta carpeta prepara el
+empaquetado; **no toca la web**.
+
+## Lo primero: qué NO cambia
+
+La regla de este trabajo es no romper nada de lo que ya opera. Por eso:
+
+- No se modificó ningún archivo de `src/`, ni una ruta, ni `next.config.ts`.
+- Capacitor entró como dependencia **de desarrollo**. Se comprobó que no
+  aparece en el paquete que sirve la web (`grep -rl capacitor .next/static`
+  no devuelve nada).
+- La app **no trae las pantallas adentro**: abre el panel que ya vive en
+  `appcadencia.com`. Si mañana se borran `capacitor.config.ts` y `app-shell/`,
+  la web sigue exactamente igual.
+- `npm run build` pasa igual que antes, con lint y tipos limpios.
+
+## Por qué apunta al sitio en vivo
+
+Dos razones, y las dos pesan:
+
+1. **Se conserva el ritmo.** Hoy un cambio sube y aparece en dos minutos. Con
+   las pantallas empaquetadas, cada cambio sería una versión nueva y días de
+   espera de Apple.
+2. **`/panel/clientes/[id]` es una ruta dinámica.** No se puede empaquetar tal
+   cual; habría que replantearla antes de meter el panel entero en la app.
+
+El riesgo de este camino tiene nombre: la **regla 4.2 de Apple**, que rechaza
+las apps que son solo un sitio web dentro de una ventana. Por eso la app tiene
+que llegar a revisión con lo nativo ya hecho (ver más abajo), no prometido.
+
+## Qué hay aquí
+
+| Archivo | Qué es |
+| --- | --- |
+| `capacitor.config.ts` | El identificador, el nombre y a dónde apunta la app |
+| `app-shell/offline.html` | La pantalla de sin conexión, que sí viaja dentro de la app |
+| `app-shell/icono/icono-1024.png` | El ícono, 1024 × 1024, opaco y cuadrado como lo pide Apple |
+| `app-shell/icono/generar-icono.js` | Lo vuelve a dibujar desde la geometría del logo de la marca |
+
+El identificador es `com.appcadencia.panel`, de la misma familia que el pase
+del wallet que ya existe en la cuenta (`pass.com.appcadencia.lealtad`).
+
+El ícono no es un dibujo aparte: usa los mismos cinco puntos de
+`src/components/brand/Logo.tsx`. Si algún día cambia el logo, se vuelve a
+correr el script y no quedan dos símbolos que se contradigan.
+
+## Lo que falta, en orden
+
+### 1. Borrar la cuenta desde dentro de la app — **falta decidirlo**
+
+Apple lo exige a toda app donde se crea cuenta (regla 5.1.1 v). Hoy cadencia
+no lo tiene, y es lo único de la lista que es **producto y no plomería**: hay
+que decidir qué pasa con los clientes, las visitas y los pases de un negocio
+cuando su dueño se borra. Es la pieza más larga y conviene pensarla con calma,
+no contra el reloj de una revisión.
+
+### 2. Lo nativo que justifica la app
+
+- **Cámara del escáner.** Hoy en iPhone el QR se lee por software; en app
+  nativa puede usarse el lector del sistema, que es más rápido.
+- **Avisos push.** La cuenta ya tiene la infraestructura de certificados de
+  Apple por los pases del wallet.
+
+### 3. Lo aburrido que nadie cuenta
+
+Capturas de pantalla, la ficha de la tienda, el formulario de privacidad de
+App Store Connect y revisar que `/privacidad` cubra lo que ese formulario
+pregunta.
+
+## Los pasos que van en la Mac
+
+Nada de esto se puede hacer desde el contenedor de desarrollo: Xcode solo
+corre en macOS, y aquí no hay ni Xcode ni CocoaPods.
+
+```bash
+npm install
+npx cap add ios
+npx cap sync ios
+npx cap open ios
+```
+
+Ya en Xcode: poner el equipo de firma, pegar el ícono en el catálogo de
+recursos y subir a App Store Connect.
+
+Dos cosas que conviene saber antes de llegar ahí:
+
+- La cuenta está registrada **como individuo**, así que la ficha de la tienda
+  va a mostrar el nombre de la persona como desarrollador. Está decidido así.
+- Como se entra con correo y contraseña, y no con Google ni Facebook, **no
+  hace falta** ofrecer «Iniciar sesión con Apple».
