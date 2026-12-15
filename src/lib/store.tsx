@@ -18,6 +18,7 @@ import type {
   CobroEnPlataforma, PagoEnPlataforma, Redemption, Review, TapEvent, Visit,
 } from "./types";
 import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC, premiosDe, sellosDeBienvenida } from "./loyalty";
+import { enNativo } from "./nativo";
 import { supabase, supabaseConfigured } from "./supabase/client";
 import type { Renglon } from "./lotes";
 import type { LoteFila, LoteRenglon, LoteRespuesta } from "./types";
@@ -965,10 +966,14 @@ const api = {
     await supabase().auth.signOut();
     setRemote({ session: null, pin: null, mode: "demo", full: null });
     // Sin sesión, el panel mostraría el negocio de la demo como si fuera suyo.
-    // Mejor salir al inicio, que es donde está el botón de entrar.
     // Recarga completa a propósito: deja el navegador limpio de la sesión anterior.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    if (typeof window !== "undefined") window.location.href = "/";
+    //
+    // A dónde se sale depende de dónde se esté. En la web, a la portada, que
+    // es donde está el botón de entrar. En la app no existe "la portada": el
+    // dueño abrió la app de su negocio, no un sitio, y mandarlo a la página de
+    // ventas —encima en el navegador— es de las cosas que delatan que esto es
+    // una web adentro de una ventana. Ahí va derecho a la pantalla de entrar.
+    if (typeof window !== "undefined") window.location.href = enNativo() ? "/cuenta" : "/";
   },
 
   // ----- turno del personal (PIN) -----

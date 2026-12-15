@@ -29,6 +29,12 @@ const config: CapacitorConfig = {
     // Es `index.html` y no `offline.html` porque Capacitor espera un índice
     // dentro de `webDir`: en vez de duplicar la página, esa es el índice.
     errorPath: "index.html",
+    // Todo lo de appcadencia se queda DENTRO de la app. Sin esto, cualquier
+    // salto fuera de /panel —cerrar sesión, abrir la página del local— se le
+    // abre al dueño en el navegador, y de golpe está fuera de su app. Lo de
+    // otros dominios —mapas, WhatsApp— sigue saliendo afuera, que ahí sí es
+    // lo que se quiere.
+    allowNavigation: ["www.appcadencia.com", "appcadencia.com"],
     androidScheme: "https",
     iosScheme: "https",
   },
