@@ -969,10 +969,9 @@ const api = {
     // Recarga completa a propósito: deja el navegador limpio de la sesión anterior.
     //
     // A dónde se sale depende de dónde se esté. En la web, a la portada, que
-    // es donde está el botón de entrar. En la app no existe "la portada": el
-    // dueño abrió la app de su negocio, no un sitio, y mandarlo a la página de
-    // ventas —encima en el navegador— es de las cosas que delatan que esto es
-    // una web adentro de una ventana. Ahí va derecho a la pantalla de entrar.
+    // es donde está el botón de entrar. Dentro de la app del dueño no existe
+    // "la portada": abrió la app de su negocio, no un sitio, y mandarlo a la
+    // página de ventas lo sacaba al navegador. Ahí va a la pantalla de entrar.
     if (typeof window !== "undefined") window.location.href = enNativo() ? "/cuenta" : "/";
   },
 
