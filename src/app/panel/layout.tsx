@@ -6,6 +6,9 @@ import { useEffect, useState } from "react";
 import { inIframe, useStore } from "@/lib/store";
 import { Logo } from "@/components/brand/Logo";
 import { IconChart, IconChat, IconHome, IconList, IconPlus, IconScan, IconSettings, IconUsers } from "@/components/ui/icons";
+import { initials } from "@/lib/giros";
+import { marcaPreferida } from "@/lib/color";
+import type { Business } from "@/lib/types";
 import { BizLogo } from "@/components/local/LocalView";
 import { GIROS } from "@/lib/giros";
 import { supabaseConfigured } from "@/lib/supabase/client";
@@ -238,49 +241,19 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
             <Link href="/" className="inline-flex items-center h-11 shrink-0 text-white" aria-label="Inicio">
               <Logo size={24} />
             </Link>
-            <span className="flex items-center gap-2 min-w-0">
-              <TemaBoton sobreAzul />
-              {businesses.length > 1 ? (
-                <select
-                  aria-label="Cambiar de negocio"
-                  value={db.business.id}
-                  onChange={(e) => setActiveBusiness(e.target.value)}
-                  className="max-w-[44vw] h-9 rounded-full bg-white/10 text-white border border-white/20 px-3 text-sm"
-                >
-                  {businesses.map((b) => (
-                    <option key={b.id} value={b.id} className="text-noche">
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span className="text-sm text-white/80 truncate max-w-[46vw]">{titulo}</span>
-              )}
-              {session && (
-                <button
-                  type="button"
-                  onClick={() => setCuentaAbierta(true)}
-                  aria-label="Mi cuenta"
-                  className="size-10 grid place-items-center rounded-full shrink-0 border bg-white/10 text-white border-white/20 hover:bg-white/20 transition-colors"
-                >
-                  <IconUsers size={20} />
-                </button>
-              )}
-              {esDueno && (
-                <Link
-                  href="/panel/ajustes"
-                  aria-label="Ajustes"
-                  aria-current={active("/panel/ajustes") ? "page" : undefined}
-                  className={`size-10 grid place-items-center rounded-full shrink-0 border transition-colors ${
-                    active("/panel/ajustes")
-                      ? "bg-white text-noche border-white"
-                      : "bg-white/10 text-white border-white/20 hover:bg-white/20"
-                  }`}
-                >
-                  <IconSettings size={20} />
-                </Link>
-              )}
-            </span>
+            {/* Un solo botón, como en cualquier app del teléfono.
+                Antes aquí venían cuatro: tema, selector de negocio, cuenta y
+                ajustes. En una pantalla de teléfono no caben —el nombre del
+                negocio salía cortado a media palabra— y ninguno es de los que
+                se tocan a cada rato. Todos viven ahora en la hoja. */}
+            <button
+              type="button"
+              onClick={() => setCuentaAbierta(true)}
+              aria-label="Mi cuenta y ajustes"
+              className="shrink-0 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition-colors p-0.5"
+            >
+              <Avatar b={db.business} />
+            </button>
           </Cabecera>
         </header>
 
@@ -338,19 +311,70 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
 
         {/* Navegación inferior en celular: flota, no toca los bordes. */}
         <Sheet open={cuentaAbierta} onClose={() => setCuentaAbierta(false)} title="Mi cuenta">
-          <p className="text-tinta-2 text-sm">Entraste como</p>
-          <p className="font-semibold break-all">{session?.email}</p>
-          <p className="text-tinta-2 text-sm mt-3">Negocio</p>
-          <p className="font-semibold">{db.business.name}</p>
-          <button
-            onClick={() => {
-              setCuentaAbierta(false);
-              signOut();
-            }}
-            className="boton boton-suave mt-5 h-12 px-5 w-full"
-          >
-            Cerrar sesión
-          </button>
+          <div className="flex items-center gap-3">
+            <Avatar b={db.business} grande />
+            <div className="min-w-0">
+              <p className="font-semibold truncate">{db.business.name}</p>
+              <p className="text-tinta-2 text-sm break-all">{session?.email ?? "Estás viendo la demo"}</p>
+            </div>
+          </div>
+
+          {/* Con varios negocios, cambiar de uno a otro es lo primero que se
+              viene a buscar aquí. Con uno solo no se enseña: no hay a dónde ir. */}
+          {businesses.length > 1 && (
+            <label className="block mt-5">
+              <span className="block text-sm font-semibold mb-1">Negocio</span>
+              <select
+                value={db.business.id}
+                onChange={(e) => {
+                  setActiveBusiness(e.target.value);
+                  setCuentaAbierta(false);
+                }}
+                className="input"
+              >
+                {businesses.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <span className="font-semibold">Tema</span>
+            <TemaBoton />
+          </div>
+
+          {esDueno && (
+            <Link
+              href="/panel/ajustes"
+              onClick={() => setCuentaAbierta(false)}
+              className="boton boton-suave mt-5 h-12 px-5 w-full"
+            >
+              <IconSettings size={20} /> Ajustes del negocio
+            </Link>
+          )}
+
+          {session ? (
+            <button
+              onClick={() => {
+                setCuentaAbierta(false);
+                signOut();
+              }}
+              className="mt-2 h-12 px-5 w-full rounded-full font-semibold border border-borde text-tinta-2 hover:bg-superficie-2"
+            >
+              Cerrar sesión
+            </button>
+          ) : (
+            <Link
+              href="/cuenta"
+              onClick={() => setCuentaAbierta(false)}
+              className="boton boton-principal mt-2 h-12 px-5 w-full"
+            >
+              Entrar a mi negocio
+            </Link>
+          )}
         </Sheet>
 
         <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pointer-events-none">
@@ -382,5 +406,32 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
 
       {cargando && <CargaMarca listo={asentado} mensaje="Preparando tu espacio…" />}
     </div>
+  );
+}
+
+/** El avatar del negocio: su logo si lo subió, y si no sus iniciales sobre su
+ *  color de marca. Es lo que el dueño reconoce de un vistazo, y de paso le
+ *  dice en cuál de sus negocios está parado sin ocupar media cabecera. */
+function Avatar({ b, grande }: { b: Business; grande?: boolean }) {
+  const lado = grande ? 48 : 36;
+  const logo = marcaPreferida(b.brand?.logoDataUrl, b.brand?.selloDataUrl);
+  return (
+    <span
+      className="grid place-items-center rounded-full overflow-hidden shrink-0 font-bold"
+      style={{
+        width: lado,
+        height: lado,
+        background: b.brand?.primary ?? "#16233A",
+        color: b.brand?.onPrimary ?? "#FFFFFF",
+        fontSize: Math.round(lado * 0.36),
+      }}
+    >
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo} alt="" width={lado} height={lado} className="size-full object-contain p-0.5" />
+      ) : (
+        initials(b.name)
+      )}
+    </span>
   );
 }
