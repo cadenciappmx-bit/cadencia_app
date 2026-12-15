@@ -6,9 +6,7 @@ import { useEffect, useState } from "react";
 import { inIframe, useStore } from "@/lib/store";
 import { Logo } from "@/components/brand/Logo";
 import { IconChart, IconChat, IconHome, IconList, IconPlus, IconScan, IconSettings, IconUsers } from "@/components/ui/icons";
-import { initials } from "@/lib/giros";
-import { marcaPreferida } from "@/lib/color";
-import type { Business } from "@/lib/types";
+import { useNativo } from "@/lib/nativo";
 import { BizLogo } from "@/components/local/LocalView";
 import { GIROS } from "@/lib/giros";
 import { supabaseConfigured } from "@/lib/supabase/client";
@@ -66,6 +64,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   // alcance desde cualquier pantalla, también siendo encargado (que no ve
   // Ajustes).
   const [cuentaAbierta, setCuentaAbierta] = useState(false);
+  const nativo = useNativo();
   // Un encargado entra al mismo panel, pero Ajustes no es suyo: la base no le
   // dejaría cambiar nada de ahí. Enseñarle la puerta solo sería prometerle
   // algo que al empujarla no se abre.
@@ -238,9 +237,17 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
         {/* Encabezado móvil: el azul de la marca, cerrado con su onda. */}
         <header className="lg:hidden">
           <Cabecera alto="px-4 pt-[max(12px,env(safe-area-inset-top))] pb-11 flex items-center justify-between gap-3">
-            <Link href="/" className="inline-flex items-center h-11 shrink-0 text-white" aria-label="Inicio">
-              <Logo size={24} />
-            </Link>
+            {/* En la web el logo lleva a la portada. Dentro de la app no
+                lleva a ningún lado: ahí no hay portada a la que ir. */}
+            {nativo ? (
+              <span className="inline-flex items-center h-11 shrink-0 text-white">
+                <Logo size={24} />
+              </span>
+            ) : (
+              <Link href="/" className="inline-flex items-center h-11 shrink-0 text-white" aria-label="Inicio">
+                <Logo size={24} />
+              </Link>
+            )}
             {/* Un solo botón, como en cualquier app del teléfono.
                 Antes aquí venían cuatro: tema, selector de negocio, cuenta y
                 ajustes. En una pantalla de teléfono no caben —el nombre del
@@ -252,7 +259,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
               aria-label="Mi cuenta y ajustes"
               className="shrink-0 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 transition-colors p-0.5"
             >
-              <Avatar b={db.business} />
+              <BizLogo b={db.business} size={36} radius={999} fondo="#16233A" />
             </button>
           </Cabecera>
         </header>
@@ -312,7 +319,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
         {/* Navegación inferior en celular: flota, no toca los bordes. */}
         <Sheet open={cuentaAbierta} onClose={() => setCuentaAbierta(false)} title="Mi cuenta">
           <div className="flex items-center gap-3">
-            <Avatar b={db.business} grande />
+            <BizLogo b={db.business} size={48} radius={999} />
             <div className="min-w-0">
               <p className="font-semibold truncate">{db.business.name}</p>
               <p className="text-tinta-2 text-sm break-all">{session?.email ?? "Estás viendo la demo"}</p>
@@ -406,32 +413,5 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
 
       {cargando && <CargaMarca listo={asentado} mensaje="Preparando tu espacio…" />}
     </div>
-  );
-}
-
-/** El avatar del negocio: su logo si lo subió, y si no sus iniciales sobre su
- *  color de marca. Es lo que el dueño reconoce de un vistazo, y de paso le
- *  dice en cuál de sus negocios está parado sin ocupar media cabecera. */
-function Avatar({ b, grande }: { b: Business; grande?: boolean }) {
-  const lado = grande ? 48 : 36;
-  const logo = marcaPreferida(b.brand?.logoDataUrl, b.brand?.selloDataUrl);
-  return (
-    <span
-      className="grid place-items-center rounded-full overflow-hidden shrink-0 font-bold"
-      style={{
-        width: lado,
-        height: lado,
-        background: b.brand?.primary ?? "#16233A",
-        color: b.brand?.onPrimary ?? "#FFFFFF",
-        fontSize: Math.round(lado * 0.36),
-      }}
-    >
-      {logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={logo} alt="" width={lado} height={lado} className="size-full object-contain p-0.5" />
-      ) : (
-        initials(b.name)
-      )}
-    </span>
   );
 }

@@ -1,3 +1,5 @@
+"use client";
+
 // El puente con la app, sin importar nada de la app.
 //
 // La app de iOS abre el sitio en vivo, así que este archivo corre en los dos
@@ -8,6 +10,8 @@
 // En vez de eso se mira el objeto que la app inyecta en la página. Existe
 // solo adentro; afuera, todo esto pesa lo que pesa un `if`, y el escáner de
 // siempre sigue siendo el que atiende.
+
+import { useSyncExternalStore } from "react";
 
 type PluginLector = {
   scan?: (o?: unknown) => Promise<{ barcodes?: { rawValue?: string }[] }>;
@@ -109,4 +113,22 @@ export async function pedirAvisos(
   } catch {
     return false;
   }
+}
+
+// --- Saberlo durante el dibujo -----------------------------------------------
+
+/** `enNativo()` para usar dentro de un componente.
+ *
+ *  No se puede llamar `enNativo()` a secas al dibujar: el servidor arma el HTML
+ *  sin saber nada de la app y el navegador lo armaría distinto, que es la
+ *  discrepancia que React reclama al hidratar. `useSyncExternalStore` es
+ *  justo para esto: le decimos qué contestar en el servidor —que no— y qué en
+ *  el navegador. Y como esto no cambia en toda la vida de la página, la
+ *  suscripción no tiene a quién avisar. */
+export function useNativo(): boolean {
+  return useSyncExternalStore(
+    () => () => {},
+    () => enNativo(),
+    () => false,
+  );
 }
