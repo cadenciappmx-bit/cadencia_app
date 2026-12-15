@@ -35,7 +35,7 @@ que llegar a revisión con lo nativo ya hecho (ver más abajo), no prometido.
 | Archivo | Qué es |
 | --- | --- |
 | `capacitor.config.ts` | El identificador, el nombre y a dónde apunta la app |
-| `app-shell/offline.html` | La pantalla de sin conexión, que sí viaja dentro de la app |
+| `app-shell/index.html` | La pantalla de sin conexión, que sí viaja dentro de la app |
 | `app-shell/icono/icono-1024.png` | El ícono, 1024 × 1024, opaco y cuadrado como lo pide Apple |
 | `app-shell/icono/generar-icono.js` | Lo vuelve a dibujar desde la geometría del logo de la marca |
 

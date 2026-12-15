@@ -26,7 +26,9 @@ const config: CapacitorConfig = {
     url: "https://www.appcadencia.com/panel",
     // Sin esto, un celular sin señal enseña la pantalla blanca de error del
     // navegador, con la dirección a la vista. Con esto, enseña la nuestra.
-    errorPath: "offline.html",
+    // Es `index.html` y no `offline.html` porque Capacitor espera un índice
+    // dentro de `webDir`: en vez de duplicar la página, esa es el índice.
+    errorPath: "index.html",
     androidScheme: "https",
     iosScheme: "https",
   },
