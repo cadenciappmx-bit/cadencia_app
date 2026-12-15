@@ -138,6 +138,33 @@ Capturas de pantalla, la ficha de la tienda, el formulario de privacidad de
 App Store Connect y revisar que `/privacidad` cubra lo que ese formulario
 pregunta.
 
+## Lo primero que hay que mirar cuando corra
+
+Nada de lo de arriba ha corrido todavía en un iPhone. Está verificado contra
+un puente simulado en un navegador de escritorio, que es otra cosa. Esta es la
+lista de lo que solo se sabe con el teléfono en la mano, en orden de riesgo:
+
+1. **Las orillas de la pantalla.** El panel ya usa `env(safe-area-inset-*)` en
+   la cabecera, en el cuerpo y en la barra de abajo — pero el `viewport` de
+   `src/app/layout.tsx` **no lleva `viewportFit: "cover"`**, y sin eso Safari
+   reporta esos valores como cero. En la web no se nota, porque sin `cover` la
+   página tampoco se mete debajo del notch. Dentro de la app, donde la vista
+   sí va a sangre, la barra de abajo puede quedar debajo del indicador de
+   inicio. Es una línea de cambio, pero toca también la web, así que se
+   prueba en el teléfono antes de ponerla.
+2. **El lector de códigos.** El puente espera `barcodes[0].rawValue`. Es lo
+   que documenta el plugin, pero no lo hemos visto contestar.
+3. **La sesión.** Entra con correo y contraseña y se guarda en
+   `localStorage` bajo `cadencia.auth`, que en una app vive aparte y
+   sobrevive a cerrarla. Falta ver que aguante reinicios.
+4. **La cámara de respaldo.** Si el lector nativo no está, se abre la del
+   navegador; en una vista de app eso pide permisos por su cuenta.
+5. **El aviso de permiso.** Que salga al entrar al panel y no antes.
+
+Una cosa que ya se revisó y no estorba: recuperar la contraseña manda un
+correo que abre en Safari, no en la app. Es una friccioncita, no una falla, y
+arreglarlo pediría universal links, que es otro trabajo.
+
 ## Los pasos que van en la Mac
 
 Nada de esto se puede hacer desde el contenedor de desarrollo: Xcode solo
