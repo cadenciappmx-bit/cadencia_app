@@ -231,6 +231,18 @@ export interface Business {
 }
 
 /** Un negocio visto desde la plataforma (el tablero del dueño de cadencia). */
+/** Una baja de cuenta pedida por el dueño, y qué se va a llevar.
+ *
+ *  Se pide, el negocio se apaga, y catorce días después se borra de verdad.
+ *  `dias` son los que faltan; mientras tanto se puede cancelar y todo vuelve. */
+export interface Baja {
+  pedida: boolean;
+  pedida_en?: string | null;
+  borra_en?: string | null;
+  dias?: number | null;
+  negocios: { id: string; nombre: string; slug: string; clientes: number; visitas: number }[];
+}
+
 export interface NegocioEnPlataforma {
   id: string;
   slug: string;

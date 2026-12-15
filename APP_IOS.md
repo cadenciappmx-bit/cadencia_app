@@ -48,13 +48,19 @@ correr el script y no quedan dos símbolos que se contradigan.
 
 ## Lo que falta, en orden
 
-### 1. Borrar la cuenta desde dentro de la app — **falta decidirlo**
+### 1. Borrar la cuenta desde dentro de la app — **hecho**
 
-Apple lo exige a toda app donde se crea cuenta (regla 5.1.1 v). Hoy cadencia
-no lo tiene, y es lo único de la lista que es **producto y no plomería**: hay
-que decidir qué pasa con los clientes, las visitas y los pases de un negocio
-cuando su dueño se borra. Es la pieza más larga y conviene pensarla con calma,
-no contra el reloj de una revisión.
+Apple lo exige a toda app donde se crea cuenta (regla 5.1.1 v). Está en
+**Ajustes**, hasta abajo y fuera de las pestañas, para que se encuentre sin
+saber en cuál sección buscar.
+
+La baja tiene dos tiempos: se pide y el negocio se apaga en el acto, pero no
+se borra nada hasta **catorce días** después. En ese plazo el dueño entra,
+ve cuánto le queda y lo cancela con un toque.
+
+Queda pendiente una cosa de pulido, no de requisito: un aviso de la baja en
+todas las pantallas del panel, no solo en Ajustes, para que quien ande en el
+escáner entienda por qué no le sella.
 
 ### 2. Lo nativo que justifica la app
 

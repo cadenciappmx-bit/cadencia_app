@@ -14,7 +14,7 @@ import { useSyncExternalStore } from "react";
 import { createSeed, DB_VERSION, demoBusinesses } from "./seed";
 import { newId } from "./giros";
 import type {
-  Aviso, Business, CodigoDeAlta, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, NegocioEnPlataforma,
+  Aviso, Baja, Business, CodigoDeAlta, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, NegocioEnPlataforma,
   CobroEnPlataforma, PagoEnPlataforma, Redemption, Review, TapEvent, Visit,
 } from "./types";
 import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC, premiosDe, sellosDeBienvenida } from "./loyalty";
@@ -1245,6 +1245,41 @@ const api = {
   },
 
   /** Dejar que un negocio mande un aviso extra, saltándose el freno una vez. */
+  // ---------- Borrar mi cuenta ----------
+  // Tres llamadas y ninguna borra nada en el acto: la baja se pide, el
+  // negocio se apaga, y catorce días después una tarea nocturna borra de
+  // verdad. En ese plazo `cancelarBaja` lo deja todo como estaba.
+  async miBaja(): Promise<Baja> {
+    try {
+      const r = await rpc<Baja>("mi_baja", {});
+      return r ?? { pedida: false, negocios: [] };
+    } catch {
+      return { pedida: false, negocios: [] };
+    }
+  },
+
+  async pedirBaja(motivo?: string): Promise<{ ok: boolean; borraEn?: string; reason?: string }> {
+    try {
+      const r = await rpc<{ ok: boolean; borra_en?: string; motivo?: string }>("pedir_baja", {
+        p_motivo: motivo?.trim() || null,
+      });
+      if (!r?.ok) return { ok: false, reason: r?.motivo ?? "No se pudo." };
+      return { ok: true, borraEn: r.borra_en };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async cancelarBaja(): Promise<Result> {
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("cancelar_baja", {});
+      if (!r?.ok) return { ok: false, reason: r?.motivo ?? "No se pudo." };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
   async adminAvisoExtra(id: string): Promise<{ ok: boolean; motivo?: string }> {
     try {
       const r = await rpc<{ ok: boolean; motivo?: string }>("admin_aviso_extra", { p_negocio: id });

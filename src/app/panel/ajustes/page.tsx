@@ -19,6 +19,7 @@ import { IconCheck } from "@/components/ui/icons";
 import { RemoteStaffEditor } from "@/components/panel/RemoteStaffEditor";
 import { StandQR } from "@/components/panel/StandQR";
 import { TemaSwitch } from "@/components/panel/TemaSwitch";
+import { BorrarCuenta } from "@/components/panel/BorrarCuenta";
 import { FilaPestanas } from "@/components/ui/Pestanas";
 
 const TABS = [
@@ -249,6 +250,14 @@ export default function AjustesPage() {
           </div>
         </div>
       )}
+
+      {/* Borrar la cuenta. Va al final y fuera de las pestañas, a propósito:
+          tiene que poder encontrarse sin saber en cuál sección buscar —Apple
+          lo revisa— y al mismo tiempo no estorbar en el camino de nadie. El
+          margen de abajo lo libra de la barra de guardar. */}
+      <div className="mt-10 mb-28 lg:mb-20">
+        <BorrarCuenta />
+      </div>
 
       {/* Barra de guardar */}
       <div className={`${tab === "stand" ? "hidden" : ""} fixed bottom-[86px] lg:bottom-0 inset-x-0 lg:left-64 z-20 barra border-t border-borde`}>
