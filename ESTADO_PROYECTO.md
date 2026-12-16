@@ -1,7 +1,7 @@
 # Estado del proyecto · cadencia
 
 Última revisión: **16 de diciembre de 2026** · `git status` limpio.
-`main` en `041a25c`, publicado. Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
+`main` en `ca9c740`, publicado (el PIN opcional ya está fusionado). Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
 
 ## Qué estamos construyendo
 
