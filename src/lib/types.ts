@@ -64,6 +64,10 @@ export interface AntiFraudRules {
   ticketUnico: boolean; // no se puede usar el mismo número de ticket dos veces
   deshacerMinutos: number; // ventana para deshacer un movimiento
   alertaFactor: number; // alerta si un empleado registra X veces su promedio diario
+  // Pedir el PIN del empleado en cada movimiento. Prendido por omisión.
+  // Apagado, basta con decir quién atiende: el candado pasa a ser la sesión
+  // del panel. El reporte por empleado sigue igual en los dos casos.
+  pinObligatorio: boolean;
 }
 
 export type MenuSource =

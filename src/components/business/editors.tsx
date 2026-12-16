@@ -1340,6 +1340,22 @@ export function RulesEditor({ b, up }: StepProps) {
           <NumField id="r-alert" value={R.alertaFactor} decimals min={1.5} prefix="×" onChange={(n) => setR({ alertaFactor: n })} />
         </Field>
       </div>
+
+      <div className="space-y-2">
+        <Toggle
+          label="Pedir el PIN del empleado"
+          hint="Lo escribe una vez al empezar su turno."
+          checked={R.pinObligatorio}
+          onChange={(v) => setR({ pinObligatorio: v })}
+        />
+        {!R.pinObligatorio && (
+          <p className="nota nota-alerta text-sm p-3.5">
+            Sin PIN, quien tenga abierto el panel en el celular del negocio puede sellar a nombre de cualquier
+            empleado. Se sigue guardando quién atendió, así que el reporte por persona y la alerta por empleado
+            no cambian.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

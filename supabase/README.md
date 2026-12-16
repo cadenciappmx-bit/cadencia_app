@@ -26,6 +26,10 @@ Proyecto: `ebrhxsqeiabfhaztbnum` (us-west-2).
 | `20261120000018_aviso_extra.sql` | La plataforma puede conceder un aviso extra que salta el freno una vez |
 | `20261120000019_menus.sql` | El menú en PDF o foto se guarda en almacenamiento, no dentro del negocio |
 
+> La tabla de arriba se dejó de actualizar en la 19. De ahí en adelante la
+> lista real es la carpeta `supabase/migrations/`, en orden por nombre, y cada
+> archivo explica arriba qué hace y por qué.
+
 Se aplican con `python3 supabase/aplicar.py supabase/migrations/ARCHIVO.sql`
 (usa la API de administración; el token lo pone el entorno, no el script).
 

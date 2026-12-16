@@ -1,13 +1,13 @@
 # Estado del proyecto · cadencia
 
-Última revisión: **15 de diciembre de 2026** · `git status` limpio.
-`main` en `809dc2f`, publicado. Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
+Última revisión: **16 de diciembre de 2026** · `git status` limpio.
+`main` en `041a25c`, publicado. Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
 
 ## Qué estamos construyendo
 
 Software de lealtad para negocios locales de México. Un toque en el stand (NFC + QR) abre la página
-del local; el personal suma visitas desde un escáner con PIN y el dueño ve en su panel a quién
-atender hoy. La tarjeta del cliente vive en Apple Wallet y Google Wallet — **no hay app para el
+del local; el personal suma visitas desde un escáner (con PIN, que desde hoy se puede apagar) y el
+dueño ve en su panel a quién atender hoy. La tarjeta del cliente vive en Apple Wallet y Google Wallet — **no hay app para el
 cliente, y ese es el argumento de venta**.
 
 - **Repositorio:** `cadenciappmx-bit/cadencia_app` · **Sitio:** https://www.appcadencia.com (Vercel,
@@ -24,7 +24,8 @@ Capacitor. El cliente sigue sin app, a propósito.
 visibles en la tarjeta con premios en el camino; el tablero de cobros como hoja editable en el
 renglón; los sellos de bienvenida configurables; el enlace público de cada negocio con botón de
 copiar; el buscador del escáner que ya no abre el teclado en celular; cerrar sesión que no saca al
-navegador; y la cabecera del celular reducida a un avatar con todo adentro.
+navegador; la cabecera del celular reducida a un avatar con todo adentro; y **el PIN del mostrador,
+que ahora se puede apagar por negocio**.
 
 **En la rama `claude/app-ios`, sin fusionar.** Proyecto de Capacitor (`capacitor.config.ts`,
 `app-shell/`), ícono 1024 generado desde la geometría del logo, pantalla de sin conexión, borrado de
@@ -33,7 +34,8 @@ nativo `src/lib/nativo.ts`.
 
 **La base va por delante del código.** Las migraciones 53 (`borrar_mi_cuenta`) y 54
 (`avisos_al_dueno`) **ya están aplicadas en producción** aunque su pantalla viva solo en la rama. Es
-seguro: nada en `main` las llama, y los avisos no salen sin la llave de APNs.
+seguro: nada en `main` las llama, y los avisos no salen sin la llave de APNs. La 55 (PIN opcional)
+también está aplicada, y esa sí tiene su pantalla en `main`.
 
 ## Qué sigue incompleto
 
@@ -57,6 +59,10 @@ seguro: nada en `main` las llama, y los avisos no salen sin la llave de APNs.
 - **El borrado de cuenta tiene dos tiempos.** Se pide, el negocio se apaga; a los 14 días se borra.
   Un negocio con más de un dueño no se va. Cancelar devuelve el estado anterior, no «encendido».
 - **Los sellos de bienvenida nunca llegan a la meta** y solo alcanzan a quien se inscribe después.
+- **El PIN opcional no afloja nada más.** Apagado, sigue haciendo falta decir *quién* atiende, y ese
+  empleado tiene que existir y estar activo: así el reporte por persona y la alerta por empleado
+  siguen cuadrando. El candado pasa a ser la sesión del panel. Por omisión va **prendido**, y como
+  ningún negocio dado de alta hasta hoy tiene la llave en `reglas`, a todos les quedó igual.
 - **Los avisos al dueño son los dos que el panel ya marcaba** (opinión bajo su umbral, empleado sobre
   su `alertaFactor`), con un piso de cinco visitas para el segundo. No se inventaron categorías.
 - La cuenta de Apple es **individual**; el nombre de la persona sale en la ficha y está aceptado.
@@ -68,6 +74,8 @@ seguro: nada en `main` las llama, y los avisos no salen sin la llave de APNs.
 - `src/lib/nativo.ts` — el puente. `enNativo()`, `useNativo()`, `escanearNativo()`, `pedirAvisos()`.
 - `src/components/panel/BorrarCuenta.tsx` · migración 53 · `supabase/tests/prueba_borrar_mi_cuenta.sql`
 - `src/lib/avisos/apns-app.ts` · `src/app/api/cron/avisos-app/route.ts` · migración 54
+- `supabase/migrations/20261216000055_el_pin_puede_ser_opcional.sql` — una sola función,
+  `cadencia_quien_atiende`, por la que pasan sellar, canjear, deshacer, lotes y entregar tarjeta.
 - `APP_IOS.md` — la guía de la app, con los pasos de la Mac y lo revisado en el primer arranque.
 
 **Cambios locales pendientes: ninguno.** Ambas ramas limpias y subidas.
@@ -81,6 +89,16 @@ Contra la base real, cada una en una transacción que se revierte:
 | `prueba_sellos_de_bienvenida.sql` | **11/11** |
 | `prueba_borrar_mi_cuenta.sql` | **11/11** |
 | `prueba_avisos_al_dueno.sql` | **11/11** |
+| `prueba_pin_opcional.sql` | **14/14** |
+
+Y al tocar el PIN se volvieron a correr las que ya existían, para probar que no se rompió nada:
+`prueba_pin_bloqueo` (los 5 intentos y el bloqueo, idénticos), `prueba_funciones`, `prueba_limites`,
+`prueba_encargados`, `prueba_lotes_sellos` **26/26**, `prueba_entregar_tarjeta` **14/14** y
+`prueba_canjes_seguridad`. Todas igual que antes.
+
+**Lo que no se probó en navegador:** el interruptor en Ajustes y el turno de un toque en el escáner.
+Necesitan sesión de dueño con datos reales. Compilan, pasan tipos y lint, y la base está probada,
+pero la pantalla hay que verla en el celular.
 
 En el navegador, con el puente simulado: el escáner en sus tres caminos (web, app, app sin lector) y
 los avisos en cuatro (web, permiso sí, permiso no, sin plugin). Todos correctos.
@@ -107,6 +125,35 @@ falta unos 60.
 aparezca como destino válido (no «ineligible»); compilar y que la app abra en el teléfono. Para los
 avisos, que `select count(*) from public.avisos_app where enviado_en is not null` deje de ser cero
 después de una opinión baja de prueba.
+
+## Anotado para después: sellar con NFC
+
+Idea del dueño (16 de diciembre): un «sellador» de NFC en vez de la cámara, pensando en autolavados y
+negocios con varios trabajadores. Lo investigado, para no volver a empezar de cero:
+
+- **Los NTAG213 que ya tiene NO sirven para sellar.** Son etiquetas simples: entregan siempre el mismo
+  texto. El link quedaría en el historial del cliente y se podría abrir desde su casa o pasar por
+  WhatsApp. Para sellar hace falta **NTAG 424 DNA**, que trae AES y un contador de lecturas y manda un
+  código distinto en cada toque (~€0.9–1.2 por etiqueta, unos 20–25 pesos). Para los links de registro
+  los NTAG213 están perfectos: ese link **sí** debe poder compartirse.
+- **La dinámica que él quiere sí existe**, y se había dicho mal antes: acercar un lector a la tarjeta
+  abierta del Wallet es el framework **ProximityReader** de Apple
+  (`developer.apple.com/documentation/proximityreader/accepting-loyalty-passes-from-wallet`), que lee
+  pases de lealtad del Wallet del cliente emparejados por Pass Type ID — **ya lo tenemos**. El peaje:
+  pide el permiso `com.apple.developer.proximity-reader.payment.acceptance` (hay reportes de que se
+  exige aun leyendo solo lealtad), al parecer **solo se da a cuentas de organización** y la nuestra es
+  individual, probablemente exige un proveedor de pagos, y sería código nativo en Swift. Falta
+  confirmar en el portal de Apple si Tap to Pay está disponible en México.
+- **Lo que sí se puede ya:** invertir quién se acerca. El cliente toca con **su** celular una etiqueta
+  424 DNA del negocio (pulsera del trabajador > calca en la pared: el trabajador la estira cuando ya
+  se pagó, y la etiqueta dice quién atendió). El servidor sella y el Wallet se actualiza solo, por el
+  mismo camino de hoy (`/api/wallet/sync`).
+- **Lo que queda sin resolver:** la etiqueta es física, así que quien la toca se sella, haya pagado o
+  no. Sellar hoy exige PIN a propósito; un toque sin nadie de por medio quita ese portero. El tope de
+  sellos por día ayuda, pero no lo resuelve.
+
+Sin empezar. Va después de iOS, y conviene estrenarlo en **un solo negocio** — Car Wash el Deportivo
+es el caso que lo pidió.
 
 ## Abierto, del lado del negocio
 

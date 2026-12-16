@@ -23,6 +23,7 @@ export const DEFAULT_RULES: AntiFraudRules = {
   ticketUnico: true,
   deshacerMinutos: 15,
   alertaFactor: 3,
+  pinObligatorio: true,
 };
 
 export function unidadPlural(u: string) {

@@ -693,7 +693,7 @@ interface RemoteState {
   authChecked: boolean;
   loading: boolean;
   error: string | null;
-  pin: { personalId: string; nombre: string; pin: string } | null; // turno del personal (solo en memoria)
+  pin: { personalId: string; nombre: string; pin: string | null } | null; // turno del personal (solo en memoria)
 }
 
 let remote: RemoteState = {
@@ -976,7 +976,10 @@ const api = {
   },
 
   // ----- turno del personal (PIN) -----
-  async startShift(personalId: string, pin: string): Promise<Result> {
+  // `pin` viene nulo cuando el negocio apagó `pinObligatorio`. Aun así se
+  // pregunta a la base: ella tiene la última palabra sobre si se vale, por si
+  // la regla cambió desde otro aparato y este todavía no se entera.
+  async startShift(personalId: string, pin: string | null): Promise<Result> {
     try {
       const r = await rpc<{ ok: boolean; nombre?: string; motivo?: string }>("verificar_pin", {
         p_negocio: R().business.id, p_personal: personalId, p_pin: pin,
