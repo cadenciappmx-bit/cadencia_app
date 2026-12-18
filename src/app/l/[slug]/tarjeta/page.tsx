@@ -61,6 +61,14 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
   }, []);
   const [walletOpen, setWalletOpen] = useState<null | "apple" | "google">(null);
 
+  // El bloque de fechas se arma una vez y se pinta en uno de dos lugares,
+  // según si la persona acaba de registrarse.
+  const fechas = b.blocks.fechas ? (
+    <div className="mt-6">
+      <MisFechas titulo={isNew ? "¿Te recordamos alguna fecha?" : "Fechas que no quieres olvidar"} />
+    </div>
+  ) : null;
+
   // Google Wallet solo se ofrece de verdad si ya está configurada la cuenta
   // de emisor; mientras tanto el botón explica que viene en camino.
   const [googleListo, setGoogleListo] = useState(false);
@@ -245,6 +253,11 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
         <div className="text-sm text-tinta-2 mt-1">O dicta tu celular terminación {me.phone.slice(-4)}</div>
       </div>
 
+      {/* Recién registrado, las fechas van aquí arriba: es el "paso opcional del
+          registro" y abajo del todo nadie lo encontraba. Para quien ya es
+          cliente van después, que entró a ver su saldo, no a capturar fechas. */}
+      {isNew && fechas}
+
       <Link
         href={`/l/${b.slug}/opinar`}
         className="tarjeta-honda tarjeta-toca mt-4 flex items-center gap-3 p-4 min-h-[68px]"
@@ -253,14 +266,7 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
         <span className="flex-1 font-semibold">¿Cómo estuvo tu visita?</span>
       </Link>
 
-      {/* Las fechas del cliente. Quien acaba de registrarse las ve aquí mismo,
-          con una invitación distinta: ese es el "paso opcional del registro",
-          sin tocar el alta. */}
-      {b.blocks.fechas && (
-        <div className="mt-6">
-          <MisFechas titulo={isNew ? "¿Te recordamos alguna fecha?" : "Fechas que no quieres olvidar"} />
-        </div>
-      )}
+      {!isNew && fechas}
 
       {visits.length > 0 && (
         <section className="mt-6">
