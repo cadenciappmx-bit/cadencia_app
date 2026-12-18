@@ -180,7 +180,7 @@ export function EditorDeFechas({
             <input
               value={notas}
               onChange={(e) => setNotas(e.target.value.slice(0, 300))}
-              placeholder="Le gustan las rosas blancas"
+              placeholder="Lo que le gusta, para atinarle"
               className="input"
             />
           </label>

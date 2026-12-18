@@ -2,9 +2,9 @@
 
 // Las fechas de un cliente, capturadas desde el mostrador.
 //
-// Es donde de verdad se llenan: muchas se preguntan mientras se envuelve el
-// ramo, no cuando el cliente se registra. Misma forma que en su tarjeta —el
-// editor es el mismo—, pero escribiendo con la sesión del negocio.
+// Es donde de verdad se llenan: muchas se preguntan en el mostrador, mientras
+// se atiende, no cuando el cliente se registra. Misma forma que en su tarjeta
+// —el editor es el mismo—, pero escribiendo con la sesión del negocio.
 
 import { useCallback, useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
