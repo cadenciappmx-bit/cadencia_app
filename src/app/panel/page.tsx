@@ -7,6 +7,7 @@ import { avisoCartera, panelMetrics, porSucursal, relDays, staffReport, todayVie
 import { saldoTexto } from "@/lib/giros";
 import type { Business, ContactReason } from "@/lib/types";
 import { Avatar, IconoCaja, PageTitle, Pulso, Section, SegmentBadge } from "@/components/panel/bits";
+import { FechasProximas } from "@/components/panel/FechasProximas";
 import { seriesDelPulso } from "@/lib/serie";
 import { ContactButton } from "@/components/panel/ContactButton";
 import { AvisoCartera } from "@/components/panel/AvisoCartera";
@@ -121,6 +122,8 @@ export default function HoyPage() {
       </Link>
 
       <div className="grid gap-4 lg:grid-cols-2">
+        {/* Solo aparece si el negocio prendió el bloque; si no, devuelve null. */}
+        <FechasProximas />
         <Section
           title="Cumpleaños"
           icon={<IconCake size={20} />}

@@ -8,6 +8,7 @@ import { Celebracion, useCelebracion } from "@/components/loyalty/Celebracion";
 import { QR } from "@/components/ui/QR";
 import { Sheet } from "@/components/ui/Sheet";
 import { PasePreview } from "@/components/loyalty/PasePreview";
+import { MisFechas } from "@/components/loyalty/MisFechas";
 import { IconBack, IconCard, IconStar } from "@/components/ui/icons";
 import { relDays } from "@/lib/analytics";
 import { amountText, balanceText, canRedeem, earnLabel, expiryInfo, expiryRuleText, mxnC } from "@/lib/loyalty";
@@ -251,6 +252,15 @@ export default function TarjetaPage({ searchParams }: PageProps<"/l/[slug]/tarje
         <IconStar className="text-ambar" />
         <span className="flex-1 font-semibold">¿Cómo estuvo tu visita?</span>
       </Link>
+
+      {/* Las fechas del cliente. Quien acaba de registrarse las ve aquí mismo,
+          con una invitación distinta: ese es el "paso opcional del registro",
+          sin tocar el alta. */}
+      {b.blocks.fechas && (
+        <div className="mt-6">
+          <MisFechas titulo={isNew ? "¿Te recordamos alguna fecha?" : "Fechas que no quieres olvidar"} />
+        </div>
+      )}
 
       {visits.length > 0 && (
         <section className="mt-6">

@@ -30,10 +30,31 @@ export default function PrivacidadPage() {
           <li>Las opiniones que dejes sobre el negocio.</li>
           <li>Una sesión en tu navegador para reconocerte sin pedirte datos otra vez.</li>
           <li>Cuántas veces se abrió la página del local y qué botones se tocaron, en números, sin ligarlo a tu nombre.</li>
+          <li>
+            Las fechas especiales que tú decidas guardar, si el negocio ofrece esa opción: el día y el mes, cómo le
+            dices a esa persona («Mamá»), y una nota si la escribes.
+          </li>
         </ul>
         <p>
           No pedimos ni guardamos tu domicilio, tu correo, tu RFC ni datos de tarjetas bancarias. cadencia no cobra pagos: lo que
           pagas, lo pagas en el negocio como siempre.
+        </p>
+
+        <h2>Las fechas de otras personas</h2>
+        <p>
+          Algunos negocios —florerías, pastelerías— te dejan guardar fechas de gente a la que acostumbras regalarle:
+          el cumpleaños de tu mamá, tu aniversario. Esas fechas las escribes tú y son opcionales: el negocio no te
+          las puede exigir para darte tu tarjeta.
+        </p>
+        <p>
+          De esa otra persona guardamos <b>solo dos cosas</b>: el día y el mes, y la palabra con la que tú la
+          nombras. <b>Nunca su nombre completo, su teléfono ni ningún otro dato suyo</b>, y nunca le escribimos ni
+          la contactamos: el recordatorio te llega a ti, no a ella. Lo guardamos así a propósito, porque esa persona
+          no nos dio su permiso y no tiene por qué aparecer en ningún lado.
+        </p>
+        <p>
+          Puedes ver, corregir y <b>borrar</b> cualquiera de esas fechas desde tu tarjeta, cuando quieras y sin
+          pedirle permiso a nadie. Si borras tu tarjeta, se van con ella.
         </p>
 
         <h2>Para qué los usamos</h2>

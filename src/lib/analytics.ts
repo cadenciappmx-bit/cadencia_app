@@ -99,12 +99,26 @@ export function allStats(db: DB, now = new Date()) {
   return db.customers.map((c) => customerStats(db, c, now));
 }
 
+/** Cuántos días faltan para la próxima vez que cae un día del año.
+ *
+ *  Lo usan el cumpleaños del cliente y sus fechas especiales: una sola forma
+ *  de contar, para que el panel y la base no digan cosas distintas. */
+export function diasAFecha(mes: number, dia: number, now: Date) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let next = new Date(now.getFullYear(), mes - 1, dia);
+  // El 29 de febrero en un año que no es bisiesto se desborda a marzo: se
+  // recorre al 28, igual que hace `cadencia_dia_valido` en la base.
+  if (next.getMonth() !== mes - 1) next = new Date(now.getFullYear(), mes - 1, dia - 1);
+  if (next < today) {
+    next = new Date(now.getFullYear() + 1, mes - 1, dia);
+    if (next.getMonth() !== mes - 1) next = new Date(now.getFullYear() + 1, mes - 1, dia - 1);
+  }
+  return Math.round((next.getTime() - today.getTime()) / DAY);
+}
+
 function birthdayInDays(birthday: string, now: Date) {
   const [m, d] = birthday.split("-").map(Number);
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let next = new Date(now.getFullYear(), m - 1, d);
-  if (next < today) next = new Date(now.getFullYear() + 1, m - 1, d);
-  return Math.round((next.getTime() - today.getTime()) / DAY);
+  return diasAFecha(m, d, now);
 }
 
 export interface TodayView {

@@ -13,6 +13,7 @@ import { Avatar, SegmentBadge } from "@/components/panel/bits";
 import { ContactButton } from "@/components/panel/ContactButton";
 import { AvisoCartera } from "@/components/panel/AvisoCartera";
 import { EntregarTarjeta } from "@/components/panel/EntregarTarjeta";
+import { FechasDelCliente } from "@/components/panel/FechasDelCliente";
 import { IconBack } from "@/components/ui/icons";
 
 const REASON_LABEL: Record<string, string> = {
@@ -154,6 +155,11 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
           )}
         </section>
       )}
+
+      {/* Solo aparece si el negocio prendió el bloque; si no, devuelve null. */}
+      <div className="mt-4">
+        <FechasDelCliente clienteId={s.customer.id} nombre={s.customer.name} />
+      </div>
 
       <div className="grid lg:grid-cols-2 gap-4 mt-4">
         <section className="tarjeta p-5">

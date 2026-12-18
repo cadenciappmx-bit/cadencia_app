@@ -664,6 +664,28 @@ export function StepMenu({ b, up, errors = {} }: StepProps) {
         <Toggle label="Ubicación" checked={b.blocks.ubicacion} onChange={(v) => up({ blocks: { ...b.blocks, ubicacion: v } })} />
         <Toggle label="Instagram" checked={b.blocks.redes} onChange={(v) => up({ blocks: { ...b.blocks, redes: v } })} />
       </section>
+
+      <section className="space-y-3">
+        <h2 className="titulo-seccion">Fechas especiales</h2>
+        <Toggle
+          label="Guardar fechas de tus clientes"
+          hint="El cumpleaños de su mamá, su aniversario. Tú ves cuáles se acercan."
+          checked={!!b.blocks.fechas}
+          onChange={(v) => up({ blocks: { ...b.blocks, fechas: v } })}
+        />
+        {b.blocks.fechas ? (
+          <p className="text-sm text-tinta-2">
+            Tus clientes guardan sus fechas desde su tarjeta, y tú también puedes capturarlas en el mostrador. En
+            Hoy te aparecen las de los próximos 15 días, con un botón para avisarle a cada quien. De la otra
+            persona solo se guarda cómo le dice tu cliente y el día: nunca su teléfono ni su nombre completo.
+          </p>
+        ) : (
+          <p className="text-sm text-tinta-2">
+            Sirve sobre todo en florerías, pastelerías, joyerías y regalos: el negocio no vive del cumpleaños del
+            cliente, sino del de la gente a la que le regala.
+          </p>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 # Estado del proyecto · cadencia
 
-Última revisión: **16 de diciembre de 2026** · `git status` limpio.
-`main` en `ca9c740`, publicado (el PIN opcional ya está fusionado). Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
+Última revisión: **18 de diciembre de 2026** · `git status` limpio.
+`main` en `91e47f6`, publicado. Rama `claude/fechas-especiales` **sin fusionar**. Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
 
 ## Qué estamos construyendo
 
@@ -12,11 +12,14 @@ cliente, y ese es el argumento de venta**.
 
 - **Repositorio:** `cadenciappmx-bit/cadencia_app` · **Sitio:** https://www.appcadencia.com (Vercel,
   publica con cada push a `main`) · **Base:** Supabase `ebrhxsqeiabfhaztbnum`.
-- **En producción:** 15 negocios. 4 pagan $149/mes (El Buen Frappe Coffee, Ocampo Detailing,
-  Pedi Medi, Xhinails); 7 siguen en $0.
+- **En producción:** **18 negocios, 17 activos** (el documento decía 15; estaba corto). 4 pagan $149/mes
+  (El Buen Frappe Coffee, Ocampo Detailing, Pedi Medi, Xhinails); 7 siguen en $0.
+- Por giro: 10 autolavados, 3 clínicas, 2 estéticas, 2 tiendas, 1 cafetería. **Dos de esas «tiendas» son
+  florerías** (BUENA FLOR y LARRY FLORERÍA & BODEGA): no existe el giro florería.
 
-**Módulo activo: la app de iOS para el dueño** (rama `claude/app-ios`). Es el panel envuelto con
-Capacitor. El cliente sigue sin app, a propósito.
+**Módulo activo: fechas especiales por cliente** (rama `claude/fechas-especiales`). Es para el giro de
+florerías y parecidos, no para un cliente suelto. La app de iOS (rama `claude/app-ios`) sigue trabada en
+la Mac del dueño, que es tarea suya; los dos frentes no se estorban.
 
 ## Qué quedó implementado
 
@@ -26,6 +29,11 @@ renglón; los sellos de bienvenida configurables; el enlace público de cada neg
 copiar; el buscador del escáner que ya no abre el teclado en celular; cerrar sesión que no saca al
 navegador; la cabecera del celular reducida a un avatar con todo adentro; y **el PIN del mostrador,
 que ahora se puede apagar por negocio**.
+
+**En la rama `claude/fechas-especiales`, sin fusionar.** El calendario de fechas especiales: el cliente
+guarda el cumpleaños de su mamá, su aniversario, y el negocio ve cuáles se acercan con el aviso listo
+para mandarlo. Migración 56 aplicada en producción; el bloque está **apagado en los 18 negocios**, así
+que mientras nadie lo prenda no cambia nada.
 
 **En la rama `claude/app-ios`, sin fusionar.** Proyecto de Capacitor (`capacitor.config.ts`,
 `app-shell/`), ícono 1024 generado desde la geometría del logo, pantalla de sin conexión, borrado de
@@ -65,6 +73,16 @@ también está aplicada, y esa sí tiene su pantalla en `main`.
   ningún negocio dado de alta hasta hoy tiene la llave en `reglas`, a todos les quedó igual.
 - **Los avisos al dueño son los dos que el panel ya marcaba** (opinión bajo su umbral, empleado sobre
   su `alertaFactor`), con un piso de cinco visitas para el segundo. No se inventaron categorías.
+- **Las fechas especiales no mandan nada solo.** Todo lo que le llega al cliente lo sigue disparando el
+  dueño con un toque. El envío automático se dejó fuera a propósito: es la función que justifica un plan
+  más caro, y para 27 clientes una llamada vende más que una notificación.
+- **`unirse` no se tocó.** Ya devuelve el token, así que el «paso opcional del registro» es la propia
+  tarjeta con `?nuevo=1`. La función más crítica del sistema quedó intacta.
+- **Del tercero solo se guardan dos cosas:** la etiqueta con la que el cliente lo nombra y el día. Nunca
+  su teléfono ni su nombre completo. Es gente que no dio su permiso, y así esto no se vuelve una libreta
+  de contactos en la sombra. `/privacidad` ya lo dice con su propia sección.
+- **En PL/pgSQL un `and` no garantiza el orden de evaluación.** Una prueba con un borrado en medio de la
+  cadena fallaba de forma intermitente. Si ves pasos sueltos donde cabría un `and`, es por eso.
 - La cuenta de Apple es **individual**; el nombre de la persona sale en la ficha y está aceptado.
 - El identificador es `com.appcadencia.panel`, de la familia de `pass.com.appcadencia.lealtad`.
 
@@ -76,6 +94,12 @@ también está aplicada, y esa sí tiene su pantalla en `main`.
 - `src/lib/avisos/apns-app.ts` · `src/app/api/cron/avisos-app/route.ts` · migración 54
 - `supabase/migrations/20261216000055_el_pin_puede_ser_opcional.sql` — una sola función,
   `cadencia_quien_atiende`, por la que pasan sellar, canjear, deshacer, lotes y entregar tarjeta.
+- `supabase/migrations/20261218000056_fechas_especiales.sql` — tabla `fechas_cliente`, el filtro
+  `fechas_proximas` y las tres funciones del cliente con token.
+- `src/components/loyalty/EditorDeFechas.tsx` — el formulario y la lista, sin saber de dónde salen los
+  datos. Lo usan el cliente (`MisFechas`) y el mostrador (`FechasDelCliente`): una sola forma, dos
+  fuentes.
+- `src/components/panel/FechasProximas.tsx` — la lista de Hoy, con el aviso ya redactado por renglón.
 - `APP_IOS.md` — la guía de la app, con los pasos de la Mac y lo revisado en el primer arranque.
 
 **Cambios locales pendientes: ninguno.** Ambas ramas limpias y subidas.
@@ -90,15 +114,22 @@ Contra la base real, cada una en una transacción que se revierte:
 | `prueba_borrar_mi_cuenta.sql` | **11/11** |
 | `prueba_avisos_al_dueno.sql` | **11/11** |
 | `prueba_pin_opcional.sql` | **14/14** |
+| `prueba_fechas_especiales.sql` | **19/19** |
 
 Y al tocar el PIN se volvieron a correr las que ya existían, para probar que no se rompió nada:
 `prueba_pin_bloqueo` (los 5 intentos y el bloqueo, idénticos), `prueba_funciones`, `prueba_limites`,
 `prueba_encargados`, `prueba_lotes_sellos` **26/26**, `prueba_entregar_tarjeta` **14/14** y
 `prueba_canjes_seguridad`. Todas igual que antes.
 
-**Lo que no se probó en navegador:** el interruptor en Ajustes y el turno de un toque en el escáner.
-Necesitan sesión de dueño con datos reales. Compilan, pasan tipos y lint, y la base está probada,
-pero la pantalla hay que verla en el celular.
+De las fechas se comprobó además **por HTTP contra la API real**, que es como las llama la app y lo que
+una prueba de SQL no cubre: `mis_fechas` con un token falso contesta `null`; `guardar_mi_fecha` con un
+token falso rechaza sin reventar; `fechas_proximas` y la tabla directa le dan *permission denied* a
+`anon`. Y se refrescó el caché de PostgREST, que es lo que hace falta al estrenar tabla y funciones.
+
+**Lo que no se probó en navegador:** el interruptor del PIN y el turno de un toque en el escáner, y las
+tres pantallas de fechas (Ajustes, Hoy y la tarjeta del cliente). Necesitan sesión de dueño con datos
+reales. Compilan, pasan tipos y lint, y la base está probada por los dos caminos, pero las pantallas hay
+que verlas en el celular.
 
 En el navegador, con el puente simulado: el escáner en sus tres caminos (web, app, app sin lector) y
 los avisos en cuatro (web, permiso sí, permiso no, sin plugin). Todos correctos.
@@ -159,6 +190,13 @@ es el caso que lo pidió.
 
 - **Gaby Altamirano** está apagado desde el 9 de diciembre. Confirmar si es a propósito.
 - 7 de 15 negocios siguen en **$0**.
-- Dos negocios se llaman **EL BUEN FRAPPE**; el de muestra vive en el slug `nails-studio`.
+- Dos negocios se llaman **EL BUEN FRAPPE**.
+- **BUENA FLOR tiene el slug `nails-studio`.** Es una florería real y activa, con 27 clientes, 110
+  visitas, 5 canjes y $630 de saldo repartido, corriendo cashback al 5% con mínimo de $100 — o sea, el
+  mismo programa que se le está proponiendo a Casa Floral Maya, y por eso es la mejor referencia que
+  hay. Pero su página pública es `appcadencia.com/l/nails-studio`, que para enseñarla se ve mal, y el
+  slug **no se puede cambiar sin reprogramar su NFC**. Su última visita fue el 6 de diciembre.
+- **BUENA FLOR permite 10 sellos por día**, que quedó de configuración de prueba.
+- Antes de nombrar a BUENA FLOR como referencia **hay que pedirle permiso**.
 - **Cenpod** permite 8 sellos por día y el de muestra 10. Parece alto para un negocio real.
 - La contraseña de la cuenta de la plataforma **se escribió en un chat una vez; hay que cambiarla.**

@@ -36,6 +36,7 @@ const blocks = (p: Partial<Business["blocks"]>): Business["blocks"] => ({
   wifi: false,
   ubicacion: true,
   redes: true,
+  fechas: false,
   ...p,
 });
 

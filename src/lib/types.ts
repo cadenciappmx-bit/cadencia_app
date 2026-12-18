@@ -44,6 +44,31 @@ export interface LoyaltyConfig {
   vence: ExpiryConfig;
 }
 
+/** Una fecha que le importa al cliente: el cumpleaños de alguien, un
+ *  aniversario. De la otra persona solo se guarda cómo le dice el cliente
+ *  («Mamá») y el día; nunca su teléfono ni su nombre completo. */
+export interface FechaEspecial {
+  id: string;
+  etiqueta: string;
+  mes: number;
+  dia: number;
+  /** Opcional. En un cumpleaños sobra; en un aniversario deja decir los años. */
+  anio?: number | null;
+  notas?: string | null;
+  /** Cuántos días faltan para la próxima vez que cae. */
+  enDias: number;
+}
+
+/** Una fecha próxima, vista desde el mostrador: de quién es y de qué cliente. */
+export interface FechaProxima extends FechaEspecial {
+  clienteId: string;
+  cliente: string;
+  codigo: string;
+  telefonoFinal: string;
+  /** Cuántos años cumple, si se guardó el año. */
+  cumpleAnios?: number | null;
+}
+
 // Vencimiento del saldo (sellos, puntos o cashback). Los paquetes tienen su propia vigencia.
 export interface ExpiryConfig {
   activo: boolean;
@@ -230,6 +255,9 @@ export interface Business {
     wifi: boolean;
     ubicacion: boolean;
     redes: boolean;
+    // El calendario de fechas especiales del cliente: el cumpleaños de su mamá,
+    // su aniversario. Apagado por omisión; lo prende quien lo necesita.
+    fechas: boolean;
   };
   createdAt: string;
 }

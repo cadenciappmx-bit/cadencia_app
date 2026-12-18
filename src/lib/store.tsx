@@ -14,16 +14,58 @@ import { useSyncExternalStore } from "react";
 import { createSeed, DB_VERSION, demoBusinesses } from "./seed";
 import { newId } from "./giros";
 import type {
-  Aviso, Business, CodigoDeAlta, ContactLog, Customer, CustomerPackage, DB, FullDB, LoyaltyConfig, NegocioEnPlataforma,
+  Aviso, Business, CodigoDeAlta, ContactLog, Customer, CustomerPackage, DB, FechaEspecial, FechaProxima, FullDB,
+  LoyaltyConfig, NegocioEnPlataforma,
   CobroEnPlataforma, PagoEnPlataforma, Redemption, Review, TapEvent, Visit,
 } from "./types";
 import { amountText, canRedeem, checkVisit, convertBalance, expiryInfo, mxnC, premiosDe, sellosDeBienvenida } from "./loyalty";
+import { diasAFecha } from "./analytics";
 import { enNativo } from "./nativo";
 import { supabase, supabaseConfigured } from "./supabase/client";
 import type { Renglon } from "./lotes";
 import type { LoteFila, LoteRenglon, LoteRespuesta } from "./types";
 import { businessToRow, loadOwnerData, loadPublicData } from "./remote";
 import { huellaTarjeta } from "./huella-tarjeta";
+
+// --- fechas especiales: lo que manda la base y lo que recibe la app ---------
+interface FilaFecha {
+  id: string;
+  etiqueta: string;
+  mes: number;
+  dia: number;
+  anio?: number | null;
+  notas?: string | null;
+  en_dias?: number;
+}
+interface FilaFechaProxima extends FilaFecha {
+  cliente_id: string;
+  cliente: string;
+  codigo: string;
+  telefono_final: string;
+  cumple_anios?: number | null;
+}
+
+/** Lo que se manda a guardar. Sin `id` es una fecha nueva. */
+export interface FechaNueva {
+  id?: string;
+  etiqueta: string;
+  mes: number;
+  dia: number;
+  anio?: number | null;
+  notas?: string | null;
+}
+
+/** La base ya manda `en_dias` calculado en la zona del negocio; cuando se lee
+ *  la tabla directo no viene, y ahí se cuenta aquí con el mismo criterio. */
+const aFecha = (f: FilaFecha, ahora?: Date): FechaEspecial => ({
+  id: f.id,
+  etiqueta: f.etiqueta,
+  mes: f.mes,
+  dia: f.dia,
+  anio: f.anio ?? null,
+  notas: f.notas ?? null,
+  enDias: f.en_dias ?? diasAFecha(f.mes, f.dia, ahora ?? new Date()),
+});
 
 const KEY = "cadencia.db.v1";
 const ME_KEY = "cadencia.me.v2"; // { [businessId]: customerId } — la tarjeta "en este teléfono"
@@ -1148,6 +1190,122 @@ const api = {
       p_slug: remote.slug, p_calificacion: rv.rating, p_comentario: rv.comment ?? null,
       p_token: readTokens()[remote.slug!] ?? null,
     });
+  },
+
+  // ----- fechas especiales -----
+  //
+  // Del lado del cliente todo pasa por su token, como `opinar`. Del lado del
+  // negocio va directo a la tabla: RLS ya la acota a sus propios clientes, así
+  // que no hace falta una función de servidor para cada movimiento.
+
+  /** Las fechas que guardó quien está viendo su tarjeta. */
+  async misFechas(): Promise<FechaEspecial[]> {
+    if (remote.mode !== "publico" || !remote.slug) return [];
+    const token = readTokens()[remote.slug];
+    if (!token) return [];
+    try {
+      const r = await rpc<FilaFecha[] | null>("mis_fechas", { p_token: token });
+      return (r ?? []).map((f) => aFecha(f));
+    } catch {
+      return [];
+    }
+  },
+
+  /** Guardar una fecha suya. Sin `id` es nueva; con `id` se corrige. */
+  async guardarMiFecha(f: FechaNueva): Promise<Result> {
+    if (remote.mode !== "publico" || !remote.slug) return { ok: false, reason: "Abre tu tarjeta primero." };
+    const token = readTokens()[remote.slug];
+    if (!token) return { ok: false, reason: "Abre tu tarjeta primero." };
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("guardar_mi_fecha", {
+        p_token: token, p_etiqueta: f.etiqueta, p_mes: f.mes, p_dia: f.dia,
+        p_anio: f.anio ?? null, p_notas: f.notas ?? null, p_id: f.id ?? null,
+      });
+      return r?.ok ? { ok: true } : { ok: false, reason: r?.motivo ?? "No pudimos guardar la fecha." };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async borrarMiFecha(id: string): Promise<Result> {
+    if (remote.mode !== "publico" || !remote.slug) return { ok: false, reason: "Abre tu tarjeta primero." };
+    const token = readTokens()[remote.slug];
+    if (!token) return { ok: false, reason: "Abre tu tarjeta primero." };
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("borrar_mi_fecha", { p_token: token, p_id: id });
+      return r?.ok ? { ok: true } : { ok: false, reason: r?.motivo ?? "No pudimos borrar la fecha." };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  /** Las fechas que vienen en camino, para el mostrador. El filtro lo hace la
+   *  base: aquí no se trae la lista entera para ordenarla. */
+  async fechasProximas(dias = 15): Promise<FechaProxima[]> {
+    if (remote.mode !== "dueno") return [];
+    try {
+      const r = await rpc<FilaFechaProxima[] | null>("fechas_proximas", { p_negocio: R().business.id, p_dias: dias });
+      return (r ?? []).map((f) => ({
+        ...aFecha(f),
+        clienteId: f.cliente_id,
+        cliente: f.cliente,
+        codigo: f.codigo,
+        telefonoFinal: f.telefono_final,
+        cumpleAnios: f.cumple_anios ?? null,
+      }));
+    } catch {
+      return [];
+    }
+  },
+
+  /** Las fechas de un cliente, para la ficha del mostrador. */
+  async fechasDeCliente(clienteId: string): Promise<FechaEspecial[]> {
+    if (remote.mode !== "dueno") return [];
+    try {
+      const { data } = await supabase()
+        .from("fechas_cliente")
+        .select("id, etiqueta, mes, dia, anio, notas")
+        .eq("cliente_id", clienteId);
+      const ahora = new Date();
+      return (data ?? [])
+        .map((f) => aFecha(f as FilaFecha, ahora))
+        .sort((a, b) => a.enDias - b.enDias);
+    } catch {
+      return [];
+    }
+  },
+
+  /** El mostrador también captura fechas: muchas se preguntan mientras se
+   *  envuelve el ramo, no al registrarse. */
+  async guardarFechaCliente(clienteId: string, f: FechaNueva): Promise<Result> {
+    if (remote.mode !== "dueno") return { ok: false, reason: "Esta versión es de demostración." };
+    const etiqueta = f.etiqueta.trim();
+    if (etiqueta.length < 2) return { ok: false, reason: 'Escribe de quién es la fecha, por ejemplo "Mamá".' };
+    const fila = {
+      etiqueta, mes: f.mes, dia: f.dia,
+      anio: f.anio ?? null, notas: f.notas?.trim() || null,
+    };
+    try {
+      const { error } = f.id
+        ? await supabase().from("fechas_cliente").update(fila).eq("id", f.id)
+        : await supabase().from("fechas_cliente").insert({ ...fila, cliente_id: clienteId, negocio_id: R().business.id });
+      if (error) {
+        return { ok: false, reason: error.code === "23505" ? "Ya tiene esa misma fecha guardada." : error.message };
+      }
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  async borrarFechaCliente(id: string): Promise<Result> {
+    if (remote.mode !== "dueno") return { ok: false, reason: "Esta versión es de demostración." };
+    try {
+      const { error } = await supabase().from("fechas_cliente").delete().eq("id", id);
+      return error ? { ok: false, reason: error.message } : { ok: true };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
   },
 
   /** Enlace para guardar la tarjeta en Google Wallet. null si no está
