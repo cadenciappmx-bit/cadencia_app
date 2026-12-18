@@ -1,7 +1,7 @@
 # Estado del proyecto · cadencia
 
 Última revisión: **18 de diciembre de 2026** · `git status` limpio.
-`main` en `91e47f6`, publicado. Rama `claude/fechas-especiales` **sin fusionar**. Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
+`main` en `55c49d2`, publicado (las fechas especiales ya están fusionadas). Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
 
 ## Qué estamos construyendo
 
@@ -30,7 +30,7 @@ copiar; el buscador del escáner que ya no abre el teclado en celular; cerrar se
 navegador; la cabecera del celular reducida a un avatar con todo adentro; y **el PIN del mostrador,
 que ahora se puede apagar por negocio**.
 
-**En la rama `claude/fechas-especiales`, sin fusionar.** El calendario de fechas especiales: el cliente
+**El calendario de fechas especiales**, ya en `main`: el cliente
 guarda el cumpleaños de su mamá, su aniversario, y el negocio ve cuáles se acercan con el aviso listo
 para mandarlo. Migración 56 aplicada en producción; el bloque está **apagado en los 18 negocios**, así
 que mientras nadie lo prenda no cambia nada.
