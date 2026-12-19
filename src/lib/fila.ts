@@ -16,7 +16,7 @@ export interface StaffMember {
 
 // Campos de Business que tienen columna propia; el resto va en "config".
 const PROPIOS = ["id", "slug", "name", "giro", "loyalty", "rules", "packages", "staff", "staffMembers",
-                 "createdAt", "zona", "sucursales", "rol", "miSucursal"] as const;
+                 "createdAt", "zona", "sucursales", "rol", "miSucursal", "activo"] as const;
 
 export function businessToRow(b: Business) {
   const config: Fila = { ...b };
@@ -37,6 +37,9 @@ export function rowToBusiness(r: Fila, staff: StaffMember[] = [], extra: Partial
     giro: r.giro,
     loyalty: r.lealtad,
     rules: { ...DEFAULT_RULES, ...(r.reglas ?? {}) },
+    // La página pública no manda esta columna, y ahí no hace falta: un negocio
+    // en pausa ni siquiera abre. Por eso ausente se lee como encendido.
+    activo: r.activo !== false,
     packages: r.paquetes ?? [],
     staff: staff.map((s) => s.name),
     staffMembers: staff,

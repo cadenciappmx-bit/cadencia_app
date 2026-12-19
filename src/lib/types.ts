@@ -248,6 +248,9 @@ export interface Business {
   // la tarjeta (registro si es nuevo, su tarjeta si ya la tiene).
   standAbre?: "pagina" | "tarjeta";
   messages: MessageTemplates;
+  /** Falso cuando la plataforma puso la cuenta en pausa. Solo se lee: lo
+   *  cambia /plataforma, nunca el dueño desde su panel. */
+  activo?: boolean;
   blocks: {
     menu: boolean;
     servicios: boolean;

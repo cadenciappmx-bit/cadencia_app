@@ -311,6 +311,19 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
             </div>
           ) : ready ? (
             <div className="anim-funde" key={path}>
+              {/* La cuenta en pausa se avisa en todas las pantallas, no solo
+                  cuando falla un sello. Enterarse por un error parece que el
+                  sistema se descompuso; esto dice qué pasa y qué hacer. */}
+              {suyo && db.business.activo === false && (
+                <div className="nota nota-alerta p-4 mb-5" role="status">
+                  <p className="font-semibold">Tu cuenta está en pausa</p>
+                  <p className="text-sm mt-1">
+                    Puedes ver tus clientes, tus números y todo tu historial, pero no se puede sellar, canjear ni
+                    inscribir gente nueva, y tu página del local no abre. <b>No se ha borrado nada</b> y al
+                    reactivarla todo sigue donde estaba. Escríbenos para reactivarla.
+                  </p>
+                </div>
+              )}
               {children}
             </div>
           ) : null}
