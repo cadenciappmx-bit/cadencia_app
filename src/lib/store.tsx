@@ -45,6 +45,31 @@ interface FilaFechaProxima extends FilaFecha {
   cumple_anios?: number | null;
 }
 
+interface FilaResumen {
+  nombre: string;
+  telefono_final: string;
+  saldo: number;
+  saldo_centavos: number;
+  visitas: number;
+  canjes: number;
+  fechas: number;
+  paquetes: number;
+  pases: number;
+}
+
+/** Lo que un cliente perdería al borrarlo. Lo cuenta el servidor. */
+export interface ResumenCliente {
+  nombre: string;
+  telefonoFinal: string;
+  saldo: number;
+  saldoCentavos: number;
+  visitas: number;
+  canjes: number;
+  fechas: number;
+  paquetes: number;
+  pases: number;
+}
+
 /** Lo que se manda a guardar. Sin `id` es una fecha nueva. */
 export interface FechaNueva {
   id?: string;
@@ -1892,6 +1917,46 @@ const api = {
       });
       if (!r.ok) return { ok: false, reason: r.motivo };
       return { ok: true, code: r.codigo, minutos: r.minutos };
+    } catch (e) {
+      return { ok: false, reason: msg(e) };
+    }
+  },
+
+  // ----- borrar a un cliente -----
+  //
+  // No se deshace, así que es del dueño y no del encargado, y la pantalla
+  // enseña los números de verdad antes de preguntar. Esas cuentas las da el
+  // servidor: el panel solo carga 400 días de visitas y se quedaría corto.
+
+  /** Lo que se va a perder. `null` si el cliente ya no está. */
+  async resumenCliente(customerId: string): Promise<ResumenCliente | null> {
+    if (remote.mode !== "dueno") return null;
+    try {
+      const r = await rpc<FilaResumen | null>("resumen_cliente", { p_cliente: customerId });
+      if (!r) return null;
+      return {
+        nombre: r.nombre,
+        telefonoFinal: r.telefono_final,
+        saldo: r.saldo,
+        saldoCentavos: r.saldo_centavos,
+        visitas: r.visitas,
+        canjes: r.canjes,
+        fechas: r.fechas,
+        paquetes: r.paquetes,
+        pases: r.pases,
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  async borrarCliente(customerId: string): Promise<Result> {
+    if (remote.mode !== "dueno") return { ok: false, reason: "Esta versión es de demostración." };
+    try {
+      const r = await rpc<{ ok: boolean; motivo?: string }>("borrar_cliente", { p_cliente: customerId });
+      if (!r?.ok) return { ok: false, reason: r?.motivo ?? "No pudimos borrar al cliente." };
+      await reloadOwner();
+      return { ok: true };
     } catch (e) {
       return { ok: false, reason: msg(e) };
     }

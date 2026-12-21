@@ -14,6 +14,7 @@ import { ContactButton } from "@/components/panel/ContactButton";
 import { AvisoCartera } from "@/components/panel/AvisoCartera";
 import { EntregarTarjeta } from "@/components/panel/EntregarTarjeta";
 import { FechasDelCliente } from "@/components/panel/FechasDelCliente";
+import { BorrarCliente } from "@/components/panel/BorrarCliente";
 import { IconBack } from "@/components/ui/icons";
 
 const REASON_LABEL: Record<string, string> = {
@@ -229,6 +230,12 @@ export default function ClientePage({ params }: PageProps<"/panel/clientes/[id]"
             )}
           </section>
         </div>
+      </div>
+
+      {/* Hasta abajo y discreto: se busca cuando se necesita, no se encuentra
+          sin querer. Solo lo ve el dueño. */}
+      <div className="mt-8 pt-4 border-t border-borde flex justify-end">
+        <BorrarCliente clienteId={s.customer.id} nombre={s.customer.name} />
       </div>
     </div>
   );
