@@ -1,7 +1,12 @@
 # Estado del proyecto · cadencia
 
-Última revisión: **18 de diciembre de 2026** · `git status` limpio.
-`main` en `55c49d2`, publicado (las fechas especiales ya están fusionadas). Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
+Última revisión: **23 de diciembre de 2026** · `git status` limpio.
+`main` en `f12353c`, publicado. Rama `claude/app-ios` en `597e90a`, **sin fusionar**.
+
+> **El token de administración de Supabase está inválido.** `supabase/aplicar.py` responde 401, así
+> que desde la sesión no se puede consultar la base, aplicar migraciones ni correr pruebas. La 57 y
+> su prueba las corrió el dueño pegándolas en el SQL Editor. `api.supabase.com` pide un *Personal
+> Access Token* de los ajustes de la cuenta (no una llave del proyecto) y sin el prefijo «Bearer». Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
 
 ## Qué estamos construyendo
 
@@ -29,6 +34,15 @@ renglón; los sellos de bienvenida configurables; el enlace público de cada neg
 copiar; el buscador del escáner que ya no abre el teclado en celular; cerrar sesión que no saca al
 navegador; la cabecera del celular reducida a un avatar con todo adentro; y **el PIN del mostrador,
 que ahora se puede apagar por negocio**.
+
+**Borrar a un cliente**, ya en `main`. No existía en ningún lado, y hacían falta tres idas a la base
+a mano para limpiar clientes de prueba. Es del dueño, enseña los números reales antes de preguntar y
+obliga a escribir BORRAR. Se borra de verdad: un borrado suave dejaría el teléfono ocupado por el
+índice único y esa persona no se podría volver a registrar.
+
+**El aviso de cuenta en pausa**, ya en `main`. La pausa siempre funcionó —la base rechaza sellar,
+canjear e inscribir—, pero el panel no lo decía y el dueño se enteraba hasta que le tronaba un
+sello. El dato llegaba y nunca se mapeaba.
 
 **El calendario de fechas especiales**, ya en `main`: el cliente
 guarda el cumpleaños de su mamá, su aniversario, y el negocio ve cuáles se acercan con el aviso listo
@@ -115,6 +129,12 @@ Contra la base real, cada una en una transacción que se revierte:
 | `prueba_avisos_al_dueno.sql` | **11/11** |
 | `prueba_pin_opcional.sql` | **14/14** |
 | `prueba_fechas_especiales.sql` | **19/19** |
+| `prueba_borrar_cliente.sql` | escrita, **sin correr** (falta el token) |
+
+Del borrado de cliente sí se corrió una versión corta, pegada en el SQL Editor: **5 de 5**. Comprueba
+que el resumen cuente bien, que el dueño pueda borrar, que no queden filas colgando, que no se lleve
+al otro cliente y que el teléfono quede libre para volver a registrarse. Y por HTTP se comprobó que
+`borrar_cliente` y `resumen_cliente` existen y le niegan el permiso a `anon`.
 
 Y al tocar el PIN se volvieron a correr las que ya existían, para probar que no se rompió nada:
 `prueba_pin_bloqueo` (los 5 intentos y el bloqueo, idénticos), `prueba_funciones`, `prueba_limites`,
@@ -197,6 +217,10 @@ es el caso que lo pidió.
   hay. Pero su página pública es `appcadencia.com/l/nails-studio`, que para enseñarla se ve mal, y el
   slug **no se puede cambiar sin reprogramar su NFC**. Su última visita fue el 6 de diciembre.
 - **BUENA FLOR permite 10 sellos por día**, que quedó de configuración de prueba.
+- **Casa Floral Maya** es cuenta nueva, con dos clientes de prueba por limpiar.
+- **Miguel** quedó como cliente de BUENA FLOR, con dos fechas, de una prueba.
+- Los 27 clientes de BUENA FLOR son **semilla**, no reales: la cuenta es la demo `nails-studio`
+  reciclada, y todavía trae basura de entonces (un aviso viejo de gelish, el acento rosa).
 - Antes de nombrar a BUENA FLOR como referencia **hay que pedirle permiso**.
 - **Cenpod** permite 8 sellos por día y el de muestra 10. Parece alto para un negocio real.
 - La contraseña de la cuenta de la plataforma **se escribió en un chat una vez; hay que cambiarla.**
