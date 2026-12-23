@@ -1,12 +1,15 @@
 # Estado del proyecto · cadencia
 
 Última revisión: **23 de diciembre de 2026** · `git status` limpio.
-`main` en `f12353c`, publicado. Rama `claude/app-ios` en `597e90a`, **sin fusionar**.
+`main` en `9710a56`, publicado. Rama `claude/app-ios` en `597e90a`, **sin fusionar**.
 
-> **El token de administración de Supabase está inválido.** `supabase/aplicar.py` responde 401, así
-> que desde la sesión no se puede consultar la base, aplicar migraciones ni correr pruebas. La 57 y
-> su prueba las corrió el dueño pegándolas en el SQL Editor. `api.supabase.com` pide un *Personal
-> Access Token* de los ajustes de la cuenta (no una llave del proyecto) y sin el prefijo «Bearer». Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
+> **Si `supabase/aplicar.py` da 401, es el secreto de red, no el token.** El proxy sustituye siempre
+> la cabecera `Authorization` de `api.supabase.com` por el secreto guardado en el entorno, así que
+> un token pegado en el chat **no sirve**: hay que guardarlo con `request_credential`. Y hay que
+> guardarlo con cabecera `Authorization` y prefijo `Bearer` explícitos: sin ellos se manda crudo y
+> Supabase contesta «Format is Authorization: Bearer [token]», que es otro error distinto de
+> «Invalid access token». El token es un *Personal Access Token* de los ajustes de la cuenta
+> (`supabase.com/dashboard/account/tokens`), no una llave del proyecto; empieza con `sbp_`. Rama `claude/app-ios` en `597e90a`, **15 commits sin fusionar**.
 
 ## Qué estamos construyendo
 
@@ -17,7 +20,7 @@ cliente, y ese es el argumento de venta**.
 
 - **Repositorio:** `cadenciappmx-bit/cadencia_app` · **Sitio:** https://www.appcadencia.com (Vercel,
   publica con cada push a `main`) · **Base:** Supabase `ebrhxsqeiabfhaztbnum`.
-- **En producción:** **18 negocios, 17 activos** (el documento decía 15; estaba corto). 4 pagan $149/mes
+- **En producción:** **19 negocios** (el documento decía 15; estaba corto). 4 pagan $149/mes
   (El Buen Frappe Coffee, Ocampo Detailing, Pedi Medi, Xhinails); 7 siguen en $0.
 - Por giro: 10 autolavados, 3 clínicas, 2 estéticas, 2 tiendas, 1 cafetería. **Dos de esas «tiendas» son
   florerías** (BUENA FLOR y LARRY FLORERÍA & BODEGA): no existe el giro florería.
@@ -34,6 +37,19 @@ renglón; los sellos de bienvenida configurables; el enlace público de cada neg
 copiar; el buscador del escáner que ya no abre el teclado en celular; cerrar sesión que no saca al
 navegador; la cabecera del celular reducida a un avatar con todo adentro; y **el PIN del mostrador,
 que ahora se puede apagar por negocio**.
+
+**El turno aguanta las recargas**, ya en `main`. Venía de un mostrador: metían el perfil del
+operador «una, dos, hasta tres veces» por venta. El turno vivía solo en memoria. Ahora el servidor
+emite un **pase** que el navegador guarda —nunca el PIN—, caduca a las 14 horas sin usarse y cada
+movimiento lo renueva. Viaja en `p_pin` y se distingue por su forma (4 dígitos contra 64
+hexadecimales), así que ninguna de las doce funciones que sellan cambió de firma.
+
+**cadencia en la pantalla de inicio**, ya en `main`. Manifiesto e íconos generados de la geometría
+del logo (`herramientas/generar-iconos.js`), con un maskable más encogido porque Android recorta
+según la forma del teléfono. Y un aviso en Hoy con los dos caminos: botón real de instalar en
+Chrome, instrucciones en iPhone, que ahí no hay botón para nadie. El lector de QR bajó de 60 a 10
+cuadros por segundo: descifrar en cada cuadro calentaba el teléfono y hacía que Safari tirara la
+pestaña, que es lo que borraba el turno.
 
 **Borrar a un cliente**, ya en `main`. No existía en ningún lado, y hacían falta tres idas a la base
 a mano para limpiar clientes de prueba. Es del dueño, enseña los números reales antes de preguntar y
@@ -129,12 +145,13 @@ Contra la base real, cada una en una transacción que se revierte:
 | `prueba_avisos_al_dueno.sql` | **11/11** |
 | `prueba_pin_opcional.sql` | **14/14** |
 | `prueba_fechas_especiales.sql` | **19/19** |
-| `prueba_borrar_cliente.sql` | escrita, **sin correr** (falta el token) |
+| `prueba_borrar_cliente.sql` | **11/11** |
+| `prueba_pase_de_turno.sql` | **13/13** |
 
-Del borrado de cliente sí se corrió una versión corta, pegada en el SQL Editor: **5 de 5**. Comprueba
-que el resumen cuente bien, que el dueño pueda borrar, que no queden filas colgando, que no se lleve
-al otro cliente y que el teléfono quede libre para volver a registrarse. Y por HTTP se comprobó que
-`borrar_cliente` y `resumen_cliente` existen y le niegan el permiso a `anon`.
+La de turnos cubre lo que importa: que el pase selle igual que el PIN, que cada uso lo renueve, que
+uno vencido, cerrado, de otro negocio o de otra persona no sirva, que dar de baja al empleado lo
+mate, y **que el PIN de cuatro dígitos siga funcionando igual** — eso último es lo que protege a los
+19 negocios, porque la migración tocó `cadencia_quien_atiende`, por donde pasa todo lo que sella.
 
 Y al tocar el PIN se volvieron a correr las que ya existían, para probar que no se rompió nada:
 `prueba_pin_bloqueo` (los 5 intentos y el bloqueo, idénticos), `prueba_funciones`, `prueba_limites`,
@@ -217,8 +234,8 @@ es el caso que lo pidió.
   hay. Pero su página pública es `appcadencia.com/l/nails-studio`, que para enseñarla se ve mal, y el
   slug **no se puede cambiar sin reprogramar su NFC**. Su última visita fue el 6 de diciembre.
 - **BUENA FLOR permite 10 sellos por día**, que quedó de configuración de prueba.
-- **Casa Floral Maya** es cuenta nueva, con dos clientes de prueba por limpiar.
-- **Miguel** quedó como cliente de BUENA FLOR, con dos fechas, de una prueba.
+- **Miguel** sigue como cliente de BUENA FLOR, con dos fechas, de una prueba. Ya se puede borrar
+  desde el panel, con el botón nuevo.
 - Los 27 clientes de BUENA FLOR son **semilla**, no reales: la cuenta es la demo `nails-studio`
   reciclada, y todavía trae basura de entonces (un aviso viejo de gelish, el acento rosa).
 - Antes de nombrar a BUENA FLOR como referencia **hay que pedirle permiso**.
