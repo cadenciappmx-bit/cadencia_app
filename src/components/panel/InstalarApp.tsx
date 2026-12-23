@@ -69,13 +69,17 @@ const useYaInstalada = () =>
 const useEsIPhone = () =>
   useSyncExternalStore(quieto, () => /iphone|ipad|ipod/i.test(navigator.userAgent), () => false);
 
+const useEsAndroid = () =>
+  useSyncExternalStore(quieto, () => /android/i.test(navigator.userAgent), () => false);
+
 export function InstalarApp() {
   const nativo = useNativo();
   const instalable = useInstalable();
   const yaInstalada = useYaInstalada();
   const esIPhone = useEsIPhone();
+  const esAndroid = useEsAndroid();
   const [oculto, setOculto] = useState(true);
-  const [comoIPhone, setComoIPhone] = useState(false);
+  const [comoAMano, setComoAMano] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -108,8 +112,8 @@ export function InstalarApp() {
 
   // Dentro de la app de iOS ya es una app: no hay nada que instalar.
   if (nativo || yaInstalada || oculto) return null;
-  // Ni botón de Chrome ni iPhone: no hay nada útil que decir.
-  if (!instalable && !esIPhone) return null;
+  // En una computadora que no ofrece instalar no hay nada útil que decir.
+  if (!instalable && !esIPhone && !esAndroid) return null;
 
   return (
     <div className="tarjeta p-4 mb-4">
@@ -127,24 +131,44 @@ export function InstalarApp() {
             <button onClick={instalar} className="boton boton-principal mt-3 h-11 px-5 text-sm">
               Instalar
             </button>
-          ) : comoIPhone ? (
+          ) : comoAMano ? (
+            // Sin botón: el camino a mano. En iPhone es el único que hay. En
+            // Android lo es cuando Chrome no ofrece instalar —pasa según la
+            // versión—, y el menú siempre funciona.
             <ol className="text-sm text-tinta-2 mt-3 space-y-1.5 list-decimal pl-5">
-              <li>
-                Toca <b className="text-tinta">Compartir</b>{" "}
-                <span className="inline-flex align-middle text-tinta">
-                  <IconExternal size={14} />
-                </span>{" "}
-                abajo, en la barra de Safari.
-              </li>
-              <li>
-                Baja y elige <b className="text-tinta">Añadir a pantalla de inicio</b>.
-              </li>
-              <li>
-                Toca <b className="text-tinta">Añadir</b>. Listo: queda el ícono de cadencia.
-              </li>
+              {esIPhone ? (
+                <>
+                  <li>
+                    Toca <b className="text-tinta">Compartir</b>{" "}
+                    <span className="inline-flex align-middle text-tinta">
+                      <IconExternal size={14} />
+                    </span>{" "}
+                    abajo, en la barra de Safari.
+                  </li>
+                  <li>
+                    Baja y elige <b className="text-tinta">Añadir a pantalla de inicio</b>.
+                  </li>
+                  <li>
+                    Toca <b className="text-tinta">Añadir</b>. Listo: queda el ícono de cadencia.
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>
+                    Toca los <b className="text-tinta">tres puntos</b> ⋮ arriba a la derecha, en Chrome.
+                  </li>
+                  <li>
+                    Elige <b className="text-tinta">Instalar aplicación</b>, o{" "}
+                    <b className="text-tinta">Añadir a pantalla de inicio</b> si no aparece la primera.
+                  </li>
+                  <li>
+                    Confirma. Listo: queda el ícono de cadencia.
+                  </li>
+                </>
+              )}
             </ol>
           ) : (
-            <button onClick={() => setComoIPhone(true)} className="boton boton-suave mt-3 h-11 px-5 text-sm">
+            <button onClick={() => setComoAMano(true)} className="boton boton-suave mt-3 h-11 px-5 text-sm">
               Cómo se hace
             </button>
           )}
