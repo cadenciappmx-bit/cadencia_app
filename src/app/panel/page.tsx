@@ -8,6 +8,7 @@ import { saldoTexto } from "@/lib/giros";
 import type { Business, ContactReason } from "@/lib/types";
 import { Avatar, IconoCaja, PageTitle, Pulso, Section, SegmentBadge } from "@/components/panel/bits";
 import { FechasProximas } from "@/components/panel/FechasProximas";
+import { InstalarApp } from "@/components/panel/InstalarApp";
 import { seriesDelPulso } from "@/lib/serie";
 import { ContactButton } from "@/components/panel/ContactButton";
 import { AvisoCartera } from "@/components/panel/AvisoCartera";
@@ -120,6 +121,10 @@ export default function HoyPage() {
           <IconArrow size={17} />
         </span>
       </Link>
+
+      {/* Se oculta solo si ya está instalada, si es la app nativa o si la
+          cerraron. Va arriba porque es de una sola vez. */}
+      <InstalarApp />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Solo aparece si el negocio prendió el bloque; si no, devuelve null. */}

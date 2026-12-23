@@ -31,8 +31,15 @@ export function CameraScanner({ onResult, onClose }: { onResult: (v: string) => 
   useEffect(() => {
     let stream: MediaStream | null = null;
     let raf = 0;
+    let reloj = 0;
     let vivo = true;
     let lienzo: HTMLCanvasElement | null = null;
+
+    // Se mira el video 10 veces por segundo, no 60. Descifrar un QR en cada
+    // cuadro calienta el teléfono y come memoria, y cuando a un iPhone se le
+    // acaba, Safari tira la pestaña y la recarga: ahí se perdía el turno del
+    // mostrador a media venta. Con 10 se lee igual de rápido a ojo.
+    const CADA_MS = 100;
 
     type BD = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
     const W = window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => BD };
@@ -116,13 +123,16 @@ export function CameraScanner({ onResult, onClose }: { onResult: (v: string) => 
         } catch {
           // un cuadro ilegible no detiene la lectura
         }
-        raf = requestAnimationFrame(vuelta);
+        reloj = window.setTimeout(() => {
+          raf = requestAnimationFrame(vuelta);
+        }, CADA_MS);
       };
       vuelta();
     })();
 
     return () => {
       vivo = false;
+      clearTimeout(reloj);
       cancelAnimationFrame(raf);
       stream?.getTracks().forEach((t) => t.stop());
     };

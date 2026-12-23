@@ -14,6 +14,14 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "cadencia",
   description: "Menú o servicios, Wi-Fi y tarjeta de lealtad en un toque, para cualquier negocio con clientes que regresan.",
+  // Para que "Añadir a pantalla de inicio" del iPhone abra a pantalla
+  // completa, con su ícono, y no como un marcador más del navegador.
+  //
+  // La barra de estado va en negro y NO translúcida a propósito: translúcida
+  // metería el contenido debajo del reloj y habría que tocar el viewport, que
+  // hoy está bien y no se quiere mover.
+  appleWebApp: { capable: true, title: "cadencia", statusBarStyle: "black" },
+  icons: { apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

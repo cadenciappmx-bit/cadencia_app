@@ -814,6 +814,45 @@ function markDemoFromUrl() {
 // servidor, porque Safari del iPhone borra localStorage tras unos días sin
 // visitar el sitio y el cliente perdía su tarjeta. localStorage queda como
 // respaldo inmediato por si falla la red.
+// Pase de turno, por negocio. Guarda el PASE que emite el servidor, nunca el
+// PIN: el pase caduca a las 14 horas sin usarse y se puede cerrar desde la
+// base, un PIN en el teléfono no. Es lo que hace que elegir operador aguante
+// una recarga, una pestaña nueva o que Safari tire la pestaña.
+const TURNO_KEY = "cadencia.turno";
+interface TurnoGuardado {
+  personalId: string;
+  nombre: string;
+  pin: string;
+}
+const ES_PASE = /^[0-9a-f]{64}$/;
+
+function leerTurnos(): Record<string, TurnoGuardado> {
+  try {
+    return JSON.parse(localStorage.getItem(TURNO_KEY) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function guardarTurno(negocioId: string, t: TurnoGuardado | null) {
+  try {
+    const todos = leerTurnos();
+    if (t) todos[negocioId] = t;
+    else delete todos[negocioId];
+    localStorage.setItem(TURNO_KEY, JSON.stringify(todos));
+  } catch {}
+}
+
+function olvidarTurnos() {
+  try {
+    localStorage.removeItem(TURNO_KEY);
+  } catch {}
+}
+
+// Negocios a los que ya se les intentó restaurar el pase en esta carga, para
+// no preguntar en cada recarga de datos.
+const turnoProbado = new Set<string>();
+
 const TOKENS_KEY = "cadencia.tokens";
 const TOKENS_COOKIE = "cadencia_tarjetas";
 let tokens: Record<string, string> | null = null;
@@ -881,6 +920,7 @@ function startAuth() {
     if (session?.userId === remote.session?.userId) return;
     // Se cerró la sesión en otra pestaña, o se venció: sacar del panel.
     if (!session && remote.mode === "dueno") {
+      olvidarTurnos();
       setRemote({ session: null, pin: null, mode: "demo", full: null });
       // Recarga completa a propósito: así no queda nada de la sesión anterior
       // en memoria. Esto vive fuera de React, no hay router aquí.
@@ -902,6 +942,26 @@ const rpc = async <T,>(fn: string, args: Record<string, unknown>): Promise<T> =>
 async function reloadOwner(activeId?: string) {
   const full = await loadOwnerData(activeId ?? remote.full?.activeBusinessId);
   setRemote({ full, mode: "dueno", loading: false, error: null });
+  await restaurarTurno(full?.activeBusinessId);
+}
+
+/** Si este aparato traía un pase guardado y sigue vivo, se vuelve a entrar al
+ *  turno sin preguntar nada. Se intenta una vez por negocio y por carga. */
+async function restaurarTurno(negocioId?: string | null) {
+  if (!negocioId || remote.pin || turnoProbado.has(negocioId)) return;
+  turnoProbado.add(negocioId);
+  const g = leerTurnos()[negocioId];
+  if (!g?.pin) return;
+  try {
+    const v = await rpc<{ ok: boolean; nombre?: string; personal_id?: string } | null>("turno_vigente", { p_turno: g.pin });
+    if (v?.ok && v.personal_id) {
+      setRemote({ pin: { personalId: v.personal_id, nombre: v.nombre ?? g.nombre, pin: g.pin } });
+    } else {
+      guardarTurno(negocioId, null);
+    }
+  } catch {
+    // Sin red no se borra nada: el pase puede seguir bueno.
+  }
 }
 
 async function reloadPublic(slug: string) {
@@ -1030,6 +1090,11 @@ const api = {
     return error ? { ok: false, reason: authError(error.message) } : { ok: true };
   },
   async signOut() {
+    // El pase del turno se va con la sesión: quien entre después empieza de
+    // cero, no hereda el turno del anterior.
+    const pase = remote.pin?.pin;
+    if (pase && ES_PASE.test(pase)) await rpc("cerrar_turno", { p_turno: pase }).catch(() => {});
+    olvidarTurnos();
     await supabase().auth.signOut();
     setRemote({ session: null, pin: null, mode: "demo", full: null });
     // Sin sesión, el panel mostraría el negocio de la demo como si fuera suyo.
@@ -1048,17 +1113,33 @@ const api = {
   // la regla cambió desde otro aparato y este todavía no se entera.
   async startShift(personalId: string, pin: string | null): Promise<Result> {
     try {
-      const r = await rpc<{ ok: boolean; nombre?: string; motivo?: string }>("verificar_pin", {
+      const r = await rpc<{ ok: boolean; nombre?: string; motivo?: string; turno?: string }>("verificar_pin", {
         p_negocio: R().business.id, p_personal: personalId, p_pin: pin,
       });
       if (!r.ok) return { ok: false, reason: r.motivo ?? "PIN incorrecto." };
-      setRemote({ pin: { personalId, nombre: r.nombre ?? "", pin } });
+      // De aquí en adelante viaja el pase en lugar del PIN, en el mismo campo:
+      // por eso ninguna de las llamadas de abajo cambia.
+      const credencial = r.turno ?? pin;
+      const nombre = r.nombre ?? "";
+      setRemote({ pin: { personalId, nombre, pin: credencial } });
+      if (r.turno) {
+        turnoProbado.add(R().business.id);
+        guardarTurno(R().business.id, { personalId, nombre, pin: r.turno });
+      }
       return { ok: true };
     } catch (e) {
       return { ok: false, reason: msg(e) };
     }
   },
   endShift() {
+    const pase = remote.pin?.pin;
+    const id = remote.view?.business.id;
+    if (id) {
+      guardarTurno(id, null);
+      turnoProbado.add(id); // ya se cerró a propósito: no restaurarlo solo
+    }
+    // Que deje de servir en la base, no solo de estar guardado aquí.
+    if (pase && ES_PASE.test(pase)) rpc("cerrar_turno", { p_turno: pase }).catch(() => {});
     setRemote({ pin: null });
   },
   async addStaff(nombre: string, pin: string): Promise<Result> {
