@@ -3,6 +3,7 @@
 // Landing de cadencia. Diseñada primero para celular.
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { Logo, LogoMark } from "@/components/brand/Logo";
@@ -15,6 +16,8 @@ import type { Giro } from "@/lib/types";
 import {
   IconAlert, IconArrow, IconCard, IconChart, IconChat, IconCheck, IconClock, IconPin, IconScan, IconStar, IconWhats,
 } from "@/components/ui/icons";
+
+const PortadaV3 = dynamic(() => import("@/components/landing/v3/Portada"));
 
 const NAV = [
   { href: "#experiencia", label: "La experiencia" },
@@ -39,6 +42,19 @@ export default function Home() {
   }, [menu]);
 
   const entrando = useCarga(true, undefined, "portada");
+
+  if (process.env.NEXT_PUBLIC_CADENCIA_PORTADA_V3 === "1") {
+    return (
+      <>
+        {entrando && <CargaMarca listo />}
+        <PortadaV3
+          cuentaHref={supabaseConfigured ? cuentaHref : "/demo"}
+          cuentaLabel={supabaseConfigured ? cuentaLabel : "Demo"}
+          registroHref={registroHref}
+        />
+      </>
+    );
+  }
 
   return (
     // La portada es la cara pública de cadencia: no sigue el tema que el

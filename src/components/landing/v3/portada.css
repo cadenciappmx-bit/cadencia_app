@@ -1,0 +1,3052 @@
+.cadenciaV3 * {
+  box-sizing: border-box;
+}
+.cadenciaV3 {
+  color-scheme: dark;
+  --gold: #f1bc69;
+  --white: #fffaf1;
+  --fade: #b9c5d5;
+  --line: 1px solid #f5f8ff21;
+}
+.cadenciaV3 {
+  background: #091424;
+  scroll-behavior: smooth;
+}
+.cadenciaV3 {
+  margin: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--white);
+}
+.cadenciaV3 button,
+.cadenciaV3 input,
+.cadenciaV3 a {
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.cadenciaV3 a {
+  text-decoration: none;
+}
+.cadenciaV3 button {
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.cadenciaV3 button,
+.cadenciaV3 a {
+  transition:
+    background-color 0.2s,
+    transform 0.25s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.cadenciaV3 :focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+.cadenciaV3 button:active,
+.cadenciaV3 a:active {
+  transform: scale(0.97);
+}
+.cadenciaV3 svg {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cadenciaV3 .flex,
+.cadenciaV3 nav,
+.cadenciaV3 header,
+.cadenciaV3 .brand,
+.cadenciaV3 .actions,
+.cadenciaV3 .wallet,
+.cadenciaV3 .tools,
+.cadenciaV3 .options,
+.cadenciaV3 .group,
+.cadenciaV3 .links,
+.cadenciaV3 .row,
+.cadenciaV3 .shades,
+.cadenciaV3 .step,
+.cadenciaV3 .tag,
+.cadenciaV3 .modes {
+  display: flex;
+  align-items: center;
+}
+.cadenciaV3 .shell {
+  width: min(88%, 1300px);
+  margin: auto;
+  position: relative;
+}
+.cadenciaV3 #top {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 75% 42%,
+      #2c4055 0%,
+      #172a41 24%,
+      transparent 54%
+    ),
+    linear-gradient(125deg, #101f34 0%, #0b1526 51%, #0a1525 100%);
+}
+.cadenciaV3 header {
+  height: 92px;
+  justify-content: space-between;
+  border-bottom: var(--line);
+  position: relative;
+  z-index: 4;
+}
+.cadenciaV3 .brand {
+  gap: 10px;
+  font-size: 30px;
+  font-weight: 660;
+  letter-spacing: -1.55px;
+}
+.cadenciaV3 .brand svg {
+  stroke: none;
+  width: 32px;
+  height: 32px;
+}
+.cadenciaV3 nav,
+.cadenciaV3 .links {
+  font-size: 15px;
+  gap: clamp(22px, 2.8vw, 48px);
+  font-weight: 480;
+}
+.cadenciaV3 nav {
+  color: #dbe2eb;
+}
+.cadenciaV3 .links {
+  gap: 24px;
+}
+.cadenciaV3 nav a:hover,
+.cadenciaV3 .links > a:first-child:hover,
+.cadenciaV3 .secondary:hover,
+.cadenciaV3 .modes button:hover {
+  color: var(--gold);
+}
+.cadenciaV3 .pill,
+.cadenciaV3 .primary,
+.cadenciaV3 .secondary,
+.cadenciaV3 .minor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+.cadenciaV3 .pill,
+.cadenciaV3 .minor {
+  border-radius: 99px;
+  border: 1px solid #ffffff57;
+  padding: 12px 21px;
+}
+.cadenciaV3 .pill:hover,
+.cadenciaV3 .minor:hover {
+  background: #ffffff12;
+}
+.cadenciaV3 .menu {
+  display: none;
+}
+.cadenciaV3 .mainHero {
+  display: grid;
+  grid-template-columns: 48% 52%;
+  align-items: center;
+  min-height: max(655px, calc(100svh - 174px));
+  padding: clamp(52px, 6vh, 88px) 0;
+}
+.cadenciaV3 .copy {
+  position: relative;
+  z-index: 1;
+}
+.cadenciaV3 .tag {
+  gap: 14px;
+  color: var(--gold);
+  font-weight: 620;
+  letter-spacing: 0.2em;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.cadenciaV3 .tag:before {
+  content: "";
+  height: 1px;
+  width: 32px;
+  background: currentColor;
+}
+.cadenciaV3 h1 {
+  font-size: clamp(64px, 6.5vw, 101px);
+  line-height: 0.98;
+  letter-spacing: -0.044em;
+  font-weight: 610;
+  margin: 28px 0 24px;
+}
+.cadenciaV3 em {
+  font-family: "Iowan Old Style", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  font-size: 1.16em;
+  line-height: 0.96;
+  color: var(--gold);
+}
+.cadenciaV3 .copy p {
+  font-size: clamp(17px, 1.39vw, 21px);
+  color: #c5cfdd;
+  line-height: 1.54;
+  letter-spacing: -0.012em;
+  max-width: 23.5em;
+  margin: 0;
+}
+.cadenciaV3 .actions {
+  gap: 30px;
+  margin: 33px 0 24px;
+}
+.cadenciaV3 .primary {
+  border-radius: 50px;
+  background: linear-gradient(105deg, #ffcf82, #edb45d);
+  color: #141d2c;
+  padding: 0 26px;
+  height: 57px;
+  box-shadow:
+    0 6px 32px #c991371c,
+    inset 0 1px 1px #ffe4b1;
+  font-size: 17px;
+  font-weight: 630;
+}
+.cadenciaV3 .primary:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 32px #e5a64448,
+    inset 0 1px 1px #ffe4b1;
+}
+.cadenciaV3 .secondary {
+  gap: 10px;
+}
+.cadenciaV3 .play {
+  height: 32px;
+  width: 32px;
+  border-radius: 100%;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff6b;
+}
+.cadenciaV3 .play svg {
+  stroke: none;
+  fill: currentColor;
+  width: 14px;
+}
+.cadenciaV3 .wallet {
+  font-size: 13px;
+  gap: 9px;
+  color: #b8c6d6;
+}
+.cadenciaV3 .wallet svg {
+  height: 17px;
+  width: auto;
+}
+.cadenciaV3 .editor {
+  position: relative;
+  width: min(94%, 544px);
+  margin: 0 auto;
+  isolation: isolate;
+  justify-self: center;
+  z-index: 0;
+}
+.cadenciaV3 .orbits {
+  position: absolute;
+  top: 29%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 188%;
+  aspect-ratio: 1;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.68;
+}
+.cadenciaV3 .orbits svg {
+  height: 100%;
+  width: 100%;
+  stroke-width: 1;
+  stroke: #a4b8d738;
+}
+.cadenciaV3 .stage {
+  position: relative;
+  width: 89%;
+  margin: 4% auto 12%;
+  perspective: 1150px;
+  isolation: isolate;
+}
+.cadenciaV3 .stage:before {
+  content: "";
+  position: absolute;
+  inset: 12% 5% -1%;
+  background: #020917;
+  filter: blur(29px);
+  opacity: 0.8;
+  transform: rotate(-7deg) translateY(10%);
+}
+.cadenciaV3 .pass {
+  position: relative;
+  transform: rotateZ(-7deg) rotateY(-9deg) rotateX(6deg);
+  transition: transform 0.48s cubic-bezier(0.2, 0.7, 0.3, 1);
+  border-radius: 5% / 8%;
+  box-shadow:
+    0 2px 0 #855324,
+    0 4px 0 #3d2a23,
+    0 7px 17px #0006;
+  overflow: hidden;
+  will-change: transform;
+}
+.cadenciaV3 .pass:after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1.5px 1px #ffffffb0,
+    inset 1px 0 1px #ffefd8b5,
+    inset -1px -1px 1px #401f1236;
+  background: linear-gradient(
+    116deg,
+    #fff5dc19,
+    transparent 30%,
+    #fff9ed19 46%,
+    transparent 60%
+  );
+}
+.cadenciaV3 canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.cadenciaV3 .stamp {
+  position: absolute;
+  right: -5%;
+  bottom: 3%;
+  border-radius: 50px;
+  background: #fffaf0;
+  color: #172239;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 19px 10px 11px;
+  box-shadow:
+    0 8px 24px #0a101e48,
+    0 2px 4px #23120521;
+  font-size: 15px;
+  font-weight: 610;
+  letter-spacing: -0.025em;
+}
+.cadenciaV3 .stamp:hover {
+  transform: translateY(-3px);
+}
+.cadenciaV3 .stamp span:first-child {
+  display: grid;
+  place-items: center;
+  background: #18253a;
+  color: #fffaf2;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+.cadenciaV3 .stamp svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
+.cadenciaV3 .panel {
+  background: linear-gradient(120deg, #26384fdd, #162438ed);
+  box-shadow:
+    inset 0 1px #ffffff0b,
+    0 16px 50px #01041028;
+  border: 1px solid #bdcde437;
+  border-radius: 24px;
+  padding: 18px 20px 19px;
+  position: relative;
+}
+.cadenciaV3 .modes {
+  gap: 5px;
+  background: #0814288c;
+  padding: 4px;
+  border-radius: 14px;
+  justify-content: space-between;
+}
+.cadenciaV3 .modes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 9px;
+  color: #c2cede;
+  height: 42px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 510;
+  white-space: nowrap;
+}
+.cadenciaV3 .modes button[aria-pressed="true"] {
+  color: #ffcf83;
+  background: #f6be671b;
+  box-shadow: inset 0 0 0 1px #ebc78a50;
+}
+.cadenciaV3 .row {
+  position: relative;
+  gap: 16px;
+  justify-content: space-between;
+  margin: 18px 2px 0;
+}
+.cadenciaV3 .field {
+  flex: 1;
+  min-width: 0;
+}
+.cadenciaV3 .label,
+.cadenciaV3 label {
+  display: block;
+  font-size: 12px;
+  color: #c3ccda;
+  margin-bottom: 9px;
+  font-weight: 480;
+}
+.cadenciaV3 .group {
+  position: relative;
+}
+.cadenciaV3 .group svg {
+  position: absolute;
+  right: 12px;
+  color: #afbccd;
+  pointer-events: none;
+  font-size: 13px;
+}
+.cadenciaV3 input[type="text"],
+.cadenciaV3 .step {
+  min-width: 0;
+  background: #0d19298c;
+  border: 1px solid #ffffff25;
+  border-radius: 11px;
+  padding: 0 11px;
+  color: #fff;
+  width: 100%;
+  height: 42px;
+  font-size: 15px;
+  outline-offset: 1px;
+}
+.cadenciaV3 .group input {
+  padding-right: 34px;
+}
+.cadenciaV3 .shades {
+  gap: 9px;
+  height: 42px;
+}
+.cadenciaV3 .shades button {
+  background: var(--chip);
+  width: 24px;
+  height: 24px;
+  border-radius: 100%;
+  box-shadow: inset 0 1px #ffffff70;
+}
+.cadenciaV3 .shades button[aria-pressed="true"] {
+  outline: 1.5px solid #ffefd9;
+  outline-offset: 3px;
+}
+.cadenciaV3 .shades button:hover {
+  transform: scale(1.1);
+}
+.cadenciaV3 .step {
+  justify-content: space-between;
+  padding: 0 3px;
+  gap: 4px;
+}
+.cadenciaV3 .step button {
+  font-size: 20px;
+  width: 30px;
+  height: 35px;
+  font-weight: 350;
+  color: #d6dfeb;
+  border-radius: 8px;
+}
+.cadenciaV3 .step button:disabled {
+  opacity: 0.28;
+}
+.cadenciaV3 .step button:hover {
+  background: #ffffff11;
+}
+.cadenciaV3 .step span {
+  min-width: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.cadenciaV3 .bottom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  height: 82px;
+  border-top: var(--line);
+  color: #b9c6d6;
+  font-weight: 450;
+  font-size: 15px;
+}
+.cadenciaV3 .bottom span {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.cadenciaV3 .bottom svg {
+  color: var(--gold);
+  font-size: 18px;
+}
+.cadenciaV3 .bottom i {
+  width: 4px;
+  height: 4px;
+  border-radius: 100%;
+  background: #bdc7dc63;
+}
+.cadenciaV3 dialog {
+  width: min(94vw, 570px);
+  max-height: 94dvh;
+  padding: 30px;
+  background: #142338;
+  color: white;
+  border: var(--line);
+  border-radius: 24px;
+  box-shadow: 0 30px 100px #0008;
+}
+.cadenciaV3 dialog::backdrop {
+  background: #030913cc;
+  backdrop-filter: blur(7px);
+}
+.cadenciaV3 dialog h2 {
+  font-size: 28px;
+  letter-spacing: -0.045em;
+  margin: 0 0 20px;
+}
+.cadenciaV3 .close {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  height: 38px;
+  width: 38px;
+  background: #ffffff0c;
+}
+.cadenciaV3 dialog canvas {
+  border-radius: 5% / 8%;
+}
+.cadenciaV3 dialog .panel {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  margin: 16px 0;
+}
+.cadenciaV3 dialog p {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--fade);
+  margin: 16px 0 0;
+}
+.cadenciaV3 dialog .primary {
+  width: 100%;
+  height: 48px;
+  margin-top: 20px;
+}
+.cadenciaV3 #logo {
+  display: none;
+}
+.cadenciaV3 .minor {
+  font-size: 14px;
+  font-weight: 500;
+  height: 42px;
+  padding: 0 14px;
+  align-self: flex-end;
+  cursor: pointer;
+  gap: 6px;
+}
+.cadenciaV3 .notice {
+  font-size: 15px;
+  color: #ffe2a8;
+  text-align: center;
+}
+.cadenciaV3 [hidden] {
+  display: none !important;
+}
+.cadenciaV3 .visually {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.cadenciaV3 .speck {
+  position: absolute;
+  right: 10%;
+  bottom: 10%;
+  pointer-events: none;
+  width: 7px;
+  height: 10px;
+  background: var(--gold);
+  animation: cv3burst 1s ease-out both;
+}
+@keyframes cv3burst {
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(380deg);
+    opacity: 0;
+  }
+}
+@media (min-width: 1500px) {
+  .cadenciaV3 .editor {
+    width: 97%;
+  }
+  .cadenciaV3 .stage {
+    width: 92%;
+  }
+  .cadenciaV3 .panel {
+    padding: 21px 23px;
+  }
+}
+@media (max-width: 1150px) {
+  .cadenciaV3 .shell {
+    width: 91%;
+  }
+  .cadenciaV3 .editor {
+    width: 98%;
+  }
+  .cadenciaV3 .panel {
+    padding: 14px;
+  }
+  .cadenciaV3 .row {
+    gap: 13px;
+  }
+  .cadenciaV3 .shades {
+    gap: 8px;
+  }
+  .cadenciaV3 .shades button {
+    width: 21px;
+    height: 21px;
+  }
+  .cadenciaV3 .modes button {
+    font-size: 13px;
+  }
+  .cadenciaV3 .copy p {
+    max-width: 92%;
+  }
+  .cadenciaV3 .links,
+  .cadenciaV3 nav {
+    gap: 18px;
+    font-size: 14px;
+  }
+  .cadenciaV3 .actions {
+    gap: 18px;
+  }
+  .cadenciaV3 .primary {
+    padding: 0 21px;
+    font-size: 16px;
+  }
+  .cadenciaV3 .bottom {
+    font-size: 14px;
+  }
+  .cadenciaV3 .stage {
+    margin-bottom: 13%;
+  }
+}
+@media (max-width: 940px) {
+  .cadenciaV3 nav {
+    display: none;
+  }
+  .cadenciaV3 nav.open {
+    display: flex;
+    position: absolute;
+    right: 0;
+    top: 90%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: #192a40;
+    border: var(--line);
+    border-radius: 16px;
+    box-shadow: 0 24px 42px #091324c7;
+    padding: 6px;
+    min-width: 210px;
+  }
+  .cadenciaV3 nav a {
+    padding: 14px;
+  }
+  .cadenciaV3 .menu {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: var(--line);
+    border-radius: 50%;
+  }
+  .cadenciaV3 .copy h1 {
+    font-size: 6.75vw;
+  }
+  .cadenciaV3 .primary {
+    padding: 0 16px;
+    font-size: 15px;
+    gap: 8px;
+    height: 50px;
+  }
+  .cadenciaV3 .secondary {
+    font-size: 14px;
+  }
+  .cadenciaV3 .stage {
+    width: 93%;
+  }
+  .cadenciaV3 .stamp {
+    font-size: 13px;
+    padding: 7px 12px 7px 8px;
+  }
+  .cadenciaV3 .row {
+    gap: 10px;
+  }
+  .cadenciaV3 .shades button {
+    width: 18px;
+    height: 18px;
+  }
+  .cadenciaV3 .step button {
+    width: 24px;
+  }
+  .cadenciaV3 .group svg {
+    display: none;
+  }
+  .cadenciaV3 .group input {
+    padding-right: 6px;
+  }
+  .cadenciaV3 .bottom span {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .cadenciaV3 .modes button {
+    gap: 5px;
+  }
+  .cadenciaV3 .wallet {
+    font-size: 12px;
+  }
+}
+@media (max-width: 780px) {
+  .cadenciaV3 .shell {
+    width: min(90%, 550px);
+  }
+  .cadenciaV3 header {
+    height: 70px;
+  }
+  .cadenciaV3 .brand {
+    font-size: 24px;
+    gap: 7px;
+    letter-spacing: -1px;
+  }
+  .cadenciaV3 .brand svg {
+    width: 25px;
+    height: 25px;
+  }
+  .cadenciaV3 .links {
+    gap: 12px;
+  }
+  .cadenciaV3 .pill {
+    display: none;
+  }
+  .cadenciaV3 .mainHero {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 36px 0 30px;
+    gap: 34px;
+  }
+  .cadenciaV3 .copy {
+    text-align: center;
+  }
+  .cadenciaV3 .tag {
+    font-size: 9px;
+    justify-content: center;
+    gap: 10px;
+  }
+  .cadenciaV3 .tag:after {
+    content: "";
+    height: 1px;
+    width: 24px;
+    background: currentColor;
+  }
+  .cadenciaV3 .tag:before {
+    width: 24px;
+  }
+  .cadenciaV3 .copy h1 {
+    font-size: clamp(42px, 11.9vw, 61px);
+    margin: 17px 0 13px;
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+  }
+  .cadenciaV3 .copy em {
+    font-size: 1.17em;
+  }
+  .cadenciaV3 .copy p {
+    font-size: 15px;
+    line-height: 1.42;
+    max-width: 340px;
+    margin: auto;
+  }
+  .cadenciaV3 .actions {
+    justify-content: center;
+    margin: 21px 0 0;
+    gap: 20px;
+  }
+  .cadenciaV3 .primary {
+    height: 46px;
+    font-size: 14px;
+    padding: 0 18px;
+  }
+  .cadenciaV3 .play {
+    width: 27px;
+    height: 27px;
+  }
+  .cadenciaV3 .secondary {
+    gap: 7px;
+  }
+  .cadenciaV3 .wallet {
+    display: none;
+  }
+  .cadenciaV3 .editor {
+    width: 100%;
+  }
+  .cadenciaV3 .stage {
+    width: 89%;
+    margin: 3.5% auto 13%;
+  }
+  .cadenciaV3 .stamp {
+    bottom: -3%;
+    right: -6%;
+  }
+  .cadenciaV3 .orbits {
+    opacity: 0.52;
+  }
+  .cadenciaV3 .bottom {
+    grid-template-columns: 1fr !important;
+    justify-items: center;
+  }
+  .cadenciaV3 .bottom span {
+    font-size: 14px !important;
+  }
+  .cadenciaV3 .panel {
+    border-radius: 19px;
+    padding: 12px;
+  }
+  .cadenciaV3 .bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 10px;
+    padding: 24px 0;
+    height: auto;
+  }
+  .cadenciaV3 .bottom i {
+    display: none;
+  }
+  .cadenciaV3 .bottom span {
+    font-size: 12px;
+  }
+  .cadenciaV3 .bottom svg {
+    font-size: 15px;
+  }
+  .cadenciaV3 .bottom span:last-child {
+    grid-column: 1/-1;
+  }
+  .cadenciaV3 .row {
+    flex-wrap: wrap;
+    gap: 13px 22px;
+    margin: 13px 2px 2px;
+  }
+  .cadenciaV3 .panel .field {
+    flex-basis: 100%;
+  }
+  .cadenciaV3 .group svg {
+    display: block;
+  }
+  .cadenciaV3 .group input {
+    padding-right: 34px;
+  }
+  .cadenciaV3 .shades {
+    gap: 12px;
+  }
+  .cadenciaV3 .shades button {
+    width: 25px;
+    height: 25px;
+  }
+  .cadenciaV3 .step button {
+    width: 30px;
+  }
+  .cadenciaV3 .label,
+  .cadenciaV3 label {
+    margin-bottom: 6px;
+  }
+  .cadenciaV3 .modes {
+    gap: 2px;
+  }
+  .cadenciaV3 .modes button {
+    font-size: 12px;
+    height: 38px;
+    gap: 5px;
+  }
+  .cadenciaV3 .modes svg {
+    font-size: 12px;
+  }
+  .cadenciaV3 dialog {
+    padding: 18px;
+  }
+  .cadenciaV3 .close {
+    right: 12px;
+    top: 11px;
+  }
+  .cadenciaV3 dialog h2 {
+    font-size: 22px;
+    margin-bottom: 14px;
+  }
+  .cadenciaV3 dialog .row {
+    gap: 10px 14px;
+  }
+}
+@media (max-width: 380px) {
+  .cadenciaV3 .actions {
+    gap: 13px;
+  }
+  .cadenciaV3 .primary {
+    font-size: 13px;
+    padding: 0 14px;
+  }
+  .cadenciaV3 .shades button {
+    width: 21px;
+    height: 21px;
+  }
+  .cadenciaV3 .shades {
+    gap: 9px;
+  }
+  .cadenciaV3 .modes button {
+    font-size: 11px;
+  }
+  .cadenciaV3 .modes svg {
+    display: none;
+  }
+  .cadenciaV3 .step button {
+    width: 26px;
+  }
+  .cadenciaV3 .row {
+    column-gap: 10px;
+  }
+  .cadenciaV3 .minor {
+    padding: 0 10px;
+  }
+  .cadenciaV3 .copy h1 {
+    font-size: 11.5vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cadenciaV3 * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (min-width: 941px) and (max-height: 840px) {
+  .cadenciaV3 header {
+    height: 76px;
+  }
+  .cadenciaV3 .mainHero {
+    padding: 36px 0;
+    min-height: calc(100svh - 146px);
+  }
+  .cadenciaV3 .bottom {
+    height: 70px;
+  }
+  .cadenciaV3 .editor {
+    max-width: clamp(430px, 63vh, 525px);
+  }
+  .cadenciaV3 .stage {
+    margin: 4% auto 11%;
+  }
+  .cadenciaV3 .actions {
+    margin: 26px 0 21px;
+  }
+  .cadenciaV3 h1 {
+    font-size: min(6.65vw, 10.8vh);
+    margin: 24px 0 22px;
+  }
+  .cadenciaV3 .panel {
+    padding: 14px;
+  }
+  .cadenciaV3 .shades {
+    gap: 8px;
+  }
+  .cadenciaV3 .shades button {
+    width: 21px;
+    height: 21px;
+  }
+  .cadenciaV3 .row {
+    gap: 12px;
+    margin-top: 14px;
+  }
+}
+@media (max-width: 780px) {
+  .cadenciaV3 .mainHero {
+    padding-top: 26px;
+    gap: 27px;
+  }
+  .cadenciaV3 .copy h1 {
+    margin: 14px 0 11px;
+    line-height: 1;
+  }
+  .cadenciaV3 .actions {
+    margin-top: 16px;
+  }
+  .cadenciaV3 .stage {
+    margin: 4% auto 11%;
+  }
+  .cadenciaV3 .panel .row {
+    margin: 10px 2px 0;
+    row-gap: 10px;
+  }
+  .cadenciaV3 .shades {
+    height: 36px;
+  }
+  .cadenciaV3 .label,
+  .cadenciaV3 label {
+    margin-bottom: 5px;
+  }
+  .cadenciaV3 input[type="text"],
+  .cadenciaV3 .step {
+    height: 38px;
+  }
+  .cadenciaV3 .bottom {
+    padding-top: 28px;
+  }
+}
+
+@media (min-width: 781px) and (max-height: 810px) {
+  .cadenciaV3 dialog {
+    padding: 18px 24px;
+    max-height: 97dvh;
+  }
+  .cadenciaV3 dialog h2 {
+    font-size: 22px;
+    margin-bottom: 12px;
+  }
+  .cadenciaV3 .close {
+    top: 12px;
+    right: 15px;
+  }
+  .cadenciaV3 dialog canvas {
+    max-width: min(100%, 54vh);
+    margin: auto;
+  }
+  .cadenciaV3 dialog .panel {
+    margin: 12px 0;
+  }
+  .cadenciaV3 dialog .row {
+    margin-top: 10px;
+  }
+  .cadenciaV3 dialog .primary {
+    margin-top: 14px;
+  }
+  .cadenciaV3 dialog p {
+    margin-top: 10px;
+  }
+}
+.cadenciaV3 #png {
+  max-width: 94vw;
+  width: 680px;
+}
+.cadenciaV3 #png img {
+  width: 100%;
+  border-radius: 12px;
+  display: block;
+}
+.cadenciaV3 #openImage {
+  color: #ffdc9b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cadenciaV3 {
+  --ink: #122037;
+  --brand: #efa934;
+  --bar: 80px;
+  --muted: #515e6d;
+  --cream: #f9f7f1;
+  --gap: clamp(60px, 7.6vw, 114px);
+}
+.cadenciaV3 {
+  scroll-padding-top: var(--bar);
+}
+body:has(.cadenciaV3 dialog[open]) {
+  overflow: hidden;
+}
+.cadenciaV3 #top {
+  scroll-margin-top: var(--bar);
+}
+.cadenciaV3 .bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #0e1b2e;
+  color: var(--white);
+  border-bottom: var(--line);
+  transition: box-shadow 0.3s;
+}
+.cadenciaV3 .bar.scrolled {
+  box-shadow: 0 3px 18px #08152621;
+  background: #0d1b2ef7;
+  backdrop-filter: blur(14px);
+}
+.cadenciaV3 header {
+  height: var(--bar);
+  border: 0;
+}
+.cadenciaV3 nav {
+  gap: clamp(18px, 2.2vw, 36px);
+}
+.cadenciaV3 nav a[aria-current] {
+  color: var(--gold);
+}
+.cadenciaV3 .solo {
+  display: none;
+}
+.cadenciaV3 .links .pill {
+  border-color: #eeb96e77;
+  color: #ffd490;
+  gap: 9px;
+  padding: 12px 18px;
+}
+.cadenciaV3 .links .pill:hover {
+  background: var(--gold);
+  color: var(--ink);
+}
+.cadenciaV3 .mainHero {
+  min-height: clamp(640px, calc(100svh - var(--bar) - 82px), 840px);
+}
+.cadenciaV3 .copy p {
+  max-width: min(23.5em, 95%);
+}
+.cadenciaV3 .section {
+  padding: var(--gap) 0;
+}
+.cadenciaV3 .paper {
+  background: var(--cream);
+  color: var(--ink);
+  color-scheme: light;
+}
+.cadenciaV3 .night {
+  background:
+    radial-gradient(ellipse at 85% 70%, #253a50, transparent 65%), #101e33;
+}
+.cadenciaV3 .split {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  gap: 8%;
+}
+.cadenciaV3 .photo {
+  margin: 0;
+  overflow: hidden;
+  border-radius: 26px;
+}
+.cadenciaV3 .photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cadenciaV3 .sign {
+  aspect-ratio: 1;
+}
+.cadenciaV3 .team {
+  aspect-ratio: 4/5;
+  max-height: 760px;
+  max-width: 100%;
+  justify-self: center;
+}
+.cadenciaV3 .paper .tag,
+.cadenciaV3 .demoZone .tag {
+  color: #90591a;
+}
+.cadenciaV3 .section h2 {
+  font-size: clamp(44px, 4.4vw, 69px);
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+  font-weight: 610;
+  margin: 22px 0;
+}
+.cadenciaV3 .section h2 em {
+  font-size: 1.09em;
+  letter-spacing: -0.055em;
+}
+.cadenciaV3 .paper em,
+.cadenciaV3 .demoZone em {
+  color: #96591b;
+}
+.cadenciaV3 .section p,
+.cadenciaV3 .section li {
+  font-size: clamp(16px, 1.28vw, 19px);
+  letter-spacing: -0.012em;
+  line-height: 1.54;
+  color: #c8d2e0;
+  margin: 0;
+}
+.cadenciaV3 .paper p,
+.cadenciaV3 .paper li,
+.cadenciaV3 .demoZone p {
+  color: var(--muted);
+}
+.cadenciaV3 .section ul,
+.cadenciaV3 .section ol {
+  padding: 0;
+  list-style: none;
+}
+.cadenciaV3 .benefits {
+  margin: 24px 0 28px;
+  display: grid;
+  gap: 20px;
+}
+.cadenciaV3 .benefits li {
+  display: flex;
+  gap: 18px;
+  line-height: 1.45;
+  font-size: clamp(15px, 1.12vw, 18px);
+}
+.cadenciaV3 .benefits b,
+.cadenciaV3 .route b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-size: 1.19em;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+.cadenciaV3 .benefits span,
+.cadenciaV3 .arrows button {
+  border: 1px solid #12203729;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  color: var(--ink);
+}
+.cadenciaV3 .benefits svg {
+  width: 23px;
+  height: 23px;
+}
+.cadenciaV3 .textbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid currentColor;
+  font-size: 16px;
+  font-weight: 590;
+  line-height: 1.9;
+  letter-spacing: -0.02em;
+}
+.cadenciaV3 .textbtn svg,
+.cadenciaV3 .example svg,
+.cadenciaV3 .plans a svg {
+  transition: transform 0.25s;
+}
+.cadenciaV3 .textbtn:hover svg,
+.cadenciaV3 .example:hover svg,
+.cadenciaV3 .plans a:hover svg {
+  transform: translateX(4px);
+}
+.cadenciaV3 .center {
+  text-align: center;
+}
+.cadenciaV3 .center .tag {
+  justify-content: center;
+}
+.cadenciaV3 .center .tag:after {
+  content: "";
+  background: currentColor;
+  height: 1px;
+  width: 32px;
+}
+.cadenciaV3 .center p {
+  max-width: 620px;
+  margin: auto;
+}
+.cadenciaV3 .demoZone {
+  background:
+    radial-gradient(ellipse at 50% 55%, #f1d5aa66, transparent 62%), #eee9df;
+  color: var(--ink);
+  text-align: center;
+}
+.cadenciaV3 .phones {
+  display: flex;
+  justify-content: center;
+  gap: clamp(26px, 6vw, 100px);
+  margin: 42px auto 35px;
+}
+.cadenciaV3 .role h3 {
+  margin: 0 0 20px;
+  font-size: 13px;
+  font-weight: 560;
+  color: #925d23;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.cadenciaV3 .role h3 span {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.cadenciaV3 .phone {
+  width: clamp(245px, 21vw, 298px);
+  padding: 3px;
+  border-radius: 44px;
+  background: linear-gradient(
+    115deg,
+    #8f8b81,
+    #faf9ef 17%,
+    #737270 25%,
+    #ded6c7 50%,
+    #8f8981 67%,
+    #edeae4 92%,
+    #82878a
+  );
+  box-shadow:
+    0 1px 2px #1e2431a1,
+    0 16px 35px -14px #21263766;
+  text-align: left;
+  transition: transform 0.4s;
+  container-type: inline-size;
+}
+.cadenciaV3 .phone:hover {
+  transform: translateY(-4px);
+}
+.cadenciaV3 .glass {
+  border: 7px solid #141515;
+  border-radius: 41px;
+  background: #fcfaf5;
+  padding: 18cqw 5.6cqw 12cqw;
+  position: relative;
+}
+.cadenciaV3 .glass:before,
+.cadenciaV3 .glass:after {
+  content: "";
+  background: #131416;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 22px;
+}
+.cadenciaV3 .glass:before {
+  height: 7cqw;
+  top: 3cqw;
+  width: 27cqw;
+}
+.cadenciaV3 .glass:after {
+  height: 1.2cqw;
+  bottom: 3cqw;
+  width: 36cqw;
+}
+.cadenciaV3 .screen {
+  display: flex;
+  flex-direction: column;
+  height: 146cqw;
+}
+.cadenciaV3 .micro {
+  font-weight: 660;
+  font-size: 3.3cqw;
+  letter-spacing: 0.13em;
+  color: #80531d;
+}
+.cadenciaV3 .screen strong {
+  font-size: 8.8cqw;
+  font-weight: 640;
+  letter-spacing: -0.045em;
+  margin: 2cqw 0 6cqw;
+}
+.cadenciaV3 #tiny {
+  border-radius: 4cqw;
+  box-shadow: 0 6px 10px #34210d11;
+}
+.cadenciaV3 .ticket {
+  background: white;
+  padding: 5cqw;
+  border-radius: 5cqw;
+  box-shadow:
+    0 4px 16px #281f100c,
+    inset 0 0 0 1px #38240c12;
+  margin-top: 5cqw;
+  display: grid;
+  gap: 1.6cqw;
+}
+.cadenciaV3 .ticket b {
+  font-size: 5.6cqw;
+  letter-spacing: -0.035em;
+}
+.cadenciaV3 .ticket small,
+.cadenciaV3 .stats div {
+  font-size: 4.4cqw;
+  line-height: 1.32;
+  color: var(--muted);
+}
+.cadenciaV3 .meter {
+  border-radius: 9px;
+  height: 2.2cqw;
+  background: #e8e4de;
+  margin: 3cqw 0 1cqw;
+  overflow: hidden;
+}
+.cadenciaV3 .meter i {
+  display: block;
+  width: 75%;
+  height: 100%;
+  background: var(--brand);
+  transition: width 0.35s;
+}
+.cadenciaV3 .screen button {
+  margin-top: auto;
+  background: #16253b;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqw;
+  height: 16cqw;
+  border-radius: 9cqw;
+  font-size: 5.2cqw;
+  font-weight: 600;
+}
+.cadenciaV3 .screen button:hover {
+  background: #2b4266;
+}
+.cadenciaV3 .screen button:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+.cadenciaV3 #register {
+  background: #f6bd61;
+  color: var(--ink);
+}
+.cadenciaV3 #register:hover {
+  background: #ffcf88;
+}
+.cadenciaV3 .customer {
+  text-align: center;
+  margin: 0;
+  padding: 7cqw 4cqw;
+}
+.cadenciaV3 .avatar {
+  margin: auto auto 2cqw;
+  background: #f8e5c2;
+  font-size: 7cqw;
+  width: 23cqw;
+  height: 23cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  font-weight: 590;
+  color: #643f16;
+}
+.cadenciaV3 #tally {
+  font-size: 12cqw;
+  border-top: 1px dashed #293f5736;
+  margin-top: 5cqw;
+  padding-top: 5cqw;
+  letter-spacing: -0.06em;
+  font-weight: 610;
+}
+.cadenciaV3 .stats {
+  display: flex;
+  gap: 3cqw;
+}
+.cadenciaV3 .stats div {
+  background: #192b43;
+  border-radius: 4cqw;
+  padding: 4cqw;
+  flex: 1;
+  color: #e2e9f1;
+}
+.cadenciaV3 .stats b {
+  display: block;
+  font-size: 9cqw;
+  color: white;
+}
+.cadenciaV3 .follow small:first-child {
+  font-size: 3.3cqw;
+  letter-spacing: 0.1em;
+  color: #90591a;
+  font-weight: 640;
+}
+.cadenciaV3 #message {
+  margin-top: 2cqw;
+  background: #e4f1e4;
+  padding: 3cqw;
+  border-radius: 3cqw 3cqw 0;
+  font-size: 4.3cqw;
+  line-height: 1.3;
+}
+.cadenciaV3 .roles {
+  display: none;
+}
+.cadenciaV3 .demoEnd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: #515965;
+  margin-bottom: 14px;
+}
+.cadenciaV3 #reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+  padding: 6px;
+}
+.cadenciaV3 .headrow,
+.cadenciaV3 .exampleTitle,
+.cadenciaV3 .foot,
+.cadenciaV3 footer .shell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.cadenciaV3 .headrow h2 {
+  margin-bottom: 0;
+  max-width: 14em;
+}
+.cadenciaV3 .arrows {
+  display: flex;
+  gap: 10px;
+  align-self: end;
+}
+.cadenciaV3 .arrows button:disabled {
+  opacity: 0.37;
+  cursor: default;
+}
+.cadenciaV3 #prev svg {
+  transform: rotate(180deg);
+}
+.cadenciaV3 .arrows button:not(:disabled):hover,
+.cadenciaV3 .plans a:hover {
+  background: var(--ink);
+  color: white;
+}
+.cadenciaV3 .gallery {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 48px) / 3);
+  gap: 24px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin: 38px 0 26px;
+}
+.cadenciaV3 .gallery::-webkit-scrollbar {
+  display: none;
+}
+.cadenciaV3 .example {
+  text-align: left;
+  scroll-snap-align: start;
+  align-self: start;
+  padding: 0 0 4px;
+}
+.cadenciaV3 .example:focus-visible {
+  outline-offset: -3px;
+}
+.cadenciaV3 .gphoto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 22px;
+  background: url(/cadencia-landing/giros.jpg) var(--pos) / 301.2% 200.8%;
+  transition: filter 0.4s;
+}
+.cadenciaV3 .example:hover .gphoto {
+  filter: brightness(1.1);
+}
+.cadenciaV3 .exampleTitle {
+  font-size: clamp(24px, 2vw, 33px);
+  letter-spacing: -0.045em;
+  font-weight: 620;
+  margin: 21px 3px 7px;
+}
+.cadenciaV3 .exampleTitle svg {
+  width: 24px;
+  height: 24px;
+}
+.cadenciaV3 .example > span:last-child {
+  display: block;
+  margin-left: 3px;
+  color: var(--muted);
+  line-height: 1.44;
+}
+.cadenciaV3 .rail {
+  height: 2px;
+  background: #17223919;
+}
+.cadenciaV3 .rail div {
+  height: 100%;
+  background: #bc7c28;
+}
+.cadenciaV3 .other {
+  margin-top: 25px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cadenciaV3 .route {
+  margin: 34px 0;
+  display: grid;
+  counter-reset: r;
+}
+.cadenciaV3 .route li {
+  position: relative;
+  counter-increment: r;
+  padding: 0 0 24px 64px;
+  font-size: clamp(15px, 1.16vw, 18px);
+  line-height: 1.43;
+}
+.cadenciaV3 .route li:last-child {
+  padding-bottom: 0;
+}
+.cadenciaV3 .route li:before {
+  content: counter(r);
+  background: var(--white);
+  color: var(--ink);
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 650;
+  display: grid;
+  place-items: center;
+  height: 42px;
+  width: 42px;
+  border-radius: 100%;
+  font-size: 19px;
+}
+.cadenciaV3 .route li:last-child:before {
+  background: var(--brand);
+}
+.cadenciaV3 .route li:not(:last-child):after {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: 46px;
+  bottom: 4px;
+  width: 2px;
+  background: #364b64;
+}
+.cadenciaV3 .route b {
+  color: var(--white);
+}
+.cadenciaV3 .route span {
+  display: table;
+  padding: 4px 9px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border: 1px solid #ffb949ab;
+  color: #ffc366;
+  border-radius: 7px;
+  margin-top: 10px;
+  font-weight: 620;
+}
+.cadenciaV3 .plans {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 48px;
+}
+.cadenciaV3 .plans article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  background: white;
+  border: 1px solid #1524381a;
+  padding: clamp(24px, 2.4vw, 39px);
+}
+.cadenciaV3 .plans .featured {
+  background: linear-gradient(140deg, #253b56, #101f34 54%);
+  color: white;
+  box-shadow: 0 20px 46px -22px #1c2c4f77;
+}
+.cadenciaV3 .featured li,
+.cadenciaV3 .featured p {
+  color: #d1dcea;
+}
+.cadenciaV3 .rec {
+  font-size: 12px;
+  letter-spacing: 0.025em;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 25px;
+  position: absolute;
+  left: 30px;
+  top: -13px;
+  padding: 6px 14px;
+  font-weight: 640;
+}
+.cadenciaV3 .plans h3,
+.cadenciaV3 #lead h3 {
+  font-size: clamp(28px, 2.3vw, 39px);
+  letter-spacing: -0.045em;
+  margin: 0 0 12px;
+  font-weight: 610;
+}
+.cadenciaV3 .plans p {
+  min-height: 3em;
+  line-height: 1.46;
+  font-size: 17px;
+}
+.cadenciaV3 .plans ul {
+  border-top: 1px solid #9ca2ac42;
+  margin: 24px 0 36px;
+  padding-top: 24px;
+  display: grid;
+  gap: 16px;
+}
+.cadenciaV3 .plans li {
+  position: relative;
+  padding-left: 25px;
+  font-size: 16px;
+  line-height: 1.36;
+}
+.cadenciaV3 .plans li:before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: #a2681d;
+}
+.cadenciaV3 .featured li:before {
+  color: var(--gold);
+}
+.cadenciaV3 .plans a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #13213852;
+  border-radius: 44px;
+  margin-top: auto;
+  padding: 15px 6px;
+  font-weight: 600;
+  font-size: 16px;
+}
+.cadenciaV3 .featured a {
+  color: var(--ink);
+  background: var(--gold);
+  border-color: transparent;
+}
+.cadenciaV3 .featured a:hover {
+  color: var(--ink);
+  background: #ffcf80;
+}
+.cadenciaV3 #preguntas {
+  padding-top: 0;
+}
+.cadenciaV3 .faq {
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  gap: 9%;
+  padding-top: var(--gap);
+  border-top: 1px solid #19233326;
+}
+.cadenciaV3 .faq h2 em {
+  display: block;
+}
+.cadenciaV3 details {
+  border-bottom: 1px solid #192c4926;
+}
+.cadenciaV3 summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 21px 0;
+  font-size: clamp(17px, 1.36vw, 21px);
+  font-weight: 560;
+  letter-spacing: -0.024em;
+  cursor: pointer;
+  list-style: none;
+}
+.cadenciaV3 summary::-webkit-details-marker {
+  display: none;
+}
+.cadenciaV3 summary:after {
+  content: "+";
+  font-size: 24px;
+  font-weight: 350;
+}
+.cadenciaV3 details[open] summary:after {
+  content: "−";
+}
+.cadenciaV3 details p {
+  padding: 0 32px 24px 0;
+  font-size: 16px !important;
+}
+.cadenciaV3 details a {
+  text-decoration: underline;
+}
+.cadenciaV3 #contacto {
+  background:
+    radial-gradient(ellipse at 15% 85%, #273b54, transparent 67%), #0e1b2e;
+}
+.cadenciaV3 #contacto .story p {
+  max-width: 440px;
+}
+.cadenciaV3 .email {
+  display: inline-block;
+  margin-top: 28px;
+  color: #ffcf85;
+}
+.cadenciaV3 #lead {
+  padding: clamp(24px, 3vw, 44px);
+  border-radius: 26px;
+  background: #ffffff08;
+  border: var(--line);
+  box-shadow: 0 22px 60px #09132532;
+}
+.cadenciaV3 #lead label {
+  font-size: 14px;
+  margin: 20px 0 8px;
+  color: #e2e9f1;
+}
+.cadenciaV3 #lead label span {
+  color: var(--fade);
+}
+.cadenciaV3 #lead input,
+.cadenciaV3 #lead select,
+.cadenciaV3 textarea {
+  width: 100%;
+  height: 47px;
+  background: #0f1c2f;
+  border: 1px solid #c4d3e73d;
+  color: var(--white);
+  font: inherit;
+  font-size: 16px;
+  border-radius: 10px;
+  padding: 0 12px;
+}
+.cadenciaV3 #lead input::placeholder {
+  color: #a3afbe;
+}
+.cadenciaV3 .fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.cadenciaV3 .fields > div {
+  min-width: 0;
+}
+.cadenciaV3 #lead .primary {
+  width: 100%;
+  margin: 22px 0 12px;
+  height: 50px;
+}
+.cadenciaV3 #lead p {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.cadenciaV3 #lead input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  accent-color: #efb85f;
+  margin: 0 4px 0 0;
+}
+.cadenciaV3 footer {
+  background: #091425;
+}
+.cadenciaV3 footer .shell {
+  padding: 42px 0;
+}
+.cadenciaV3 .foot {
+  font-size: 14px;
+  color: #d5dfed;
+  gap: 23px;
+}
+.cadenciaV3 .foot a:hover {
+  color: var(--gold);
+}
+.cadenciaV3 dialog .textbtn {
+  color: var(--gold);
+  font-size: 15px;
+  margin-top: 16px;
+}
+.cadenciaV3 dialog h2 {
+  padding-right: 32px;
+}
+.cadenciaV3 #case h2 {
+  margin: 20px 0;
+  font-size: 36px;
+}
+.cadenciaV3 .scenario {
+  border-top: var(--line);
+}
+.cadenciaV3 .scenario h3 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  margin: 22px 0 6px;
+}
+.cadenciaV3 .scenario p,
+.cadenciaV3 blockquote,
+.cadenciaV3 #letter p {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0;
+}
+.cadenciaV3 blockquote,
+.cadenciaV3 textarea {
+  display: block;
+  padding: 15px;
+  background: #0b1727;
+  border-radius: 12px;
+}
+.cadenciaV3 textarea {
+  height: auto;
+  line-height: 1.44;
+  margin-top: 14px;
+}
+.cadenciaV3 #letter #copyStatus {
+  margin-top: 16px;
+  font-size: 14px;
+}
+@media (min-width: 941px) and (max-height: 840px) {
+  .cadenciaV3 {
+    --bar: 73px;
+  }
+  .cadenciaV3 .mainHero {
+    min-height: calc(100svh - var(--bar) - 70px);
+  }
+}
+@media (max-width: 1120px) {
+  .cadenciaV3 nav {
+    gap: 16px;
+    font-size: 14px;
+  }
+  .cadenciaV3 .links {
+    gap: 16px;
+    font-size: 14px;
+  }
+  .cadenciaV3 .bar .brand {
+    font-size: 26px;
+    gap: 6px;
+  }
+  .cadenciaV3 .links .pill {
+    padding: 11px 13px;
+  }
+  .cadenciaV3 .split {
+    gap: 5%;
+  }
+  .cadenciaV3 .phones {
+    gap: 3vw;
+  }
+  .cadenciaV3 .plans {
+    gap: 12px;
+  }
+  .cadenciaV3 .plans p {
+    font-size: 16px;
+  }
+  .cadenciaV3 .plans li {
+    font-size: 15px;
+  }
+}
+@media (max-width: 1020px) {
+  .cadenciaV3 nav {
+    display: none;
+  }
+  .cadenciaV3 nav.open {
+    display: flex;
+    position: absolute;
+    right: 0;
+    top: 92%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: #192a40;
+    border: var(--line);
+    border-radius: 16px;
+    box-shadow: 0 24px 42px #091324c7;
+    padding: 8px;
+    min-width: 228px;
+    max-height: 80svh;
+    overflow: auto;
+  }
+  .cadenciaV3 nav a {
+    padding: 14px;
+  }
+  .cadenciaV3 .menu {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: var(--line);
+    border-radius: 50%;
+  }
+  .cadenciaV3 .links {
+    gap: 14px;
+  }
+  .cadenciaV3 .foot {
+    gap: 17px;
+  }
+  .cadenciaV3 .faq {
+    gap: 5%;
+  }
+  .cadenciaV3 .plans article {
+    padding: 25px 19px;
+  }
+  .cadenciaV3 .section h2 {
+    font-size: 44px;
+  }
+  .cadenciaV3 .phone {
+    width: 235px;
+  }
+  .cadenciaV3 .glass {
+    border-width: 6px;
+  }
+}
+@media (max-width: 870px) {
+  .cadenciaV3 .roles {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    background: #1422380e;
+    border-radius: 30px;
+    margin: 24px auto;
+    width: min(100%, 360px);
+    padding: 4px;
+  }
+  .cadenciaV3 .roles button {
+    flex: 1;
+    border-radius: 29px;
+    font-size: 14px;
+    padding: 12px 0;
+    font-weight: 530;
+  }
+  .cadenciaV3 .roles button[aria-pressed="true"] {
+    background: var(--ink);
+    color: white;
+  }
+  .cadenciaV3 .phones {
+    margin: 25px 0;
+  }
+  .cadenciaV3 .role:not(.active),
+  .cadenciaV3 .role h3 {
+    display: none;
+  }
+  .cadenciaV3 .phone {
+    width: min(70vw, 260px);
+  }
+  .cadenciaV3 .plans {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    max-width: 570px;
+    margin: 34px auto 0;
+  }
+  .cadenciaV3 .plans article {
+    padding: 28px;
+  }
+  .cadenciaV3 .plans p {
+    min-height: 0;
+  }
+  .cadenciaV3 .plans ul {
+    gap: 12px;
+    margin: 16px 0 22px;
+    padding-top: 18px;
+  }
+  .cadenciaV3 .gallery {
+    grid-auto-columns: calc((100% - 18px) / 2);
+    gap: 18px;
+  }
+  .cadenciaV3 footer .shell,
+  .cadenciaV3 .foot {
+    flex-wrap: wrap;
+  }
+  .cadenciaV3 .team {
+    aspect-ratio: 3/5;
+  }
+}
+@media (max-width: 780px) {
+  .cadenciaV3 {
+    --bar: 65px;
+    --gap: 56px;
+  }
+  .cadenciaV3 .shell {
+    width: min(89.5%, 548px);
+  }
+  .cadenciaV3 .links > a:first-child {
+    display: none;
+  }
+  .cadenciaV3 .links .pill {
+    display: flex;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #102038;
+    background: var(--gold);
+  }
+  .cadenciaV3 .links .pill svg {
+    display: none;
+  }
+  .cadenciaV3 .links {
+    gap: 9px;
+  }
+  .cadenciaV3 .solo {
+    display: block;
+    border-top: var(--line);
+  }
+  .cadenciaV3 .bar .brand {
+    font-size: 23px;
+    letter-spacing: -1.2px;
+  }
+  .cadenciaV3 .bar .brand svg {
+    width: 24px;
+  }
+  .cadenciaV3 .mainHero {
+    min-height: 0;
+    gap: 26px;
+  }
+  .cadenciaV3 .copy p {
+    max-width: 360px;
+    text-wrap: pretty;
+  }
+  .cadenciaV3 .copy h1 {
+    font-size: clamp(40px, 11.9vw, 62px);
+  }
+  .cadenciaV3 .bottom {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    justify-items: start;
+    gap: 17px 7px;
+    padding: 20px 0 24px;
+  }
+  .cadenciaV3 .bottom span,
+  .cadenciaV3 .bottom span:last-child {
+    grid-column: auto;
+    font-size: 12px !important;
+    line-height: 1.36;
+    letter-spacing: -0.01em;
+    gap: 7px;
+  }
+  .cadenciaV3 .bottom svg {
+    width: 18px;
+    height: 18px;
+  }
+  .cadenciaV3 .split,
+  .cadenciaV3 .faq {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+  .cadenciaV3 .photo {
+    border-radius: 20px;
+  }
+  .cadenciaV3 .sign {
+    grid-row: 2;
+    aspect-ratio: 1.13;
+  }
+  .cadenciaV3 .team {
+    grid-row: 2;
+    aspect-ratio: 1.17;
+    width: 100%;
+  }
+  .cadenciaV3 .team img {
+    object-position: 50% 51%;
+  }
+  .cadenciaV3 .section h2 {
+    font-size: clamp(38px, 9.6vw, 53px);
+    margin: 16px 0;
+    line-height: 1.07;
+  }
+  .cadenciaV3 .section .tag {
+    font-size: 10px;
+    justify-content: flex-start;
+  }
+  .cadenciaV3 .section .tag:after {
+    display: none;
+  }
+  .cadenciaV3 .center .tag {
+    justify-content: center;
+  }
+  .cadenciaV3 .center .tag:after {
+    display: block;
+    width: 24px;
+  }
+  .cadenciaV3 .benefits {
+    margin: 22px 0 18px;
+    gap: 18px;
+  }
+  .cadenciaV3 .benefits li {
+    gap: 13px;
+    font-size: 15px;
+  }
+  .cadenciaV3 .benefits span {
+    height: 39px;
+    width: 39px;
+  }
+  .cadenciaV3 .benefits svg {
+    width: 20px;
+    height: 20px;
+  }
+  .cadenciaV3 .demoEnd {
+    display: grid;
+    gap: 3px;
+    justify-items: center;
+    line-height: 1.45;
+    margin-bottom: 5px;
+  }
+  .cadenciaV3 .gallery {
+    grid-auto-columns: 84%;
+    gap: 16px;
+    margin: 24px 0 18px;
+  }
+  .cadenciaV3 .exampleTitle {
+    margin: 16px 0 5px;
+  }
+  .cadenciaV3 .example > span:last-child {
+    font-size: 15px;
+    margin: 0;
+  }
+  .cadenciaV3 .gphoto {
+    border-radius: 18px;
+  }
+  .cadenciaV3 .headrow {
+    gap: 0;
+    display: block;
+  }
+  .cadenciaV3 .headrow h2 {
+    max-width: 11em;
+    margin: 16px 0;
+  }
+  .cadenciaV3 .arrows {
+    position: absolute;
+    right: 0;
+    top: -10px;
+    gap: 8px;
+  }
+  .cadenciaV3 .arrows button {
+    width: 35px;
+    height: 35px;
+  }
+  .cadenciaV3 .other {
+    gap: 2px 12px;
+    margin-top: 19px;
+    font-size: 15px;
+  }
+  .cadenciaV3 .route {
+    margin: 26px 0;
+  }
+  .cadenciaV3 .route li {
+    padding: 0 0 23px 51px;
+  }
+  .cadenciaV3 .route li:before {
+    width: 35px;
+    height: 35px;
+    font-size: 16px;
+  }
+  .cadenciaV3 .route li:not(:last-child):after {
+    top: 39px;
+    left: 17px;
+  }
+  .cadenciaV3 #ruta .primary {
+    height: 50px;
+    font-size: 16px;
+    padding: 0 22px;
+  }
+  .cadenciaV3 .faq {
+    gap: 18px;
+  }
+  .cadenciaV3 .faq h2 em {
+    display: inline;
+  }
+  .cadenciaV3 summary {
+    padding: 16px 0;
+  }
+  .cadenciaV3 details p {
+    font-size: 15px !important;
+    padding: 0 8px 18px 0;
+  }
+  .cadenciaV3 #lead {
+    padding: 19px 17px;
+    border-radius: 20px;
+  }
+  .cadenciaV3 #lead label {
+    font-size: 13px;
+  }
+  .cadenciaV3 #lead p {
+    font-size: 13px;
+  }
+  .cadenciaV3 #lead .primary {
+    font-size: 15px;
+  }
+  .cadenciaV3 .fields {
+    gap: 8px;
+  }
+  .cadenciaV3 #lead select {
+    padding: 0 5px;
+    font-size: 15px;
+  }
+  .cadenciaV3 .email {
+    margin-top: 14px;
+  }
+  .cadenciaV3 footer .shell {
+    padding: 32px 0;
+  }
+  .cadenciaV3 .foot {
+    gap: 14px 20px;
+    justify-content: flex-start;
+    line-height: 1.6;
+  }
+  .cadenciaV3 input[type="text"] {
+    font-size: 16px;
+  }
+  .cadenciaV3 dialog .textbtn {
+    font-size: 14px;
+  }
+  .cadenciaV3 .dialog h2 {
+    padding-right: 35px;
+  }
+}
+@media (max-width: 380px) {
+  .cadenciaV3 .links .pill {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .cadenciaV3 .bar .brand {
+    font-size: 21px;
+  }
+  .cadenciaV3 .bar .brand svg {
+    width: 20px;
+  }
+  .cadenciaV3 .links {
+    gap: 5px;
+  }
+  .cadenciaV3 .menu {
+    width: 32px;
+    height: 32px;
+  }
+  .cadenciaV3 .bottom span {
+    font-size: 11px !important;
+  }
+  .cadenciaV3 .fields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .cadenciaV3 .plans article {
+    padding: 23px 18px;
+  }
+  .cadenciaV3 .section h2 {
+    font-size: 35px;
+  }
+}
+.cadenciaV3 .section h2,
+.cadenciaV3 .copy p {
+  text-wrap: balance;
+}
+.cadenciaV3 .mainHero .copy p {
+  text-wrap: pretty;
+}
+.cadenciaV3 .section h2 em {
+  word-spacing: 0.04em;
+  letter-spacing: -0.042em;
+}
+.cadenciaV3 .section h2 em:first-letter {
+  margin-left: 0.04em;
+}
+.cadenciaV3 #lead .attach input {
+  cursor: pointer;
+}
+.cadenciaV3 .attach {
+  cursor: pointer;
+}
+.cadenciaV3 #lead .primary,
+.cadenciaV3 #letter .primary {
+  font-size: 16px;
+}
+.cadenciaV3 #bring {
+  font-size: 16px;
+}
+@media (max-width: 450px) {
+  .cadenciaV3 .editor {
+    scroll-margin-top: 20px;
+  }
+  .cadenciaV3 .copy p {
+    max-width: 22.5em;
+  }
+  .cadenciaV3 .section h2 {
+    letter-spacing: -0.045em;
+  }
+  .cadenciaV3 .demoZone .center p {
+    max-width: 22em;
+  }
+  .cadenciaV3 .modes button {
+    height: 40px;
+  }
+  .cadenciaV3 .section .phone {
+    width: min(69vw, 245px);
+  }
+  .cadenciaV3 dialog .row:not(.panel .row) > .field {
+    flex-basis: 100%;
+  }
+  .cadenciaV3 #upload {
+    width: 100%;
+    height: 38px;
+  }
+  .cadenciaV3 dialog .minor {
+    border-radius: 12px;
+  }
+  .cadenciaV3 #bring {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .cadenciaV3 .bar .shell {
+    width: 94%;
+  }
+  .cadenciaV3 .bar .brand {
+    font-size: 20px;
+  }
+  .cadenciaV3 .copy .tag {
+    font-size: 8px;
+    letter-spacing: 0.15em;
+  }
+  .cadenciaV3 .shades button {
+    width: 19px;
+    height: 19px;
+  }
+  .cadenciaV3 .shades {
+    gap: 8px;
+  }
+  .cadenciaV3 .panel .step button {
+    width: 22px;
+  }
+  .cadenciaV3 .mainHero .actions {
+    gap: 9px;
+  }
+  .cadenciaV3 .mainHero .primary {
+    padding: 0 12px;
+  }
+  .cadenciaV3 .mainHero .secondary {
+    font-size: 13px;
+  }
+}
+@media (min-width: 871px) and (max-height: 850px) {
+  .cadenciaV3 .demoZone {
+    padding: 52px 0;
+  }
+  .cadenciaV3 .demoZone .center h2 {
+    font-size: 46px;
+    margin: 14px 0;
+  }
+  .cadenciaV3 .demoZone .center p {
+    font-size: 16px;
+  }
+  .cadenciaV3 .phones {
+    margin: 26px 0;
+  }
+  .cadenciaV3 .phone {
+    width: clamp(226px, 29vh, 247px);
+  }
+  .cadenciaV3 .role h3 {
+    margin-bottom: 11px;
+  }
+}
+@media (min-width: 781px) and (max-width: 960px) {
+  .cadenciaV3 .mainHero {
+    min-height: 600px;
+  }
+  .cadenciaV3 .mainHero .actions {
+    gap: 15px;
+  }
+  .cadenciaV3 .mainHero .wallet {
+    font-size: 11px;
+  }
+  .cadenciaV3 .mainHero .primary {
+    padding: 0 14px;
+  }
+  .cadenciaV3 .editor .panel .row {
+    flex-wrap: wrap;
+  }
+  .cadenciaV3 .panel .field {
+    flex-basis: 100%;
+  }
+  .cadenciaV3 .editor .shades button {
+    width: 24px;
+    height: 24px;
+  }
+  .cadenciaV3 .editor .shades {
+    gap: 12px;
+  }
+}
+@media (max-width: 870px) {
+  .cadenciaV3 .demoZone .section {
+    padding: 36px 0;
+  }
+  .cadenciaV3 .demoZone .center p {
+    font-size: 15px;
+  }
+  .cadenciaV3 .demoZone .roles {
+    margin: 16px auto;
+  }
+  .cadenciaV3 .phones {
+    margin: 18px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cadenciaV3 .role.active .phone {
+    animation: cv3appear 0.35s ease-out;
+  }
+  .cadenciaV3 dialog[open] {
+    animation: cv3appear 0.25s ease-out;
+  }
+  @keyframes cv3appear {
+    from {
+      translate: 0 8px;
+    }
+    to {
+      translate: 0 0;
+    }
+  }
+}
+.cadenciaV3 .section h2 em {
+  margin-left: 0.035em;
+}
+.cadenciaV3 .section h2 {
+  word-spacing: 0.025em;
+}
+@media (min-width: 781px) {
+  .cadenciaV3 .center h2 {
+    text-wrap: wrap;
+  }
+  .cadenciaV3 .center h2 em {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 780px) {
+  .cadenciaV3 .demoZone .center h2 em {
+    display: block;
+  }
+}
+
+.cadenciaV3 .links > a:first-child {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  white-space: nowrap;
+}
+.cadenciaV3 .links .pill {
+  white-space: nowrap;
+}
+.cadenciaV3 .links .short {
+  display: none;
+}
+.cadenciaV3 .modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  gap: 4px;
+}
+.cadenciaV3 .modes button {
+  font-size: 14px;
+  height: 36px;
+  gap: 6px;
+}
+.cadenciaV3 .modes button svg {
+  width: 17px;
+  height: 17px;
+}
+.cadenciaV3 .stage {
+  width: 86%;
+  margin: 3.6% auto 9%;
+}
+.cadenciaV3 .viewWallet {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  margin: 0 auto 15px;
+  color: #f5f8ff;
+  position: relative;
+  padding: 6px 12px;
+}
+.cadenciaV3 .viewWallet:hover {
+  color: var(--gold);
+}
+.cadenciaV3 .viewWallet svg:last-child {
+  width: 15px;
+}
+.cadenciaV3 .wicon {
+  display: inline-block;
+  position: relative;
+  width: 21px;
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(
+    #ffbb4a 25%,
+    #6dbcd0 25% 40%,
+    #91db91 40% 55%,
+    #f26659 55%
+  );
+  box-shadow: 0 0 0 3px #040812;
+}
+.cadenciaV3 .wicon:after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 36%;
+  background: #343743;
+  border-radius: 1px 1px 3px 3px;
+}
+.cadenciaV3 dialog > [id="insideWallet"] {
+  margin: 10px auto 2px;
+}
+.cadenciaV3 #previewWallet {
+  width: min(93vw, 430px);
+  padding: 18px 20px 24px;
+  text-align: center;
+  border: 1px solid #ffffff35;
+  background: linear-gradient(150deg, #25364a, #101928 75%);
+  max-height: 96svh;
+  color: white;
+}
+.cadenciaV3 #previewWallet .close {
+  right: 14px;
+  top: 12px;
+}
+.cadenciaV3 #previewWallet h2 {
+  padding: 0;
+  margin: 1px 0 18px;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.cadenciaV3 #previewWallet .sub {
+  font-size: 13px;
+  line-height: 1.35;
+  margin: 14px auto 0;
+  color: #d5dfed;
+  max-width: 320px;
+}
+.cadenciaV3 #previewWallet .walletFrame {
+  position: relative;
+  width: min(100%, 43svh);
+  margin: 0 auto;
+  container-type: inline-size;
+  border-radius: 12% / 7%;
+  background: #0a0c10;
+  border: 5px solid #07080b;
+  box-shadow:
+    0 0 0 1px #556475,
+    0 1px 0 2px #939ba5,
+    0 14px 35px #0005;
+  color: white;
+  padding-bottom: 2px;
+  overflow: hidden;
+}
+.cadenciaV3 .wStatus,
+.cadenciaV3 .wBar,
+.cadenciaV3 .wHead,
+.cadenciaV3 .wFields,
+.cadenciaV3 .walletBtns {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cadenciaV3 .wStatus {
+  height: 10cqw;
+  padding: 0 7cqw;
+  font-weight: bold;
+  font-size: 3.8cqw;
+}
+.cadenciaV3 .wStatus:before {
+  content: "";
+  position: absolute;
+  left: 35%;
+  top: 1.7cqw;
+  width: 30%;
+  height: 7cqw;
+  border-radius: 9cqw;
+  background: #020203;
+}
+.cadenciaV3 .wStatus svg {
+  width: 16cqw;
+  height: auto;
+}
+.cadenciaV3 .wBar {
+  padding: 3cqw 5cqw;
+  font-size: 5.5cqw;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.cadenciaV3 .wBar i {
+  font-size: 4cqw;
+  background: #23272f;
+  border-radius: 100%;
+  width: 7cqw;
+  height: 7cqw;
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+.cadenciaV3 .wPass {
+  margin: 2cqw 3cqw 0;
+  border-radius: 4cqw;
+  background: var(--paper);
+  color: var(--tone);
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+}
+.cadenciaV3 .wHead {
+  height: 18cqw;
+  gap: 2cqw;
+  padding: 0 4cqw;
+}
+.cadenciaV3 .wHead b {
+  flex: 1;
+  font-size: 5.1cqw;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.cadenciaV3 .wHead canvas {
+  width: 10cqw;
+  height: 10cqw;
+  object-fit: contain;
+}
+.cadenciaV3 .wHead > div,
+.cadenciaV3 .wFields > div:last-child {
+  text-align: right;
+  flex: none;
+}
+.cadenciaV3 .wPass small {
+  display: block;
+  letter-spacing: 0.045em;
+  font-size: 2.95cqw;
+  text-transform: uppercase;
+  font-weight: 620;
+}
+.cadenciaV3 .wHead span {
+  font-size: 6.6cqw;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.cadenciaV3 .wFields {
+  align-items: flex-start;
+  padding: 4cqw 4cqw 0;
+  gap: 3cqw;
+  min-height: 18cqw;
+  font-size: 5cqw;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.cadenciaV3 .wFields small {
+  margin-bottom: 1.1cqw;
+}
+.cadenciaV3 .wCode {
+  margin: 5cqw auto 4.8cqw;
+  background: white;
+  border-radius: 2.6cqw;
+  text-align: center;
+  width: 39cqw;
+  overflow: hidden;
+  color: #191c21;
+  font-size: 3cqw;
+  letter-spacing: 0.1em;
+  font-weight: 550;
+  padding-bottom: 2cqw;
+}
+.cadenciaV3 .wCode svg {
+  stroke: none;
+  fill: currentColor;
+  width: 100%;
+  display: block;
+  height: auto;
+}
+.cadenciaV3 .wHint {
+  display: block;
+  width: 33cqw;
+  height: 1cqw;
+  border-radius: 99px;
+  background: white;
+  margin: 6cqw auto 1.6cqw;
+}
+.cadenciaV3 .walletBtns {
+  margin: 20px auto 0;
+  justify-content: center;
+  gap: 9px;
+}
+.cadenciaV3 #previewWallet .walletBtns button {
+  width: auto;
+  height: 43px;
+  margin: 0;
+  font-size: 14px;
+  padding: 0 17px;
+}
+.cadenciaV3 #previewWallet .minor {
+  align-self: center;
+}
+.cadenciaV3 #previewWallet [hidden] {
+  display: none;
+}
+.cadenciaV3 #giros .gphoto.newpic {
+  background-image: url(/cadencia-landing/mas.jpg);
+}
+.cadenciaV3 #giros .newlist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 23px;
+}
+.cadenciaV3 .newlist button {
+  padding: 9px 13px;
+  border-radius: 25px;
+  font-size: 14px;
+  font-weight: 530;
+  border: 1px solid #17294635;
+}
+.cadenciaV3 .newlist button:hover,
+.cadenciaV3 .newlist button:focus-visible {
+  background: var(--ink);
+  color: white;
+}
+@media (min-width: 781px) and (max-height: 850px) {
+  .cadenciaV3 .mainHero {
+    padding: 28px 0;
+  }
+  .cadenciaV3 .editor {
+    max-width: min(510px, 61vh);
+  }
+  .cadenciaV3 .editor .stage {
+    width: 82%;
+    margin-bottom: 8%;
+  }
+  .cadenciaV3 .viewWallet {
+    margin-bottom: 8px;
+  }
+  .cadenciaV3 .modes button {
+    height: 33px;
+    font-size: 13px;
+  }
+  .cadenciaV3 .panel .row {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 1100px) {
+  .cadenciaV3 .modes button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .cadenciaV3 .modes svg {
+    width: 15px !important;
+    height: 15px !important;
+  }
+}
+@media (max-width: 940px) {
+  .cadenciaV3 .modes button {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (max-width: 780px) {
+  .cadenciaV3 .links .pill .wide {
+    display: none;
+  }
+  .cadenciaV3 .links .pill .short {
+    display: inline;
+  }
+  .cadenciaV3 .links .pill {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .cadenciaV3 .links > a:first-child {
+    font-size: 14px;
+    font-weight: 580;
+  }
+  .cadenciaV3 .links {
+    gap: 14px;
+  }
+  .cadenciaV3 .editor .stage {
+    margin-bottom: 10%;
+  }
+  .cadenciaV3 .viewWallet {
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+  .cadenciaV3 .modes button {
+    height: 38px;
+  }
+  .cadenciaV3 .modes button svg {
+    display: none;
+  }
+  .cadenciaV3 .mainHero {
+    gap: 22px;
+  }
+  .cadenciaV3 .editor .stage {
+    width: 90%;
+  }
+  .cadenciaV3 .panel {
+    padding: 10px;
+  }
+  .cadenciaV3 .copy .tag {
+    font-size: 8.5px;
+  }
+  .cadenciaV3 dialog .modes button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 400px) {
+  .cadenciaV3 .links {
+    gap: 9px;
+  }
+  .cadenciaV3 .links .pill {
+    padding: 10px 11px;
+  }
+  .cadenciaV3 .bar .brand {
+    font-size: 21px;
+    gap: 5px;
+  }
+  .cadenciaV3 .bar .brand svg {
+    width: 22px;
+  }
+  .cadenciaV3 .bar .shell {
+    width: 92%;
+  }
+}
+@media (max-width: 355px) {
+  .cadenciaV3 .bar .brand {
+    font-size: 19px;
+  }
+  .cadenciaV3 .bar .brand svg {
+    width: 18px;
+  }
+  .cadenciaV3 .links {
+    gap: 7px;
+  }
+  .cadenciaV3 .links .pill {
+    padding: 9px;
+    font-size: 12px;
+  }
+  .cadenciaV3 .links > a:first-child {
+    font-size: 12px;
+  }
+  .cadenciaV3 .modes button,
+  .cadenciaV3 dialog .modes button {
+    font-size: 11px;
+  }
+  .cadenciaV3 .menu {
+    width: 30px;
+    height: 30px;
+  }
+  .cadenciaV3 #previewWallet .walletBtns button {
+    font-size: 13px;
+    padding: 0 12px;
+  }
+}
+.cadenciaV3 #previewWallet .wPass canvas {
+  border-radius: 0;
+}
+
+.cadenciaV3 #contacto .altaDirecta {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #ffffff66;
+  color: #fff;
+  border-radius: 50px;
+  margin-top: 26px;
+  padding: 14px 22px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.cadenciaV3 #contacto .altaDirecta:hover {
+  border-color: #f4bb63;
+  color: #f4bb63;
+}
+.cadenciaV3 #contacto .altaDirecta svg {
+  width: 18px;
+  height: 18px;
+}
+
+.cadenciaV3 {
+  width: 100%;
+  line-height: normal;
+  --cv3-gap: 12px;
+}
+.cadenciaV3 section[id] {
+  scroll-margin-top: var(--bar);
+}
+.cadenciaV3 dialog {
+  margin: auto;
+  inset: 0;
+  overflow: auto;
+}
+.cadenciaV3 h2,
+.cadenciaV3 h3,
+.cadenciaV3 b,
+.cadenciaV3 strong {
+  font-weight: 650;
+}
+.cadenciaV3 .wHead b {
+  font-weight: 650;
+}
+.cadenciaV3 .wHead canvas {
+  border-radius: 0;
+}
+.cadenciaV3 .wPass #wStrip {
+  border-radius: 0;
+}
+.cadenciaV3 .modes button {
+  min-width: 0;
+}
+.cadenciaV3 .live {
+  display: block;
+  margin: 16px auto 0;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cv3-live {
+  margin: auto;
+  background: #101e33;
+  border-radius: 20px;
+  width: min(98vw, 520px);
+  padding: 16px 8px;
+  color: white;
+  max-height: 96dvh;
+  overflow: auto;
+}
+.cv3-live::backdrop {
+  background: #050d1ee0;
+}
+.cv3-live > button {
+  display: block;
+  margin: 0 auto 16px;
+  padding: 8px 20px;
+  border: 1px solid #ffffff55;
+  border-radius: 50px;
+  cursor: pointer;
+}
