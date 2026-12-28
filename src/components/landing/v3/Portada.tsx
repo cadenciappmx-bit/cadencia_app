@@ -4,10 +4,29 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { HeroPhone } from "@/components/landing/HeroPhone";
+import { puntosDelLogo } from "@/components/brand/Logo";
 import { montar } from "./interacciones";
 import "./portada.css";
 
 type Props = { cuentaHref: string; cuentaLabel: string; registroHref: string };
+
+/** El símbolo de la marca: la "C" de cinco puntos, con la geometría que vive
+ *  en `components/brand/Logo`. El paquete de la V3 traía seis puntos dibujados
+ *  a mano, y ese punto de más cerraba la "C" hasta parecer un círculo.
+ *
+ *  El sello conserva el ámbar claro de esta portada, que es más luminoso que
+ *  el de la marca porque aquí el fondo es azul noche. */
+function SimboloCadencia() {
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g fill="currentColor">
+        {puntosDelLogo().map((d, i) => (
+          <circle key={i} cx={d.x} cy={d.y} r={d.r} fill={d.sello ? "#f4bb63" : undefined} />
+        ))}
+      </g>
+    </svg>
+  );
+}
 
 export default function Portada({
   cuentaHref,
@@ -62,16 +81,7 @@ export default function Portada({
           <div className="shell">
             <header>
               <a href="#top" className="brand">
-                <svg viewBox="0 0 36 36" aria-hidden="true">
-                  <g fill="currentColor">
-                    <circle cx="31" cy="13.4" r="1.55" />
-                    <circle cx="21.5" cy="5" r="2" />
-                    <circle cx="9.5" cy="6.5" r="2.6" />
-                    <circle cx="4.5" cy="18" r="3.1" />
-                    <circle cx="11.8" cy="29" r="3.9" />
-                    <circle cx="26.7" cy="27" r="5" fill="#f4bb63" />
-                  </g>
-                </svg>
+                <SimboloCadencia />
                 cadencia
               </a>
               <nav id="nav" aria-label="Navegación">
@@ -860,16 +870,7 @@ export default function Portada({
         <footer>
           <div className="shell">
             <a href="#top" className="brand">
-              <svg viewBox="0 0 36 36" aria-hidden="true">
-                <g fill="currentColor">
-                  <circle cx="31" cy="13.4" r="1.55" />
-                  <circle cx="21.5" cy="5" r="2" />
-                  <circle cx="9.5" cy="6.5" r="2.6" />
-                  <circle cx="4.5" cy="18" r="3.1" />
-                  <circle cx="11.8" cy="29" r="3.9" />
-                  <circle cx="26.7" cy="27" r="5" fill="#f4bb63" />
-                </g>
-              </svg>
+              <SimboloCadencia />
               cadencia
             </a>
             <div className="foot">
