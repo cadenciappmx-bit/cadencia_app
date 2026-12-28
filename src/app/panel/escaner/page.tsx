@@ -26,7 +26,7 @@ const parseMoney = (s: string) => {
 // Escáner web para el personal: escanea el QR de la tarjeta con la cámara
 // o busca por código / celular. Aplica las reglas del negocio en cada movimiento.
 export default function EscanerPage() {
-  const { db, addVisit, redeem, undoVisit, undoRedeem, consumeSession: descontar, sellPackage, deliverCode, changePhone, mode, pin } = useStore();
+  const { db, addVisit, redeem, undoVisit, undoRedeem, consumeSession: descontar, sellPackage, deliverCode, changePhone, mode, pin, clientesAlDia } = useStore();
   const b = db.business;
   const L = b.loyalty;
   const R = b.rules;
@@ -142,13 +142,54 @@ export default function EscanerPage() {
     setCamera(true);
   };
 
-  const onScanned = (raw: string) => {
-    const code = raw.split(":").pop() ?? raw;
-    const c = db.customers.find((x) => x.code === code);
+  // La lista de clientes es la de cuando se abrió el panel. Con la pantalla
+  // abierta todo el día, quien se inscribe hoy en el stand no está en ella:
+  // antes de decir que un código no existe, se le pregunta a la base.
+  const [consultando, setConsultando] = useState(false);
+  const onScanned = async (raw: string) => {
+    const code = (raw.split(":").pop() ?? raw).trim();
     setCamera(false);
+    setFeedback(null);
+    let c = db.customers.find((x) => x.code === code);
+    if (!c) {
+      setConsultando(true);
+      try {
+        c = (await clientesAlDia()).find((x) => x.code === code);
+      } catch {
+        return setFeedback({ kind: "error", text: "No pudimos consultar. Revisa el internet y vuelve a escanear." });
+      } finally {
+        setConsultando(false);
+      }
+    }
     if (c) choose(c.id);
-    else setFeedback({ kind: "error", text: "No reconocimos ese código." });
+    else setFeedback({ kind: "error", text: `Esa tarjeta no es de un cliente de ${b.name}.` });
   };
+
+  // Lo mismo al teclear: si nadie coincide, se busca en la base una vez.
+  const sinNadie = q.trim().length >= 3 && matches.length === 0;
+  const consultado = useRef("");
+  useEffect(() => {
+    if (!sinNadie || mode !== "dueno" || consultado.current === q) return;
+    const t = setTimeout(() => {
+      consultado.current = q;
+      setConsultando(true);
+      clientesAlDia().catch(() => {}).finally(() => setConsultando(false));
+    }, 500);
+    return () => clearTimeout(t);
+  }, [sinNadie, q, mode, clientesAlDia]);
+
+  // Al volver a la pantalla después de un rato, la lista se pone al día sola.
+  useEffect(() => {
+    if (mode !== "dueno") return;
+    let ultima = Date.now();
+    const alVolver = () => {
+      if (document.visibilityState !== "visible" || Date.now() - ultima < 60_000) return;
+      ultima = Date.now();
+      clientesAlDia().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
+  }, [mode, clientesAlDia]);
 
   const register = async () => {
     if (!selected) return;
@@ -294,7 +335,8 @@ export default function EscanerPage() {
               ))}
             </ul>
           )}
-          {q.trim().length >= 2 && matches.length === 0 && (
+          {consultando && <p className="text-tinta-2 text-center py-4" role="status">Buscando…</p>}
+          {!consultando && q.trim().length >= 2 && matches.length === 0 && (
             <p className="text-tinta-2 text-center py-4">Sin coincidencias. Pídele que se inscriba tocando el stand.</p>
           )}
           {feedback?.kind === "error" && <p className="text-alerta text-center">{feedback.text}</p>}

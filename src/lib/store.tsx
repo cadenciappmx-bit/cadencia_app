@@ -906,6 +906,14 @@ function writeToken(slug: string, token: string | null) {
   guardarTokenEnServidor(slug, token);
 }
 
+/** La pantalla de entrar, sabiendo a dónde regresar y por qué se pide. */
+export const entrarYVolver = (ruta: string) => `/cuenta?sesion=cerrada&siguiente=${encodeURIComponent(ruta)}`;
+
+// Salir a propósito no es que la sesión se caiga. La librería avisa igual en
+// los dos casos, y avisa ANTES de decirle al servidor que la cierre: si ese
+// aviso navegara, cancelaría la petición a medio camino.
+let saliendo = false;
+
 let authStarted = false;
 function startAuth() {
   if (authStarted || !supabaseConfigured || typeof window === "undefined") return;
@@ -917,15 +925,17 @@ function startAuth() {
   });
   sb.auth.onAuthStateChange((_e, s) => {
     const session = s ? { email: s.user.email ?? "", userId: s.user.id } : null;
-    if (session?.userId === remote.session?.userId) return;
+    if (saliendo || session?.userId === remote.session?.userId) return;
     // Se cerró la sesión en otra pestaña, o se venció: sacar del panel.
     if (!session && remote.mode === "dueno") {
       olvidarTurnos();
       setRemote({ session: null, pin: null, mode: "demo", full: null });
       // Recarga completa a propósito: así no queda nada de la sesión anterior
       // en memoria. Esto vive fuera de React, no hay router aquí.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      if (typeof window !== "undefined" && location.pathname.startsWith("/panel")) window.location.href = "/";
+      //
+      // A la pantalla de entrar y no a la portada: quien estaba en el panel
+      // estaba atendiendo, y lo que necesita es volver a donde iba.
+      if (typeof window !== "undefined" && location.pathname.startsWith("/panel")) window.location.href = entrarYVolver(location.pathname);
       return;
     }
     setRemote(session ? { session } : { session: null, pin: null });
@@ -1037,6 +1047,16 @@ const api = {
       setRemote({ loading: false, error: msg(e) });
     }
   },
+  /** Los clientes, recién traídos de la base. El escáner lo usa antes de
+   *  decir que un código no existe: la lista del panel es la del momento en
+   *  que se abrió, y quien se inscribió después no está en ella. */
+  async clientesAlDia(): Promise<Customer[]> {
+    if (remote.mode === "dueno") {
+      await reloadOwner();
+      return R().customers;
+    }
+    return active().customers;
+  },
   async ensurePublic(slug: string) {
     const demoHas = getState().full.businesses.some((b) => b.slug === slug);
     if (forceDemo() || demoHas) {
@@ -1095,8 +1115,10 @@ const api = {
     const pase = remote.pin?.pin;
     if (pase && ES_PASE.test(pase)) await rpc("cerrar_turno", { p_turno: pase }).catch(() => {});
     olvidarTurnos();
-    await supabase().auth.signOut();
-    setRemote({ session: null, pin: null, mode: "demo", full: null });
+    // Solo este aparato. Por omisión la librería cierra TODOS: salir de la
+    // cuenta en una computadora dejaba sin sesión al teléfono del mostrador.
+    saliendo = true;
+    await supabase().auth.signOut({ scope: "local" });
     // Sin sesión, el panel mostraría el negocio de la demo como si fuera suyo.
     // Recarga completa a propósito: deja el navegador limpio de la sesión anterior.
     //
@@ -2159,6 +2181,9 @@ export function useStore() {
     loadError: real ? r.error : null,
     session: r.session,
     authChecked: r.authChecked,
+    /** ¿Esta pestaña PIDIÓ la demo (con ?demo=1 o dentro de sus teléfonos)?
+     *  No tener sesión no es pedir la demo. */
+    demoPedida: !hydrated || forceDemo(),
     pin: r.pin,
     serverVence: r.mode === "publico" ? r.vence : undefined,
     db: (view ?? s.demo.view) as DB,

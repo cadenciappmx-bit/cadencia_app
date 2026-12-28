@@ -149,7 +149,8 @@ export function InstalarApp() {
                     Baja y elige <b className="text-tinta">Añadir a pantalla de inicio</b>.
                   </li>
                   <li>
-                    Toca <b className="text-tinta">Añadir</b>. Listo: queda el ícono de cadencia.
+                    Toca <b className="text-tinta">Añadir</b>. La primera vez que abras el ícono te pedirá entrar a tu
+                    cuenta; después ya no.
                   </li>
                 </>
               ) : (

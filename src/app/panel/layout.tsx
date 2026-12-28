@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { inIframe, useStore } from "@/lib/store";
+import { inIframe, entrarYVolver, useStore } from "@/lib/store";
 import { Logo } from "@/components/brand/Logo";
 import { IconChart, IconChat, IconHome, IconList, IconPlus, IconScan, IconSettings, IconUsers } from "@/components/ui/icons";
 import { useNativo } from "@/lib/nativo";
@@ -28,7 +28,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   const path = usePathname();
   const {
     ready, db, businesses, setActiveBusiness, runExpirations, mode, session, authChecked, ensureOwner, enterDemo, loading,
-    loadError, signOut, exitDemo, esAdmin,
+    loadError, signOut, exitDemo, esAdmin, demoPedida,
     lotesDisponible,
   } = useStore();
   // El tablero de la plataforma solo existe para quien es de cadencia.
@@ -69,16 +69,22 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   // dejaría cambiar nada de ahí. Enseñarle la puerta solo sería prometerle
   // algo que al empujarla no se abre.
   const esDueno = (db.business.rol ?? "dueno") === "dueno";
-  // Con sesión: el negocio real. Sin sesión: la demo con datos de prueba.
+  // Con sesión: el negocio real. La demo, solo si esta pestaña la pidió.
+  //
+  // Antes, no tener sesión bastaba para enseñarla. A una cafetería se le cerró
+  // la sesión, su escáner se volvió el de "Café Nogal" sin que se notara, y
+  // tres días contestó "no reconocimos ese código" a clientes de verdad.
+  const router = useRouter();
+  const sinSesion = !demoPedida && !session;
   useEffect(() => {
-    if (!authChecked) return;
-    if (session) ensureOwner();
-    else enterDemo();
-  }, [authChecked, session, ensureOwner, enterDemo]);
+    if (demoPedida) enterDemo();
+    else if (!authChecked) return;
+    else if (session) ensureOwner();
+    else router.replace(entrarYVolver(path));
+  }, [demoPedida, authChecked, session, ensureOwner, enterDemo, router, path]);
   const sinNegocio = mode === "dueno" && !loading && !loadError && businesses.length === 0;
   // La cuenta de la plataforma no administra ningún local: su casa es el
   // tablero, no este panel.
-  const router = useRouter();
   useEffect(() => {
     if (admin && sinNegocio) router.replace("/plataforma");
   }, [admin, sinNegocio, router]);
@@ -90,7 +96,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   }, [ready, runExpirations]);
   // Con sesión de dueño, mientras no haya datos propios no se enseñan los de la
   // demo: se veía "Café Nogal" en la barra como si fuera su negocio.
-  const suyo = mode !== "dueno" || (!loading && !loadError && businesses.length > 0);
+  const suyo = !sinSesion && (mode !== "dueno" || (!loading && !loadError && businesses.length > 0));
   const titulo = suyo ? db.business.name : loadError ? "No se pudo cargar" : loading ? "Cargando…" : "Aún sin negocio";
   const open = suyo ? db.reviews.filter((r) => r.rating < db.business.reviews.threshold && !r.resolvedAt).length : 0;
   const active = (href: string) => (href === "/panel" ? path === "/panel" : path.startsWith(href));
@@ -99,7 +105,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   // hay esqueleto antes —el esqueleto sirve para una pantalla que ya
   // conoces— y no se vuelve a ver al moverse entre secciones, porque este
   // armazón se monta una vez por carga de página.
-  const asentado = ready || Boolean(loadError) || sinNegocio;
+  const asentado = !sinSesion && (ready || Boolean(loadError) || sinNegocio);
   const cargando = useCarga(asentado);
 
   return (
@@ -265,7 +271,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
         </header>
 
         <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 pt-5 lg:pt-8 pb-[calc(104px+env(safe-area-inset-bottom))] lg:pb-12">
-          {mode === "demo" && supabaseConfigured && authChecked && !inIframe() && (
+          {mode === "demo" && !sinSesion && supabaseConfigured && authChecked && !inIframe() && (
             <div className="nota nota-ambar mb-5 px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 cuerpo">
               <span className="flex-1 min-w-[180px]">
                 <b>Estás viendo la demo</b> con datos de prueba.
@@ -281,7 +287,7 @@ export default function PanelLayout({ children }: LayoutProps<"/panel">) {
               )}
             </div>
           )}
-          {loadError ? (
+          {sinSesion ? null : loadError ? (
             <div className="bloque p-8 text-center">
               <h1 className="titulo-bloque">No pudimos cargar tu negocio</h1>
               <p className="text-tinta-2 mt-1">{loadError}</p>

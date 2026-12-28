@@ -38,6 +38,12 @@ copiar; el buscador del escáner que ya no abre el teclado en celular; cerrar se
 navegador; la cabecera del celular reducida a un avatar con todo adentro; y **el PIN del mostrador,
 que ahora se puede apagar por negocio**.
 
+**«No reconocimos ese código» (28 de diciembre).** El Buen Frappe estuvo varios días sin poder sellar: su
+cuenta no tenía ninguna sesión abierta y el panel, sin sesión, enseñaba la demo —otra cafetería, con
+clientes de mentira—. Dos defectos: `signOut()` cerraba la sesión en TODOS los aparatos, y no tener
+sesión bastaba para ver la demo. Ahora salir afecta solo a ese aparato, el panel sin sesión pide entrar
+(la demo solo con `?demo=1`), y el escáner consulta la base antes de decir que un código no existe.
+
 **La portada V3 está ENCENDIDA en producción** desde el 28 de diciembre. `appcadencia.com` sirve la V3,
 comprobado en el sitio en vivo: carga en 2.2 s y sin errores de JS. La enciende
 `NEXT_PUBLIC_CADENCIA_PORTADA_V3=1`, que vive en `.env.production` —versionado en el repo, porque la

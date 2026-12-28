@@ -32,7 +32,11 @@ export default function CuentaPage({ searchParams }: PageProps<"/cuenta">) {
   // reinicie a la mitad del camino.
   const [entrando, setEntrando] = useState(false);
   const [error, setError] = useState("");
-  const [aviso, setAviso] = useState(sp.confirmado === "1" ? "¡Correo confirmado! Ya puedes entrar." : "");
+  const [aviso, setAviso] = useState(
+    sp.confirmado === "1" ? "¡Correo confirmado! Ya puedes entrar."
+    : sp.sesion === "cerrada" ? "Este teléfono no tiene tu sesión abierta. Entra a tu cuenta para seguir."
+    : "",
+  );
 
   // Con sesión iniciada (y sin estar cambiando contraseña) va directo al panel.
   useEffect(() => {
