@@ -11,9 +11,27 @@ const inter = Inter({
   weight: ["400", "600", "700"],
 });
 
+const DESCRIPCION =
+  "Menú o servicios, Wi-Fi y tarjeta de lealtad en un toque, para cualquier negocio con clientes que regresan.";
+
 export const metadata: Metadata = {
+  // Sin esto, las imágenes de Open Graph salen con ruta relativa y WhatsApp
+  // no las puede pedir: la vista previa queda sin foto.
+  metadataBase: new URL("https://www.appcadencia.com"),
   title: "cadencia",
-  description: "Menú o servicios, Wi-Fi y tarjeta de lealtad en un toque, para cualquier negocio con clientes que regresan.",
+  description: DESCRIPCION,
+  // Lo que se ve al pegar el enlace en WhatsApp, Messenger o Telegram. La
+  // imagen la toma Next de `src/app/opengraph-image.png`, que se dibuja con
+  // `herramientas/generar-og.js` a partir de la geometría del logo.
+  openGraph: {
+    type: "website",
+    siteName: "cadencia",
+    locale: "es_MX",
+    url: "https://www.appcadencia.com",
+    title: "Un toque y tus clientes regresan",
+    description: DESCRIPCION,
+  },
+  twitter: { card: "summary_large_image", title: "Un toque y tus clientes regresan", description: DESCRIPCION },
   // Para que "Añadir a pantalla de inicio" del iPhone abra a pantalla
   // completa, con su ícono, y no como un marcador más del navegador.
   //
