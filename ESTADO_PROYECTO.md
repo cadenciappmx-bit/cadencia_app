@@ -38,11 +38,22 @@ copiar; el buscador del escáner que ya no abre el teclado en celular; cerrar se
 navegador; la cabecera del celular reducida a un avatar con todo adentro; y **el PIN del mostrador,
 que ahora se puede apagar por negocio**.
 
-**La portada V3**, ya en `main` pero **apagada**. Vive detrás de
-`NEXT_PUBLIC_CADENCIA_PORTADA_V3`, que se fija al compilar y en Vercel no está puesta: producción sigue
-sirviendo la portada de siempre, comprobado tras publicar. El componente y su CSS entran por carga
-diferida, así que con la variable apagada ni se descargan. Para verla: `NEXT_PUBLIC_CADENCIA_PORTADA_V3=1
-npm run dev`.
+**La portada V3 está ENCENDIDA en producción** desde el 28 de diciembre. `appcadencia.com` sirve la V3,
+comprobado en el sitio en vivo: carga en 2.2 s y sin errores de JS. La enciende
+`NEXT_PUBLIC_CADENCIA_PORTADA_V3=1`, que vive en `.env.production` —versionado en el repo, porque la
+variable se fija al compilar y por ahí se puede revisar en el historial—.
+
+> **Para volver a la portada anterior:** pon esa variable en `0` o borra la línea de `.env.production` y
+> despliega. El código de la portada de antes sigue entero en `src/app/page.tsx`; no se borró nada.
+
+Antes de encenderla se revisó con la variable puesta en local: los 8 anclajes existen, los 5 enlaces
+internos responden 200, el contacto va a soporte@appcadencia.com, el simulador avanza los sellos (6→7→8),
+la vista de Apple Wallet abre, a 320 px no hay desbordamiento y el tema oscuro se ve igual que el claro
+—correcto: la portada no sigue el tema del dispositivo—. Encenderla **solo cambia la portada**: el alta,
+los pases, el panel y la base no se tocan.
+
+Pendiente cosmético: a 320 px la pastilla de «Añadir sello» tapa un poco el «Un café gratis» de la
+tarjeta del héroe.
 
 **Florería y Detailer** en el catálogo de giros, y eso **sí cambió** para los 21 negocios: aparecen en el
 alta y en Ajustes. Es aditivo; `negocios.giro` es `text` sin restricción de valores y ninguna función del
@@ -248,8 +259,9 @@ es el caso que lo pidió.
   hay. Pero su página pública es `appcadencia.com/l/nails-studio`, que para enseñarla se ve mal, y el
   slug **no se puede cambiar sin reprogramar su NFC**. Su última visita fue el 6 de diciembre.
 - **BUENA FLOR permite 10 sellos por día**, que quedó de configuración de prueba.
-- **Las fotos de la portada V3 pesan 3.4 MB.** Cuatro pasan por `next/image`; `giros.jpg` (619 KB) y
-  `mas.jpg` (774 KB) van como fondo de CSS y se servirían crudas el día que se encienda la V3.
+- Las fotos de fondo ya se optimizaron: `giros.jpg` 608→268 KB y `mas.jpg` 760→308 KB, con mozjpeg a
+  calidad 78 y **sin cambiar dimensiones** (son hojas de sprites que en un iPhone de 3× se dibujan justo
+  a 1536 px; encogerlas se habría visto). Las otras cuatro pasan por `next/image`.
 - **El alta nunca se probó de punta a punta** con los giros nuevos: pide un código de alta y acuñarlo
   sería escribir en producción. El catálogo sí se verificó en el selector real, en modo demo.
 - **Miguel** sigue como cliente de BUENA FLOR, con dos fechas, de una prueba. Ya se puede borrar
