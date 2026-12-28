@@ -1,7 +1,7 @@
 # Estado del proyecto · cadencia
 
 Última revisión: **23 de diciembre de 2026** · `git status` limpio.
-`main` en `9710a56`, publicado. Rama `claude/app-ios` en `597e90a`, **sin fusionar**.
+`main` en `41827f3`, publicado. Rama `claude/app-ios` en `597e90a`, **sin fusionar**.
 
 > **Si `supabase/aplicar.py` da 401, es el secreto de red, no el token.** El proxy sustituye siempre
 > la cabecera `Authorization` de `api.supabase.com` por el secreto guardado en el entorno, así que
@@ -37,6 +37,20 @@ renglón; los sellos de bienvenida configurables; el enlace público de cada neg
 copiar; el buscador del escáner que ya no abre el teclado en celular; cerrar sesión que no saca al
 navegador; la cabecera del celular reducida a un avatar con todo adentro; y **el PIN del mostrador,
 que ahora se puede apagar por negocio**.
+
+**La portada V3**, ya en `main` pero **apagada**. Vive detrás de
+`NEXT_PUBLIC_CADENCIA_PORTADA_V3`, que se fija al compilar y en Vercel no está puesta: producción sigue
+sirviendo la portada de siempre, comprobado tras publicar. El componente y su CSS entran por carga
+diferida, así que con la variable apagada ni se descargan. Para verla: `NEXT_PUBLIC_CADENCIA_PORTADA_V3=1
+npm run dev`.
+
+**Florería y Detailer** en el catálogo de giros, y eso **sí cambió** para los 21 negocios: aparecen en el
+alta y en Ajustes. Es aditivo; `negocios.giro` es `text` sin restricción de valores y ninguna función del
+servidor valida la lista, así que no hizo falta migración.
+
+> **Si se publica la portada, tienen que ir juntas.** La lista de giros de la V3 está escrita a mano en
+> `interacciones.js`, no sale del catálogo, y ya anuncia Florería y Detailer. La portada sin los giros
+> prometería lo que el alta no ofrece.
 
 **El turno aguanta las recargas**, ya en `main`. Venía de un mostrador: metían el perfil del
 operador «una, dos, hasta tres veces» por venta. El turno vivía solo en memoria. Ahora el servidor
@@ -234,6 +248,10 @@ es el caso que lo pidió.
   hay. Pero su página pública es `appcadencia.com/l/nails-studio`, que para enseñarla se ve mal, y el
   slug **no se puede cambiar sin reprogramar su NFC**. Su última visita fue el 6 de diciembre.
 - **BUENA FLOR permite 10 sellos por día**, que quedó de configuración de prueba.
+- **Las fotos de la portada V3 pesan 3.4 MB.** Cuatro pasan por `next/image`; `giros.jpg` (619 KB) y
+  `mas.jpg` (774 KB) van como fondo de CSS y se servirían crudas el día que se encienda la V3.
+- **El alta nunca se probó de punta a punta** con los giros nuevos: pide un código de alta y acuñarlo
+  sería escribir en producción. El catálogo sí se verificó en el selector real, en modo demo.
 - **Miguel** sigue como cliente de BUENA FLOR, con dos fechas, de una prueba. Ya se puede borrar
   desde el panel, con el botón nuevo.
 - Los 27 clientes de BUENA FLOR son **semilla**, no reales: la cuenta es la demo `nails-studio`
