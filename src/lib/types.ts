@@ -10,7 +10,9 @@ export type Giro =
   | "spa"
   | "clinica"
   | "gimnasio"
+  | "floreria"
   | "autolavado"
+  | "detailing"
   | "veterinaria"
   | "tienda";
 

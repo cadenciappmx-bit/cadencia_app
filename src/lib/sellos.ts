@@ -31,7 +31,9 @@ export const SELLO_POR_GIRO: Record<Giro, SelloId> = {
   spa: "flor",
   clinica: "cruz",
   gimnasio: "pesa",
+  floreria: "flor",
   autolavado: "auto",
+  detailing: "auto",
   veterinaria: "huella",
   tienda: "bolsa",
 };
