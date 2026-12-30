@@ -89,9 +89,30 @@ const mesASaldar = (n: NegocioEnPlataforma) => {
 const PESA = 7000;
 const pesado = (n: NegocioEnPlataforma) => Math.max(n.visitas400 ?? 0, n.clientes) >= PESA;
 
-// Las cinco columnas de la hoja. En una sola constante para que el encabezado
+// Las pestañas de la lista. Lo pausado vive solo en la suya: es lo que ya no
+// se atiende, y revuelto con lo demás estorba para ver a los que sí operan.
+const PESTANAS = [
+  { id: "activos", label: "Activos", va: (n: NegocioEnPlataforma) => n.activo, vacio: "No hay negocios activos." },
+  {
+    id: "pagan",
+    label: "Con precio",
+    va: (n: NegocioEnPlataforma) => n.activo && n.plan_centavos > 0,
+    vacio: "Todavía no le pones precio a ningún negocio activo.",
+  },
+  {
+    id: "sinprecio",
+    label: "Sin precio",
+    va: (n: NegocioEnPlataforma) => n.activo && n.plan_centavos === 0,
+    vacio: "Todos los negocios activos ya tienen precio.",
+  },
+  { id: "pausa", label: "En pausa", va: (n: NegocioEnPlataforma) => !n.activo, vacio: "No hay negocios en pausa." },
+] as const;
+
+const cuantos = (k: number, uno: string, varios: string) => `${k.toLocaleString("es-MX")} ${k === 1 ? uno : varios}`;
+
+// Las seis columnas de la hoja. En una sola constante para que el encabezado
 // y los renglones no se desalineen al tocar uno y olvidar el otro.
-const COLS = "md:grid-cols-[minmax(0,1fr)_80px_142px_128px_124px]";
+const COLS = "lg:grid-cols-[minmax(0,1fr)_146px_66px_142px_96px_166px]";
 
 export default function PlataformaPage() {
   const { esAdmin, adminNegocios, adminGuardarNegocio, adminNuevoCodigo, adminCodigos, adminAvisoExtra, adminPago, adminBorrarPago, mode } =
@@ -103,6 +124,7 @@ export default function PlataformaPage() {
   const [abierto, setAbierto] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState("");
+  const [pestana, setPestana] = useState<(typeof PESTANAS)[number]["id"]>("activos");
 
   const recargar = useCallback(async () => {
     setNegocios(await adminNegocios());
@@ -175,6 +197,9 @@ export default function PlataformaPage() {
     setAviso(r.ok ? `Listo: ${n.nombre} puede mandar un aviso extra (12 horas o hasta que lo use).` : r.motivo ?? "No se pudo.");
   };
 
+  const puesta = PESTANAS.find((t) => t.id === pestana) ?? PESTANAS[0];
+  const enLista = negocios.filter(puesta.va);
+
   const activos = negocios.filter((n) => n.activo);
   const pagaron = activos.filter((n) => n.pagado_este_mes);
   const cobrado = pagaron.reduce((s, n) => s + n.plan_centavos, 0);
@@ -183,8 +208,8 @@ export default function PlataformaPage() {
   const porCobrar = activos.reduce((s, n) => s + n.debe_centavos, 0);
 
   return (
-    <div className="px-5 pt-5 pb-10 max-w-5xl mx-auto">
-      <PageTitle title="Tus negocios" subtitle="Cuánto paga cada uno, desde cuándo y cuándo le toca otra vez." />
+    <div className="px-5 pt-5 pb-10 max-w-6xl mx-auto">
+      <PageTitle title="Tus negocios" subtitle="Cuántos clientes tiene cada uno, cuánto paga y cuándo le toca otra vez." />
 
       {aviso && <p className="rounded-2xl bg-alerta-soft text-alerta p-3 text-[15px] mb-4">{aviso}</p>}
 
@@ -220,18 +245,39 @@ export default function PlataformaPage() {
           corrige donde está. El precio y la fecha se guardan al salir del
           campo; no hay botón de guardar porque no hace falta. */}
       <section className="mt-6">
-        <h2 className="titulo-seccion mb-2">Negocios</h2>
-        <div className={`hidden md:grid ${COLS} gap-3 px-4 pb-1.5 text-xs font-semibold text-tinta-2`}>
+        <div className="flex items-baseline justify-between gap-3 mb-2">
+          <h2 className="titulo-seccion">Negocios</h2>
+          <span className="text-sm text-tinta-2 tabular">
+            {cuantos(enLista.reduce((t, n) => t + n.clientes, 0), "cliente registrado", "clientes registrados")}
+          </span>
+        </div>
+        {/* Se acomodan en dos renglones si no caben: "En pausa" escondida a la
+            derecha es lo mismo que no tenerla. */}
+        <div role="group" aria-label="Qué negocios ver" className="flex flex-wrap gap-2 pb-3 mb-1">
+          {PESTANAS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setPestana(t.id)}
+              aria-pressed={pestana === t.id}
+              className="pastilla h-10 px-4 text-sm"
+            >
+              {t.label} <span className="opacity-60 tabular">{negocios.filter(t.va).length}</span>
+            </button>
+          ))}
+        </div>
+        <div className={`hidden lg:grid ${COLS} gap-3 px-4 pb-1.5 text-xs font-semibold text-tinta-2`}>
           <span>Negocio</span>
+          <span>Clientes</span>
           <span>Al mes</span>
           <span>Empezó a pagar</span>
           <span>Próximo pago</span>
           <span className="text-right">Este mes</span>
         </div>
-        <ul className="space-y-2.5 md:space-y-1.5">
+        <ul className="space-y-2.5 lg:space-y-1.5">
           {/* Primero lo que hay que atender: lo que deben, lo pausado, las
               pruebas que se acaban. Lo que está en paz, hasta abajo. */}
-          {[...negocios]
+          {[...enLista]
             .sort((a, b) => ordenDe(a) - ordenDe(b) || a.nombre.localeCompare(b.nombre))
             .map((n) => (
               <FilaNegocio
@@ -248,6 +294,7 @@ export default function PlataformaPage() {
               </FilaNegocio>
             ))}
         </ul>
+        {enLista.length === 0 && negocios.length > 0 && <p className="tarjeta p-5 text-tinta-2">{puesta.vacio}</p>}
         <p className="text-sm text-tinta-2 mt-2.5">
           El día del mes en que cobras sale de «empezó a pagar»: si empezó un día 5, cobras el 5 de cada mes. Antes de
           esa fecha está en prueba y no se le genera ningún cobro.
@@ -320,8 +367,8 @@ export function FilaNegocio({
 }) {
   const e = estadoDe(n);
   return (
-    <li className="tarjeta p-4 md:py-2.5">
-      <div className={`grid gap-2 md:gap-3 ${COLS} md:items-center`}>
+    <li className="tarjeta p-4 lg:py-2.5">
+      <div className={`grid gap-2 lg:gap-3 ${COLS} lg:items-center`}>
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <a href={`/l/${n.slug}`} target="_blank" rel="noreferrer" className="font-semibold hover:underline truncate">
@@ -337,11 +384,13 @@ export function FilaNegocio({
           <EnlacePublico slug={n.slug} />
         </div>
 
+        <Clientela n={n} />
+
         {/* Las tres celdas de datos. En celular van en fila con su etiqueta
             encima —la de la fecha se lleva lo que sobra, porque un campo de
             fecha del sistema es ancho y si no cabe se corta el año—; de
             tablet en adelante entran en la hoja. */}
-        <div className="grid grid-cols-[64px_minmax(0,1fr)_auto] gap-3 md:contents">
+        <div className="grid grid-cols-[64px_minmax(0,1fr)_auto] gap-3 lg:contents">
           <Celda etiqueta="Al mes">
             <CeldaPrecio key={n.plan_centavos} n={n} guardar={guardar} />
           </Celda>
@@ -353,7 +402,7 @@ export function FilaNegocio({
           </Celda>
         </div>
 
-        <div className="flex items-center gap-2 md:justify-end">
+        <div className="flex items-center gap-2 lg:justify-end">
           <Cobro n={n} ocupado={ocupado} pagar={pagar} deshacerPago={deshacerPago} />
           <button
             onClick={onAbrir}
@@ -424,12 +473,29 @@ function EnlacePublico({ slug }: { slug: string }) {
   );
 }
 
+/** Cuántos clientes tiene y si de verdad lo está usando. Es lo que obligaba a
+ *  entrar a su cuenta para saberlo. La última visita va junto al total porque
+ *  uno con 28 clientes y ninguna visita en una semana está pidiendo ayuda. */
+function Clientela({ n }: { n: NegocioEnPlataforma }) {
+  return (
+    <div className="min-w-0 flex flex-wrap items-baseline gap-x-2 lg:block leading-tight">
+      <span className="tabular">
+        <b className="text-lg">{n.clientes.toLocaleString("es-MX")}</b>{" "}
+        <span className="text-sm text-tinta-2">{n.clientes === 1 ? "cliente" : "clientes"}</span>
+      </span>
+      <span className="block text-[12px] text-tinta-2">
+        {n.ultima_visita ? `última visita ${relDays(new Date(n.ultima_visita))}` : "sin visitas"}
+      </span>
+    </div>
+  );
+}
+
 /** Una celda: en celular lleva su etiqueta encima, en la hoja no la necesita
  *  porque está el encabezado. */
 function Celda({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <span className="block text-[11px] text-tinta-2 md:hidden">{etiqueta}</span>
+      <span className="block text-[11px] text-tinta-2 lg:hidden">{etiqueta}</span>
       {children}
     </div>
   );
@@ -480,7 +546,7 @@ function CeldaArranque({ n, guardar }: { n: NegocioEnPlataforma; guardar: (n: Ne
       onBlur={soltar}
       onKeyDown={(ev) => ev.key === "Enter" && ev.currentTarget.blur()}
       aria-label={`Desde cuándo paga ${n.nombre}`}
-      className={`${CELDA} text-[13px] md:text-sm`}
+      className={`${CELDA} text-[13px] lg:text-sm`}
     />
   );
 }
@@ -516,8 +582,8 @@ function Cobro({
   deshacerPago: (n: NegocioEnPlataforma) => void;
 }) {
   // En pausa no se le genera ningún cobro, así que tampoco se le marca nada.
-  if (!n.activo) return <span className="flex-1 text-sm text-tinta-2 whitespace-nowrap md:text-right">en pausa</span>;
-  if (n.plan_centavos === 0) return <span className="flex-1 text-sm text-tinta-2 whitespace-nowrap md:text-right">ponle precio</span>;
+  if (!n.activo) return <span className="flex-1 text-sm text-tinta-2 whitespace-nowrap lg:text-right">en pausa</span>;
+  if (n.plan_centavos === 0) return <span className="flex-1 text-sm text-tinta-2 whitespace-nowrap lg:text-right">ponle precio</span>;
   if (debeAlgo(n)) {
     // Si el mes que debe no es este, se dice: no es lo mismo saldar diciembre
     // que saldar el septiembre que quedó colgado.
@@ -527,14 +593,14 @@ function Cobro({
       <button
         disabled={ocupado}
         onClick={() => pagar(n)}
-        className="boton boton-principal h-9 px-3 text-sm flex-1 md:flex-none disabled:opacity-50"
+        className="boton boton-principal h-9 px-3 text-sm flex-1 lg:flex-none disabled:opacity-50"
       >
         {ocupado ? "…" : esteMes ? "Pagó" : `Pagó ${new Date(mes + "T12:00:00").toLocaleDateString("es-MX", { month: "short" })}`}
       </button>
     );
   }
   return (
-    <span className="flex-1 flex items-center gap-2 md:flex-none md:justify-end">
+    <span className="flex-1 flex items-center gap-2 lg:flex-none lg:justify-end">
       <span className="text-xs font-semibold rounded-full px-2 py-0.5 bg-exito text-white">Pagado</span>
       {n.ultimo_pago && (
         <button onClick={() => deshacerPago(n)} className="text-xs text-tinta-2 hover:underline shrink-0">
